@@ -1,0 +1,128 @@
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>에셋 확인판</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&family=VT323&display=swap">
+<style>
+/* 레이아웃: 상태별 구역(사용 중, 후보, 삭제 예정)마다 에셋 카드 격자. 그림은 정수 배율로 확대해서 실제 점 크기를 그대로 본다. */
+:root{
+  --bg:#12100f; --panel:#1c1917; --line:#34302c; --fg:#ece6dc; --dim:#9d9488;
+  --use:#6fd3a0; --cand:#f0b04a; --del:#ff6b6b; --pink:#ff4f9e;
+  --kr:'Noto Sans KR',system-ui,sans-serif; --px:'VT323','Noto Sans KR',monospace;
+  color-scheme:dark;
+}
+html{background:var(--bg)}
+body{background:var(--bg);color:var(--fg);font-family:var(--kr);font-size:15px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 64px}
+.wrap{max-width:1040px;margin:0 auto;display:grid;gap:44px}
+h1{font-size:clamp(24px,4vw,34px);font-weight:900;margin:0;text-wrap:balance}
+h2{font-size:20px;font-weight:900;margin:0 0 4px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.lead{color:var(--dim);margin:6px 0 0;max-width:64ch}
+.chip{font-family:var(--kr);font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;border:1px solid currentColor;letter-spacing:.02em}
+.chip.use{color:var(--use)} .chip.cand{color:var(--cand)} .chip.del{color:var(--del)}
+.sec p.note{color:var(--dim);margin:0 0 16px;max-width:70ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;display:grid;gap:10px;align-content:start;min-width:0}
+.card.del{border-color:#5a2c2c}
+.card h3{margin:0;font-size:15px;font-weight:700}
+.meta{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12.5px;color:var(--dim);margin:0}
+.meta dt{color:var(--dim)} .meta dd{margin:0;color:var(--fg);min-width:0;overflow-wrap:anywhere}
+.stage{background:
+  repeating-conic-gradient(#2a2623 0 25%,#221e1b 0 50%) 0 0/16px 16px;
+  border-radius:4px;padding:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;overflow-x:auto}
+.stage img{image-rendering:pixelated;display:block;max-width:none}
+.tag{font-family:var(--px);font-size:16px;color:var(--dim);margin-top:2px;display:block;text-align:center}
+.face{display:grid;gap:2px;justify-items:center}
+.compare{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-end}
+.compare figure{margin:0;display:grid;gap:6px;justify-items:center}
+.compare figcaption{font-size:12.5px;color:var(--dim);text-align:center;max-width:22ch}
+.ruler{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>에셋 확인판</h1>
+    <p class="lead">시안을 만들 때 기준으로 삼는 그림을 상태별로 모았습니다. 그림은 정수 배율로 확대했고, 점 하나가 그대로 보이게 했습니다. 맨 아래 구역은 삭제 예정이라 이 화면에서만 확인할 수 있습니다.</p>
+  </header>
+
+  <section class="sec ruler">
+    <h2>화면에서 쓰는 점 크기</h2>
+    <p class="note">시안 화면은 320×180 안에서 점 하나가 1칸입니다. 인물 그림의 점이 이보다 크면 배경과 질감이 어긋납니다. 아래 둘은 화면에서 거의 같은 높이이지만 점 크기가 다릅니다.</p>
+    <div class="compare">
+      <figure>
+        <img src="gallery/lg_44.png" width="56" height="56" style="image-rendering:pixelated" alt="14픽셀 초상화를 4배로 키운 예">
+        <figcaption>14×14를 4배 → 점 4칸. 뭉개져 보였던 쪽</figcaption>
+      </figure>
+      <figure>
+        <img src="gallery/lg_44.png" width="28" height="28" style="image-rendering:pixelated" alt="14픽셀 초상화를 2배로 키운 예">
+        <figcaption>14×14를 2배 → 점 2칸. 질감은 맞지만 사람이 작음</figcaption>
+      </figure>
+      <figure>
+        <div style="width:1px;height:1px;background:var(--fg);margin:0 0 7px"></div>
+        <figcaption>점 1칸 (트럭 내부와 배경의 기준)</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>지금 시안(A안)에서 쓰는 것 <span class="chip use">사용 중</span></h2>
+    <p class="note">사이버펑크 시안에 들어 있는 손님 초상화 15장입니다. 시안 링크에서는 이 그림을 4배로 보여 줍니다. 배경 3장은 시안 링크에서 확인하십시오.</p>
+    <div class="card">
+      <h3>Pixel-Art Portrait Pack (Loregret)</h3>
+      <dl class="meta"><dt>출처</dt><dd>itch.io, Loregret</dd><dt>라이선스</dt><dd>CC0 (페이지 상단 표기)</dd><dt>크기</dt><dd>14×14, 15장 선택 (원본 100장)</dd></dl>
+      <div class="stage">
+        <div class="face"><img src="gallery/lg_44.png" width="56" height="56" alt=""><span class="tag">옥수수 노점</span></div>
+        <div class="face"><img src="gallery/lg_46.png" width="56" height="56" alt=""><span class="tag">배달 라이더</span></div>
+        <div class="face"><img src="gallery/lg_5.png" width="56" height="56" alt=""><span class="tag">떡꼬치 사장</span></div>
+        <div class="face"><img src="gallery/lg_20.png" width="56" height="56" alt=""><span class="tag">동네 학생</span></div>
+        <div class="face"><img src="gallery/lg_7.png" width="56" height="56" alt=""><span class="tag">모자 사내</span></div>
+        <div class="face"><img src="gallery/lg_83.png" width="56" height="56" alt=""><span class="tag">호객꾼</span></div>
+        <div class="face"><img src="gallery/lg_51.png" width="56" height="56" alt=""><span class="tag">회사원</span></div>
+        <div class="face"><img src="gallery/lg_62.png" width="56" height="56" alt=""><span class="tag">클럽 매니저</span></div>
+        <div class="face"><img src="gallery/lg_87.png" width="56" height="56" alt=""><span class="tag">브로커</span></div>
+        <div class="face"><img src="gallery/lg_85.png" width="56" height="56" alt=""><span class="tag">취객</span></div>
+        <div class="face"><img src="gallery/lg_99.png" width="56" height="56" alt=""><span class="tag">피난민</span></div>
+        <div class="face"><img src="gallery/lg_12.png" width="56" height="56" alt=""><span class="tag">수리공</span></div>
+        <div class="face"><img src="gallery/lg_9.png" width="56" height="56" alt=""><span class="tag">관리인</span></div>
+        <div class="face"><img src="gallery/lg_17.png" width="56" height="56" alt=""><span class="tag">두건 해커</span></div>
+        <div class="face"><img src="gallery/lg_36.png" width="56" height="56" alt=""><span class="tag">옛 동료</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>중세풍(B안) 후보 <span class="chip cand">후보</span></h2>
+    <p class="note">아직 시안에 넣지 않은 그림입니다. 이 가운데 어울리는 것을 고르면 대표 장면 시안에 넣겠습니다.</p>
+    <div class="grid">
+      <div class="card">
+        <h3>32x32 Fantasy Portrait Set (CobraLad)</h3>
+        <dl class="meta"><dt>출처</dt><dd>OpenGameArt</dd><dt>라이선스</dt><dd>CC BY 3.0 (출처 표기 필요)</dd><dt>크기</dt><dd>32×32, 14장. 3배 확대</dd><dt>비고</dt><dd>얼굴 위주, 어깨 거의 없음. 유료 확장판은 111장 이상, $10</dd></dl>
+        <div class="stage"><img src="gallery/cobralad.png" width="525" height="438" alt="CobraLad 판타지 초상화 14장"></div>
+      </div>
+      <div class="card">
+        <h3>Idylwild's Arcanum</h3>
+        <dl class="meta"><dt>출처</dt><dd>OpenGameArt, Idylwild</dd><dt>라이선스</dt><dd>CC0, 손으로 찍은 그림(AI 없음)</dd><dt>크기</dt><dd>32×32, 50개. 3배 확대</dd><dt>쓰임</dt><dd>두루마리(전서), 수정구, 룬석, 마법서</dd></dl>
+        <div class="stage"><img src="gallery/arcanum.png" width="960" height="480" alt="비전 소품 아이콘 50개" style="max-width:none"></div>
+      </div>
+      <div class="card">
+        <h3>Parchment GUI (zwonky)</h3>
+        <dl class="meta"><dt>출처</dt><dd>OpenGameArt</dd><dt>라이선스</dt><dd>CC0</dd><dt>크기</dt><dd>16×16 단위. 3배 확대</dd><dt>구성</dt><dd>양피지 틀(9-patch), 금속 뒷판, 버튼 3종, 슬롯, 라벨</dd></dl>
+        <div class="stage">
+          <div class="face"><img src="gallery/parch_panels.png" width="432" height="144" alt="" style="max-width:none"><span class="tag">틀</span></div>
+          <div class="face"><img src="gallery/parch_buttons.png" width="288" height="96" alt="" style="max-width:none"><span class="tag">버튼</span></div>
+          <div class="face"><img src="gallery/parch_slots.png" width="228" height="108" alt="" style="max-width:none"><span class="tag">슬롯</span></div>
+          <div class="face"><img src="gallery/parch_labels.png" width="138" height="150" alt="" style="max-width:none"><span class="tag">라벨</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>폐기한 것 <span class="chip del">삭제함</span></h2>
+    <p class="note">시험해 보고 쓰지 않기로 한 그림입니다. 파일은 지웠고, 이유만 남깁니다.</p>
+    <div class="grid">
+      <div class="card del"><h3>Cyberpunk Portraits (Hyptosis)</h3><dl class="meta"><dt>이유</dt><dd>비스듬한 시점, 얼굴이 큼</dd><dt>라이선스</dt><dd>CC0</dd></dl></div>
+      <div class="card del"><h3>Warped City 배경 (ansimuz)</h3><dl class="meta"><dt>이유</dt><dd>세부가 많아 인물이 묻힘, 거칠게 줄이면 모자이크가 됨</dd><dt>라이선스</dt><dd>CC0</dd></dl></div>
+      <div class="card del"><h3>Fantasy NPC Portraits (GameSpriteHub)</h3><dl class="meta"><dt>이유</dt><dd>AI 생성으로 보임, 라이선스 설명이 서로 다름, 3장뿐</dd><dt>라이선스</dt><dd>불명확</dd></dl></div>
+    </div>
+    <p class="note" style="margin-top:14px">보류: Free Townspeople Cyberpunk(Craftpix)는 걷는 구도의 참고용으로 로컬에만 두었고, 원본 배포 금지라서 저장소에 올리지 않았습니다.</p>
+  </section>
+</div>
