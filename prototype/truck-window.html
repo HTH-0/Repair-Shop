@@ -15,11 +15,11 @@
   color-scheme:dark;
 }
 body{background:var(--bg);color:var(--fg);font-family:var(--kr);margin:0}
-.wrap{max-width:1180px;margin:0 auto;padding-block:14px 32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:10px}
+.wrap{max-width:none;min-height:100vh;align-content:center;box-sizing:border-box;margin:0 auto;padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:10px}
 .head{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}
 .head h1{font-size:17px;margin:0;font-weight:900;letter-spacing:.02em}
 .head p{margin:0;font-size:12px;color:var(--dim)}
-.game{position:relative;container-type:inline-size}
+.game{position:relative;container-type:inline-size;width:min(100%,calc((100vh - 110px)*16/9));margin-inline:auto}
 .stage{position:relative;width:100%;aspect-ratio:16/9;border-radius:6px;overflow:hidden;background:#000;box-shadow:0 0 0 1px #1d262b,0 10px 40px rgba(0,0,0,.6)}
 canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
 .ov{position:absolute;pointer-events:none}
@@ -116,10 +116,14 @@ select{font:inherit;background:#10161a;color:var(--fg);border:2px solid #2d3a42;
   .bubble .box::before{display:none}
 }
 @media (prefers-reduced-motion:reduce){.mon .blink{animation:none}}
+.fsbtn{margin-left:auto;background:#1d262b;color:var(--fg);border:1px solid #2d3a42;border-radius:4px;padding:3px 10px;font:inherit;font-size:12px;cursor:pointer}
+.fs:fullscreen{display:grid;place-items:center;background:#000}
+.fs:fullscreen .game{width:min(100vw,calc((100vh - 90px)*16/9))}
 </style>
 
 <div class="wrap">
-  <div class="head"><h1>회선 트럭 창구</h1><p>외관 시안 2차. 그림은 코드로 그렸고, 손님과 의뢰는 설명용입니다. 벽의 기기와 카운터의 물건은 누를 수 있습니다.</p></div>
+  <div class="head"><h1>회선 트럭 창구</h1><p>외관 시안 2차. 그림은 코드로 그렸고, 손님과 의뢰는 설명용입니다. 벽의 기기와 카운터의 물건은 누를 수 있습니다.</p><button class="fsbtn" id="fsbtn" type="button">전체화면 (F)</button></div>
+  <div class="fs" id="fs">
   <div class="game">
     <div class="stage" id="stage">
       <canvas id="cv" width="320" height="180" aria-label="회선 트럭 내부와 서비스 창"></canvas>
@@ -128,7 +132,24 @@ select{font:inherit;background:#10161a;color:var(--fg);border:2px solid #2d3a42;
     </div>
     <div id="talk"></div>
   </div>
+  </div>
 </div>
+
+<script>
+(function(){
+  var fs=document.getElementById('fs'),b=document.getElementById('fsbtn');
+  function toggle(){
+    try{
+      if(document.fullscreenElement){document.exitFullscreen();}
+      else if(fs.requestFullscreen){fs.requestFullscreen();}
+    }catch(e){}
+  }
+  b.addEventListener('click',toggle);
+  document.addEventListener('keydown',function(e){
+    if((e.key==='f'||e.key==='F')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){toggle();}
+  });
+})();
+</script>
 
 <script>
 /* ---------------- 데이터 ---------------- */
