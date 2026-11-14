@@ -191,29 +191,46 @@ Keep the middle-lower area calm and low in detail so that a character in front s
 
 ---
 
-## 4. 손님 외형 예시 (이전에 고른 15명 기준)
+## 4. 손님 외형 (세계관 v1 기준, 2026-11-14 개정)
 
-본인이 이전 시안(A안)에서 고른 외형이다. 이미지: `examples/chosen-faces-sheet.png`(원본 14x14, 10배 확대, Loregret CC0), 카드 보기: `../prototype/chosen-faces.html`. **외형 설명은 이미지를 보고 제가 영어로 적은 것이라 틀릴 수 있으니 본인이 고친다.**
+얼굴과 머리는 본인이 이전에 고른 15명을 그대로 쓴다. 이미지: `examples/chosen-faces-sheet.png`(원본 14x14, 10배 확대, Loregret CC0), 카드 보기: `../prototype/chosen-faces.html`. 여기에 세계관(packet-game.md 2-21)에 맞춰 **어느 회선을 쓰는 사람인지**와 **파츠**를 더했다. 역할 배정과 영어 설명은 Claude가 쓴 초안이라 본인이 고친다.
 
-| # | 손님 (A안 이름) | 외형 한 줄 (요청에 붙임) |
+### 계층별 겉모습 규칙 (손님 요청마다 해당 줄을 같이 붙인다)
+
+사이버펑크 2077의 "계층마다 겉모습 양식이 다르다"는 방법만 참고했다. 이름과 그림은 가져오지 않는다.
+
+| 계층 | 한국어 | 붙일 문장 |
 |---|---|---|
-| 1 | 옥수수 노점 아저씨 | middle-aged street vendor, short brown hair, thick brown beard, green scarf, dark red-brown jacket, friendly |
-| 2 | 배달 라이더 | young courier, olive-gray hooded jacket with magenta lining, delivery bag strap |
-| 3 | 떡꼬치 노점 사장 | auburn hair, dark coat, light blue shirt collar, small yellow hair clip |
-| 4 | 동네 학생 | long olive-brown hair, lavender-purple hoodie, youthful |
-| 5 | 모자 깊이 쓴 사내 | yellow-tipped deep hood, dark coat, gray scarf, orange stubble, suspicious but not scary |
-| 6 | 호객꾼 | lavender-pink spiky hair with small studs, sleeveless blue-gray vest, lively |
-| 7 | 우산 쓴 회사원 | gray hair, neat gray jacket with white shirt, serious, tidy |
-| 8 | 클럽 매니저 | blond hair, dark navy clothing, confident |
-| 9 | 브로커 | red-bearded man in a wide-brim dark hat, white shirt with a red tie, smiling |
-| 10 | 취객 | long messy dark-brown hair and beard, rough brown clothes, tired |
-| 11 | 피난민 가족 | brown hair with a purple headband, light mint shawl, tired but kind |
-| 12 | 수리공 | orange-brown hair and beard, brown work jacket, goggles on forehead |
-| 13 | 구호소 관리인 | bald man with ruddy red complexion, pale teal collar, calm |
-| 14 | 두건 쓴 해커 (보스 후보) | dark hood with blue-gray highlights, face half covered by a dark scarf, sly |
-| 15 | 옛 동료 | gray-brown full beard, hooded dark-gray coat with pale blue edge, wistful |
+| 뒷골목 (실용) | 낡고 덧댄 파츠, 맞지 않는 부품, 테이프와 전선 | Back-alley network user: worn, patched cybernetic parts, mismatched pieces, exposed wires and tape, scratched paint, practical clothes. |
+| 뒷골목 (화려) | 싸지만 튀게 꾸민 파츠, 싸구려 네온 | Back-alley network user who shows off: cheap but flashy implants with bright pink or green neon glow, loud colors. |
+| 기업망 (일반) | 매끈한 규격품, 차가운 흰색과 회색, 얇은 시안 빛 | Corporate network user: sleek standard-issue implants, clean white-gray casing, thin cyan light line, neat clothes. |
+| 부유층 | 파츠를 숨기거나 고급 소재로 감춤, 금색 포인트 | Wealthy corporate user: implants hidden under skin-tone covers or luxury materials, small gold accents, expensive clothes. |
 
-처음 만들 때는 **1번(옥수수 노점 아저씨) 하나**로 기준 장면을 확인하고, 나머지는 기준이 확정된 뒤 만든다.
+### 손님 표
+
+| # | 손님 (가칭) | 얼굴 (이전 이름) | 회선 / 계층 | 파츠 | 외형 한 줄 (요청에 붙임) |
+|---|---|---|---|---|---|
+| 1 | 노점 상인 | 옥수수 노점 아저씨 | 뒷골목 (실용) | 결제 스캐너가 달린 싸구려 의안 | middle-aged street vendor, short brown hair, thick brown beard, green scarf, dark red-brown jacket, friendly; one cheap patched cybernetic eye with a small scanner lens |
+| 2 | 배달 라이더 | 배달 라이더 | 기업망 (일반) | 길 안내 의안 | young courier, olive-gray hooded jacket with magenta lining, delivery bag strap; one sleek white cybernetic eye with a thin cyan line |
+| 3 | 클럽 댄서 | 호객꾼 | 뒷골목 (화려) | 피부 아래 조명 임플란트 | lavender-pink spiky hair with small studs, sleeveless blue-gray vest, lively; glowing pink light implants on the cheekbones and collarbone |
+| 4 | 대학생 | 동네 학생 | 뒷골목 (실용) | 직접 단 청각 임플란트 | long olive-brown hair, lavender-purple hoodie, youthful; a small DIY ear implant with a taped wire |
+| 5 | 부두 노동자 | 취객 | 뒷골목 (실용) | 산업용 의수 (어깨까지 보임) | long messy dark-brown hair and beard, rough brown clothes, tired; heavy industrial cybernetic shoulder and arm with scratched yellow paint |
+| 6 | 은퇴 용병 | 옛 동료 | 뒷골목 (실용) | 구형 군용 의수 | gray-brown full beard, hooded dark-gray coat with pale blue edge, wistful; an old olive-drab military cybernetic arm, worn and dented |
+| 7 | 기업 말단 직원 | 우산 쓴 회사원 | 기업망 (일반), 뒷골목에 몰래 옴 | 업무용 의안 | gray hair, neat gray jacket with white shirt, serious, tidy, slightly nervous; sleek white-gray eye implant |
+| 8 | 무면허 정비사 | 수리공 | 뒷골목 (실용) | 직접 개조한 손과 턱 파츠 | orange-brown hair and beard, brown work jacket, goggles on forehead; mismatched custom cybernetic jaw plate |
+| 9 | 잠복 수사관 | 떡꼬치 노점 사장 | 기업망 (일반), 평범하게 위장 | 평범한 의안 | auburn hair, dark coat, light blue shirt collar, small yellow hair clip, ordinary and polite; one plain standard cybernetic eye |
+| 10 | 도망친 연구원 | 피난민 가족 | 직접 연결 | 머리띠로 가린 관자놀이 접속 단자 | brown hair with a purple headband, light mint shawl, tired but kind; a small neural port at the temple partly hidden by the headband |
+| 11 | 노인 | 구호소 관리인 | 기업망 (일반) | 의안과 보청기 | bald older man with ruddy red complexion, pale teal collar, calm; a white hearing implant behind the ear |
+| 12 | **부품 상인** (2일마다 옴) | 브로커 | 뒷골목, 기업 물건도 몰래 다룸 | 금도금 손가락 파츠 | red-bearded man in a wide-brim dark hat, white shirt with a red tie, smug merchant smile; gold-plated cybernetic fingers; a small case of parts on his shoulder strap |
+| 13 | 부유층 손님 | 클럽 매니저 | 부유층 | 피부색 덮개로 숨긴 파츠 | blond hair, dark navy expensive clothing, confident, impatient; implants hidden under skin-tone covers with a thin gold seam |
+| 14 | 마스크 쓴 손님 | 두건 쓴 해커 | 뒷골목 (화려) | LED 마스크 | dark hood with blue-gray highlights, lower face covered by a cheap mask with small green LEDs, sly |
+| 15 | 후드 쓴 손님 | 모자 깊이 쓴 사내 | 뒷골목 (실용) | 낡은 목 접속 단자 | yellow-tipped deep hood, dark coat, gray scarf, orange stubble, suspicious but not scary; an old worn port on the neck |
+| (16) | 배달 로봇 | 새로 필요 | 기업망 | 로봇 | 1차에서는 빼는 것을 권함 |
+
+- "보스 후보", "옛 동료"는 적 세력을 미리 만들지 않기로 해서(packet-game-core.md 1-3) 역할을 바꿨다.
+- 진상은 따로 정한 인물이 아니라 일반 손님에게 붙는 성격이라서(core 1-2-5) 진상 전용 얼굴을 두지 않는다. 진상일 때는 표정 변형(angry)만 쓴다.
+- 부품 그림(의안 2종, 의수 4종, 각 2등급, core 1-2-2)은 아직 요청 목록에 없다. 기준 장면이 확정된 뒤 3단계 소품에 추가한다.
+- 처음 만들 때는 **1번(노점 상인) 하나**로 기준 장면을 확인하고, 나머지는 기준이 확정된 뒤 만든다.
 
 ---
 
