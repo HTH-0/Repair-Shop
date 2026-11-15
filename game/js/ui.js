@@ -55,25 +55,35 @@
       const arr = G.arrive(s, c), T = window.TALK[c.name], cl = (T && T.complain) || window.TALK_GENERIC.complain;
       talk((arr ? '<div class="msg err">' + arr + '</div>' : '') + '<div class="say"><b>' + c.name + '</b> "' + cl[Math.floor(Math.random() * cl.length)] + ' ' + c.say + '"</div>');
       $('papers').classList.remove('pulse');
-      acts([['다시 봐 준다', () => job('packet'), 'pk'], ['죄송합니다, 더 큰 곳에서 받아 보세요 (거절)', () => finish(G.refuse(s, c), 'refuse')]]);
+      offer(c);
       return hud();
     }
     talk('"' + c.say + '"' + (L ? '<div class="hintline">' + L.hint + '</div>' : ''));
     $('papers').classList.toggle('pulse', !!L && readFor !== c.id);
     if (L && c.lesson === 0 && !readFor) setTimeout(() => openGuide(L.page), 300);
+    offer(c);
+    hud();
+  }
+  // 손님 앞에서 고르는 일. 불만 손님은 일을 고르는 대신 다시 확인하거나 수리하거나 거절한다.
+  function offer(c) {
+    if (c.complaint) {
+      return acts([['패킷 분석으로 다시 확인', () => job('packet'), 'pk'], ['수리', () => job('repair')],
+                   ['죄송합니다, 더 큰 곳에서 받아 보세요 (거절)', () => finish(G.refuse(s, c), 'refuse')]]);
+    }
     acts([
       ['커스터마이징', () => job('custom')],
       ['간단한 수리', () => job('repair')],
       ['패킷 분석', () => job('packet'), 'pk'],
       ['돌려보내기', () => job('skip')]
     ]);
-    hud();
   }
   function job(kind) {
+    const cc = G.current(s);
+    if (cc.complaint) return ({ packet: packetWin, repair: repairWin })[kind]({});
     const r = G.choose(s, kind); hud();
     if (r.retry) { talk(r.msg); return; }
     if (!r.ok) { talk(react(kind === 'skip' ? 'skip' : 'wrong') + r.msg); return acts([['다음 손님', () => nextCustomer()]]); }
-    ({ custom: customWin, repair: repairWin, packet: packetWin })[kind]();
+    ({ custom: customWin, repair: repairWin, packet: packetWin })[kind](r);
   }
   function finish(msg, kind) {
     const c = G.current(s); G.lessonDone(s, c);
@@ -94,12 +104,24 @@
     draw();
   }
 
-  function repairWin() {
+  function repairWin(opt) {
+    const c = G.current(s), motor = !!c.inspect || (c.complaint && c.complaint.kind === 'slow');
     const N = 20; let dirty = new Set(); while (dirty.size < 6) dirty.add(Math.floor(Math.random() * N));
     let t = C.repairSeconds, over = false;
-    modal('<h3>수리 창: 단자 닦기</h3><p>더러운 칸을 눌러 닦는다. <span id="t"></span>초 안에.</p><div class="grid" id="g"></div><p class="msg" id="rm"></p>');
+    modal('<h3>수리 창: ' + (motor ? '관절 모터 조정' : '단자 닦기') + '</h3><p>' + (motor ? '느슨한 칸을 눌러 조인다.' : '더러운 칸을 눌러 닦는다.') + ' <span id="t"></span>초 안에.</p><div class="grid" id="g"></div><p class="msg" id="rm"></p>');
     const g = $('g'); let timer;
-    const end = ok => { over = true; clearInterval(timer); const gain = G.repairPay(s, ok); setTimeout(() => finish((ok ? '깨끗이 닦았다. +' : '시간이 모자랐다. +') + gain, ok ? 'ok' : 'part'), 500); $('rm').textContent = ok ? '완료' : '시간 초과'; };
+    const end = ok => {
+      over = true; clearInterval(timer); $('rm').textContent = ok ? '완료' : '시간 초과';
+      setTimeout(() => {
+        if (c.complaint) {  // 재방문: 원인이 기계(모터)일 때만 해결된다. 원인이 통신이면 고쳐도 증상이 남는다.
+          const r = G.complaintVisit(s, c, { all: ok && c.complaint.kind === 'slow', proof: !!c._opened });
+          return finish(r.text, r.ok ? 'ok' : 'fail');
+        }
+        const gain = G.repairPay(s, ok);
+        if (opt && opt.misrepair) G.missedRepair(s, c);   // 통신 문제를 놓침: 값은 받지만 증상이 남아 다시 온다
+        finish((ok ? (motor ? '모터를 조였다. +' : '깨끗이 닦았다. +') : '시간이 모자랐다. +') + gain, ok ? 'ok' : 'part');
+      }, 500);
+    };
     for (let i = 0; i < N; i++) {
       const d = document.createElement('div'); d.className = 'cell' + (dirty.has(i) ? ' dirty' : '');
       d.onclick = () => { if (over || !dirty.has(i)) return; dirty.delete(i); d.classList.remove('dirty'); if (!dirty.size) end(true); };
@@ -135,9 +157,10 @@
 
   // 패킷 분석: 인터뷰 → 기록 구간 열기 → 증거 고르기 → 판정과 조치
   function packetWin() {
-    const c = G.current(s), tut = !!c.tutorial, J = window.Judge, inst = J.makeCase(c);
+    const c = G.current(s), tut = !!c.tutorial, J = window.Judge, inst = c._inst || (c._inst = J.makeCase(c));
     const A = { asked: [], dialog: [], opens: tut ? 99 : C.openLimit, range: { d: 0, from: 0, to: 24 }, rows: [], pins: new Map(),
                 v: window.VERDICTS[0], a: window.ACTIONS_ALL[0], left: tut ? 99 : 1, hint: '' };
+    if (c._A) Object.assign(A, c._A, { hint: '' }); c._A = A;   // 되돌아갔다가 다시 들어와도 질문과 열기 횟수가 이어진다
     const qMax = tut ? 99 : C.askLimit, pinMax = tut ? C.pinLimit : C.proofPins, cmp = !!c.complaint;
     const base = Object.keys(window.ASK_LABEL).filter(q => q !== 'prev');
     const opt = (arr, sel) => arr.map(([v, l]) => '<option value="' + v + '"' + (v == sel ? ' selected' : '') + '>' + l + '</option>').join('');
@@ -167,15 +190,20 @@
         '<p class="msg" id="rowhint">' + (A.rows.length ? A.rows.length + '줄. 줄을 누르면 증거로 고른다.' : '') + '</p></div>' +
         pinsHtml() +
         '<p>판정 <select id="v">' + window.VERDICTS.map(v => '<option' + (v === A.v ? ' selected' : '') + '>' + v + '</option>').join('') + '</select> 조치 <select id="a">' + window.ACTIONS_ALL.map(v => '<option' + (v === A.a ? ' selected' : '') + '>' + v + '</option>').join('') + '</select>' + (tut ? '' : ' <span style="color:var(--yl)">제출하면 되돌릴 수 없다</span>') + '</p>' +
-        '<p class="msg err" id="h">' + A.hint + '</p><button id="sub" class="pk">제출</button>' + (cmp ? ' <button id="rf2">죄송합니다, 더 큰 곳에서 받아 보세요 (거절)</button>' : ''));
+        '<p class="msg err" id="h">' + A.hint + '</p><button id="sub" class="pk">제출</button> <button id="bk">문제가 보이지 않는다 (되돌아가기)</button>' + (cmp ? ' <button id="rf2">죄송합니다, 더 큰 곳에서 받아 보세요 (거절)</button>' : ''));
       if (cmp) $('rf2').onclick = () => finish(G.refuse(s, c), 'refuse');
+      $('bk').onclick = () => {
+        const cost = G.backFromAnalysis(s, c); closeModal(); hud();
+        talk('<div class="msg">통신 쪽에는 문제가 보이지 않는다.' + (cost ? ' 분석 장비 사용료 ' + cost + '.' : '') + ' 다른 일을 골라 본다.</div><div class="say"><b>' + c.name + '</b> "' + c.say + '"</div>');
+        offer(c);
+      };
       $('gd').onclick = () => openGuide(undefined);
       $('win').querySelectorAll('button[data-q]').forEach(b => b.onclick = () => { const q = b.dataset.q; A.asked.push(q); A.dialog.push([window.ASK_LABEL[q], J.ask(inst.id, q, c)]); if (tut && q === 'when') A.range = J.suggestRange(inst.id); draw(); });
       $('rd').onchange = e => { A.range.d = +e.target.value; }; $('rf').onchange = e => { A.range.from = +e.target.value; }; $('rt').onchange = e => { A.range.to = +e.target.value; };
       $('v').onchange = e => { A.v = e.target.value; }; $('a').onchange = e => { A.a = e.target.value; };
       $('ro').onclick = () => {
         if (A.range.to <= A.range.from) { A.hint = '끝 시각이 시작보다 뒤여야 한다.'; return draw(); }
-        A.opens--; A.rows = J.openRange(inst.id, A.range.d, A.range.from, A.range.to); A.hint = ''; draw();
+        c._opened = true; A.opens--; A.rows = J.openRange(inst.id, A.range.d, A.range.from, A.range.to); A.hint = ''; draw();
       };
       $('win').querySelectorAll('tr[data-n]').forEach(tr => tr.onclick = () => {
         const n = +tr.dataset.n;

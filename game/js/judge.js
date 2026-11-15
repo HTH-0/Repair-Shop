@@ -81,10 +81,10 @@
     // 로그는 d가 클수록 과거. 시간순으로 정렬해 번호를 매긴다.
     rows.sort((a, b) => (b.day - a.day) || (a.t % 86400) - (b.t % 86400));
     rows.forEach((r, i) => { r.no = i + 1; r.tod = r.t % 86400; r.day = r.day; });
-    const key = new Set(rows.filter(r => r.tag === 'k' || (c.kind === 'slow' && r.tag === 'ping')).map(r => r.no));
+    const key = new Set(c.kind === 'scan' ? rows.filter(r => r.tag === 'k').map(r => r.no) : []);
     const ans = c.kind === 'scan'
       ? { verdict: '포트 스캔 (정찰만 당함)', action: '열린 포트를 닫고 방화벽을 설정한다', need: c.tutorial ? 2 : 3 }
-      : { verdict: '통신 이상 없음', action: '관절 모터를 정비한다', need: 2 };
+      : { verdict: null, action: null, need: 0 };   // 통신 문제가 없는 사건: 정답은 판정이 아니라 되돌아가 수리하는 것
     ans.maxWrong = c.tutorial ? 2 : 1;
     REG.set(id, { rows, key, ans, d, h, m, sense: c.sense, spread, grade: c.grade, comp });
     return { id, ip, kind: c.kind, days: DAYS };
@@ -106,6 +106,7 @@
   // answer = { verdict, rows: [번호], action } → 항목별 맞고 틀림만 돌려준다 (정답 자체는 돌려주지 않는다).
   function judge(id, a) {
     const r = REG.get(id), picked = a.rows;
+    if (r.ans.verdict === null) return { verdict: false, evidence: false, action: false, all: false, full: false, proof: false, hit: 0, wrong: picked.length, need: 0, maxWrong: 0, picked: picked.length };
     const hit = picked.filter(n => r.key.has(n)).length, wrong = picked.length - hit;
     const res = { verdict: a.verdict === r.ans.verdict, evidence: hit >= r.ans.need && wrong <= r.ans.maxWrong, action: a.action === r.ans.action, hit, wrong, need: r.ans.need, maxWrong: r.ans.maxWrong, picked: picked.length };
     res.all = res.verdict && res.action;       // 진단이 맞다 (본게임의 기준)

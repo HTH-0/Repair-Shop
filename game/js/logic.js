@@ -59,7 +59,7 @@
     // 튜토리얼 손님이 먼저 오도록 앞으로 정렬한다.
     q.sort((a, b) => (b.tutorial ? 1 : 0) - (a.tutorial ? 1 : 0) || (a.tutorial ? a.lesson - b.lesson : 0));
     // 튜토리얼이 끝나기 전에는 패킷 손님이 무작위로 오지 않는다.
-    const pool = CUS.filter(c => !c.tutorial && !c.later && (s.lesson >= L.length || c.truth !== 'packet'));
+    const pool = CUS.filter(c => !c.tutorial && !c.later && (s.lesson >= L.length || (c.truth !== 'packet' && !c.inspect)));
     while (q.length < C.customersPerDay) { const c = { ...pick(pool) }; if (c.truth === 'packet' && R.senseByTier) c.sense = pickSense(s); q.push(c); }
     s.queue = q; s.idx = 0;
   }
@@ -72,6 +72,8 @@
     if (c.tutorial && job === 'skip') return { ok: false, retry: true, fee: 0, msg: '이 손님은 지금 돌려보낼 수 없다. 서류 더미의 노트대로 해 본다.' };
     if (job === 'skip') return { ok: false, fee: 0, msg: '돌려보냈다.' };
     if (c.truth === job) return { ok: true };
+    if (c._back && c.truth === 'packet' && job === 'repair') return { ok: true, misrepair: true };   // 통신 문제를 놓치고 기계만 고침 → 증상이 남아 다시 온다
+    if (job === 'packet' && c.inspect) return { ok: true };   // 원인이 모호한 증상은 분석으로 먼저 확인해 볼 수 있다
     if (c.tutorial) return { ok: false, retry: true, fee: 0, msg: root.LESSONS[c.lesson].wrong };
     s.money -= C.wrongPickFee;
     return { ok: false, fee: C.wrongPickFee, msg: '일을 잘못 짚었다. 손님이 화를 내며 떠났다. -' + C.wrongPickFee };
@@ -144,6 +146,12 @@
     const refund = c.complaint.type === 'A' ? C.fee.packet : 0; s.money -= refund;
     return '"죄송합니다, 더 큰 곳에서 받아 보세요." ' + (refund ? '기본료 ' + refund + ' 환불. ' : '') + '평판 ' + R.refuse;
   }
+  // 분석 창에서 통신 문제가 안 보여 되돌아간다. 장비 사용료를 한 번 낸다.
+  function backFromAnalysis(s, c) { if (c._back) return 0; c._back = true; s.money -= C.backCost; return C.backCost; }
+  function missedRepair(s, c) {
+    s.acc.push(false);
+    s.returns.push({ day: s.day + between(C.complaintDelay), cid: c.id, complaint: { type: 'A', kind: c.kind, orig: c.kind } });
+  }
   function packetFail(s) { s.money -= C.wrongPickFee; return C.wrongPickFee; }
 
   // 하루 끝. 납부일이면 낸다. 못 내면 실패.
@@ -157,5 +165,5 @@
     s.day++; return note;
   }
   root.Game = { newGame, startDay, current, next, isMerchantDay, isRentDay, rentTotal,
-                buy, partName, tierName, tierIdx, mult, firstVisit, arrive, complaintVisit, refuse, lessonDone, grant, tutDone, choose, install, repairPay, packetPay, packetFail, endDay };
+                buy, partName, backFromAnalysis, missedRepair, tierName, tierIdx, mult, firstVisit, arrive, complaintVisit, refuse, lessonDone, grant, tutDone, choose, install, repairPay, packetPay, packetFail, endDay };
 })(typeof window !== 'undefined' ? window : globalThis);
