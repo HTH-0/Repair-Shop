@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>수리 동작 시연</title>
+<style>
+  :root { --bg:#0b1220; --panel:#131d33; --line:#2a3a5c; --text:#d6e4f0; --dim:#7f93b2; --cy:#37d6e0; --ok:#5fe08a; --part:#f0c24b; --bad:#ff6b7a; }
+  * { box-sizing: border-box; }
+  body { background:var(--bg); color:var(--text); font-family:'Malgun Gothic',sans-serif; margin:0; padding:20px; }
+  h1 { font-size:18px; margin:0 0 4px; }
+  .sub { color:var(--dim); font-size:13px; margin-bottom:16px; }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
+  .tabs button { background:var(--panel); color:var(--text); border:1px solid var(--line); padding:8px 14px; cursor:pointer; font:inherit; }
+  .tabs button.on { border-color:var(--cy); color:var(--cy); }
+  .panel { display:none; background:var(--panel); border:1px solid var(--line); padding:16px; max-width:560px; }
+  .panel.on { display:block; }
+  .panel p { margin:0 0 10px; font-size:14px; }
+  .hint { color:var(--dim); font-size:13px; }
+  .stage { position:relative; height:220px; background:#0a1426; border:1px solid var(--line); margin:10px 0; overflow:hidden; touch-action:none; user-select:none; }
+  .bar { position:relative; height:22px; background:#0a1426; border:1px solid var(--line); margin:8px 0; }
+  .zone { position:absolute; top:0; bottom:0; background:rgba(95,224,138,.28); border-left:1px solid var(--ok); border-right:1px solid var(--ok); }
+  .fill { position:absolute; left:0; top:0; bottom:0; width:0; background:var(--cy); }
+  .big { display:inline-block; padding:14px 26px; background:#1d2c4d; border:2px solid var(--cy); cursor:pointer; user-select:none; touch-action:none; font-size:15px; }
+  .result { min-height:24px; margin-top:8px; font-size:14px; font-weight:bold; }
+  .ok { color:var(--ok); } .part { color:var(--part); } .bad { color:var(--bad); }
+  .retry { margin-left:8px; background:none; color:var(--dim); border:1px solid var(--line); padding:4px 10px; cursor:pointer; font:inherit; }
+  /* 조이기 */
+  #screwWrap { display:flex; align-items:center; gap:18px; }
+  #screw { width:90px; height:90px; border-radius:50%; background:radial-gradient(circle,#9aa7b8,#5d6b80); border:3px solid #cfd8e3; position:relative; cursor:pointer; touch-action:none; }
+  #screw::before, #screw::after { content:''; position:absolute; background:#2b3446; left:50%; top:50%; transform:translate(-50%,-50%); }
+  #screw::before { width:60%; height:8px; } #screw::after { width:8px; height:60%; }
+  /* 다이얼 */
+  #dial { position:absolute; left:40px; top:30px; width:160px; height:160px; border-radius:50%; background:#1d2c4d; border:3px solid var(--cy); cursor:grab; touch-action:none; }
+  #needle { position:absolute; left:50%; top:50%; width:4px; height:70px; background:var(--cy); transform-origin:50% 100%; transform:translate(-50%,-100%) rotate(0deg); }
+  #wave { position:absolute; left:230px; top:30px; width:260px; height:160px; background:#06101f; border:1px solid var(--line); }
+  /* 핀 */
+  .hole { position:absolute; width:34px; height:34px; border-radius:50%; border:3px dashed; background:#06101f; }
+  .pin { position:absolute; width:28px; height:28px; border-radius:50%; cursor:grab; touch-action:none; border:2px solid #fff; }
+  .pin.set { cursor:default; border-color:transparent; }
+</style>
+</head>
+<body>
+<h1>수리 동작 시연 (그림 없이 코드로만)</h1>
+<div class="sub">고장 부위마다 쓰는 손동작 4종입니다. 눌러 보고 느낌을 알려 주세요. 값(범위, 속도, 시간)은 모두 임시입니다.</div>
+
+<div class="tabs">
+  <button data-t="p1" class="on">조이기 (관절 모터, 안구 구동부, 유압)</button>
+  <button data-t="p2">윤활 (손가락 관절)</button>
+  <button data-t="p3">미세 조정 (렌즈, 조리개, 촉각 센서)</button>
+  <button data-t="p4">핀 정렬 (신경 접속부)</button>
+</div>
+
+<div id="p1" class="panel on">
+  <p><b>조이기:</b> 나사를 <b>누르고 있으면</b> 게이지가 차오릅니다. 초록 구간에서 <b>놓으세요.</b> 모자라면 헐겁고, 넘치면 나사가 나갑니다.</p>
+  <div id="screwWrap"><div id="screw"></div><div class="hint">누르고 있기</div></div>
+  <div class="bar"><div class="zone" id="z1"></div><div class="fill" id="f1"></div></div>
+  <div class="result" id="r1"></div>
+</div>
+
+<div id="p2" class="panel">
+  <p><b>윤활:</b> 버튼을 <b>누르는 동안</b> 기름이 들어갑니다. 적정 구간에서 <b>놓으세요.</b> 모자라면 삐걱거리고, 넘치면 번집니다.</p>
+  <div class="big" id="oil">기름 넣기 (누르고 있기)</div>
+  <div class="bar"><div class="zone" id="z2"></div><div class="fill" id="f2"></div></div>
+  <div class="result" id="r2"></div>
+</div>
+
+<div id="p3" class="panel">
+  <p><b>미세 조정:</b> 다이얼을 <b>끌어서 돌리세요.</b> 신호(오른쪽 파형)가 <b>깨끗해지는 각도</b>를 찾아 [고정]을 누릅니다. 목표 각도는 보이지 않습니다.</p>
+  <div class="stage"><div id="dial"><div id="needle"></div></div><canvas id="wave" width="260" height="160"></canvas></div>
+  <button class="retry" id="lock" style="margin:0">고정</button> <span class="hint" id="sig"></span>
+  <div class="result" id="r3"></div>
+</div>
+
+<div id="p4" class="panel">
+  <p><b>핀 정렬:</b> 아래의 핀을 <b>끌어서 같은 색 구멍</b>에 놓으세요. <span id="tm">20</span>초 안에 모두 끼우면 성공입니다.</p>
+  <div class="stage" id="pinStage"></div>
+  <div class="result" id="r4"></div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const say = (id, text, cls, retry) => {
+  const e = $(id); e.className = 'result ' + cls; e.textContent = text;
+  if (retry) { const b = document.createElement('button'); b.className = 'retry'; b.textContent = '다시'; b.onclick = retry; e.appendChild(b); }
+};
+
+// ---- 탭
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.id === b.dataset.t));
+  ({ p1: reset1, p2: reset2, p3: reset3, p4: reset4 })[b.dataset.t]();
+});
+
+// ---- 누르고 있는 게이지 (조이기, 윤활이 같은 원리)
+function holdGauge(o) {
+  let val = 0, hold = false, done = false, last = 0, target;
+  const reset = () => {
+    val = 0; hold = false; done = false;
+    const w = o.width, c = rnd(40, 80); target = [c - w / 2, c + w / 2];
+    o.zone.style.left = target[0] + '%'; o.zone.style.width = w + '%';
+    o.fill.style.width = '0'; o.fill.style.background = '';
+    if (o.onTick) o.onTick(0);
+    say(o.res, '', '');
+  };
+  const judge = broke => {
+    done = true; hold = false;
+    const [a, b] = target, edge = 10;
+    if (broke) return say(o.res, o.msg.broke, 'bad', reset);
+    if (val >= a && val <= b) return say(o.res, o.msg.ok, 'ok', reset);
+    if (val < a - edge) return say(o.res, o.msg.low, 'bad', reset);
+    if (val < a) return say(o.res, o.msg.lowPart, 'part', reset);
+    if (val <= b + edge) return say(o.res, o.msg.highPart, 'part', reset);
+    say(o.res, o.msg.high, 'bad', reset);
+  };
+  const loop = t => {
+    if (!hold) return;
+    const dt = last ? (t - last) / 1000 : 0; last = t;
+    val += o.speed * dt;
+    if (val >= 100) { val = 100; o.fill.style.width = '100%'; if (o.onTick) o.onTick(val); return judge(true); }
+    o.fill.style.width = val + '%'; if (o.onTick) o.onTick(val);
+    requestAnimationFrame(loop);
+  };
+  o.btn.addEventListener('pointerdown', e => { if (done) return; hold = true; last = 0; requestAnimationFrame(loop); });
+  window.addEventListener('pointerup', () => { if (hold) judge(false); });
+  return reset;
+}
+const reset1 = holdGauge({
+  btn: $('screw'), fill: $('f1'), zone: $('z1'), res: 'r1', width: 16, speed: 45,
+  onTick: v => { $('screw').style.transform = 'rotate(' + (v * 7) + 'deg)'; },
+  msg: { ok: '단단히 조였다. 소리가 사라졌다.', low: '아직 헐겁다. 덜컥거린다.', lowPart: '거의 됐다. 조금 헐겁다.', highPart: '조금 세게 조였다. 일단 쓸 만하다.', high: '너무 조였다. 나사산이 상했다.', broke: '나사가 나갔다!' }
+});
+const reset2 = holdGauge({
+  btn: $('oil'), fill: $('f2'), zone: $('z2'), res: 'r2', width: 18, speed: 38,
+  msg: { ok: '관절이 부드럽게 굽는다.', low: '기름이 모자라 아직 삐걱거린다.', lowPart: '조금 모자란다. 거의 부드럽다.', highPart: '조금 넘쳤다. 닦으면 된다.', high: '기름이 넘쳐 번졌다.', broke: '기름이 흘러넘쳤다!' }
+});
+
+// ---- 미세 조정(다이얼)
+let ang = 0, tgt = 0, dragging = false, lockedOnce = false;
+const diffOf = () => { const d = Math.abs(ang - tgt) % 360; return d > 180 ? 360 - d : d; };
+function reset3() {
+  ang = rnd(0, 360); tgt = (ang + rnd(70, 290)) % 360; lockedOnce = false; $('lock').disabled = false;
+  say('r3', '', ''); drawDial();
+}
+function drawDial() { $('needle').style.transform = 'translate(-50%,-100%) rotate(' + ang + 'deg)'; }
+$('dial').addEventListener('pointerdown', e => { if (lockedOnce) return; dragging = true; $('dial').setPointerCapture(e.pointerId); move(e); });
+$('dial').addEventListener('pointermove', e => { if (dragging) move(e); });
+$('dial').addEventListener('pointerup', () => { dragging = false; });
+function move(e) {
+  const r = $('dial').getBoundingClientRect();
+  ang = (Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI + 90 + 360) % 360;
+  drawDial();
+}
+$('lock').onclick = () => {
+  if (lockedOnce) return; lockedOnce = true; const d = diffOf(); $('lock').disabled = true;
+  const retry = reset3;
+  if (d <= 6) say('r3', '맞췄다. 신호가 선명하다. (오차 ' + d.toFixed(0) + '°)', 'ok', retry);
+  else if (d <= 18) say('r3', '거의 맞다. 약간 흐리다. (오차 ' + d.toFixed(0) + '°)', 'part', retry);
+  else say('r3', '어긋났다. 아직 흐리다. (오차 ' + d.toFixed(0) + '°)', 'bad', retry);
+};
+const cv = $('wave'), cx = cv.getContext('2d');
+(function drawWave(t) {
+  requestAnimationFrame(drawWave);
+  if (!$('p3').classList.contains('on')) return;
+  const d = diffOf(), q = 1 - d / 180;                       // 맞을수록 1에 가깝다
+  const noise = (1 - q) * 45, W = cv.width, H = cv.height;
+  cx.clearRect(0, 0, W, H); cx.strokeStyle = q > 0.95 ? '#5fe08a' : '#37d6e0'; cx.lineWidth = 2; cx.beginPath();
+  for (let x = 0; x < W; x++) {
+    const y = H / 2 + Math.sin(x / 14 + t / 250) * 34 + (Math.sin(x * 1.9 + t / 40) + Math.sin(x * 0.7 - t / 60)) * noise * 0.5;
+    x ? cx.lineTo(x, y) : cx.moveTo(x, y);
+  }
+  cx.stroke(); $('sig').textContent = '신호 ' + Math.round(q * 100) + '%';
+})(0);
+
+// ---- 핀 정렬
+let pinTimer = null;
+function reset4() {
+  clearInterval(pinTimer); const st = $('pinStage'); st.innerHTML = ''; say('r4', '', '');
+  const colors = ['#ff6b7a', '#f0c24b', '#5fe08a', '#37d6e0'], W = st.clientWidth || 520;
+  const xs = [0, 1, 2, 3].map(i => 60 + i * ((W - 120) / 3)), order = [0, 1, 2, 3].sort(() => Math.random() - .5);
+  let set = 0, left = 20, over = false; $('tm').textContent = left;
+  xs.forEach((x, i) => { const h = document.createElement('div'); h.className = 'hole'; h.style.cssText = 'left:' + (x - 17) + 'px;top:30px;border-color:' + colors[i]; st.appendChild(h); });
+  const end = () => {
+    over = true; clearInterval(pinTimer);
+    if (set === 4) say('r4', '모두 끼웠다. 접촉이 안정됐다.', 'ok', reset4);
+    else if (set >= 2) say('r4', '절반쯤 끼웠다. 시간이 모자랐다. 아직 가끔 끊길 것이다.', 'part', reset4);
+    else say('r4', '시간 초과. 대부분 못 끼웠다.', 'bad', reset4);
+  };
+  order.forEach((i, slot) => {
+    const p = document.createElement('div'); p.className = 'pin'; p.style.background = colors[i];
+    const sx = 60 + slot * ((W - 120) / 3) - 14 + rnd(-10, 10), sy = 150 + rnd(-10, 10);
+    p.style.left = sx + 'px'; p.style.top = sy + 'px'; st.appendChild(p);
+    let ox = 0, oy = 0, drag = false;
+    p.addEventListener('pointerdown', e => { if (over || p.classList.contains('set')) return; drag = true; p.setPointerCapture(e.pointerId); const r = p.getBoundingClientRect(); ox = e.clientX - r.left; oy = e.clientY - r.top; });
+    p.addEventListener('pointermove', e => { if (!drag) return; const r = st.getBoundingClientRect(); p.style.left = (e.clientX - r.left - ox) + 'px'; p.style.top = (e.clientY - r.top - oy) + 'px'; });
+    p.addEventListener('pointerup', () => {
+      if (!drag) return; drag = false;
+      const px = parseFloat(p.style.left) + 14, py = parseFloat(p.style.top) + 14;
+      if (Math.hypot(px - xs[i], py - 47) <= 20) { p.style.left = (xs[i] - 14) + 'px'; p.style.top = '33px'; p.classList.add('set'); if (++set === 4) end(); }
+    });
+  });
+  pinTimer = setInterval(() => { left--; $('tm').textContent = Math.max(left, 0); if (left <= 0 && !over) end(); }, 1000);
+}
+reset1(); reset2(); reset3();
+</script>
+</body>
+</html>

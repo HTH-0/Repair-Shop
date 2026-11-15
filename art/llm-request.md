@@ -415,3 +415,84 @@ Only change two things:
 Do not change anything else.
 ```
 - **투명 배경 시험(아직 안 해 봄, ChatGPT만):** 위 틀의 `Canvas` 문장을 `Output a PNG with a REAL transparent background (true alpha channel). Do not draw any background color, no magenta, no checkerboard pattern, no shadow, no glow.`로 바꿔 본다. 제미나이에 투명을 요청하면 체크무늬를 그려 넣으니 쓰지 않는다.
+---
+
+## 9. 수리 장면 요청문 (제미나이, 2026-11-15, 아래 9-4가 실제로 쓴 최종본)
+
+수리 미니게임(코드 시연: `../prototype/repair-demo.html`)의 자리표시를 그림으로 바꾸기 위한 요청이다. 동작은 코드가 하고, 그림은 **고정된 물건 한 장씩**만 필요하다. 상세한 이유는 core 1-2-3과 HANDOFF 3절.
+
+**공통 방법:** 새 대화마다 ① 1절 공통 지시문을 맨 앞에 붙이고 ② 가게 그림 `generated/1A-shop-05.png`를 첨부하고 ③ 아래 틀에 한 물건씩 채워 넣는다(8-2 선반과 같은 방식). 한 대화에 한 물건, 마음에 드는 것을 `generated/`에 `2A-...`로 저장한다. 같은 대화에서 이어서 하면 이전 그림을 복사하고, "그리지 마라"로 쓴 단어는 오히려 그려 버리니 **있어야 할 것만 쓴다.**
+
+### 9-1. 작업대 배경 (수리 창 뒤, 배경이라 마젠타 아님)
+```
+The attached image is the shop; use it ONLY for the material, the colors and the pixel size. Do not draw the shop.
+Draw ONE image: a technician's workbench seen straight from the front, filling the whole canvas.
+- Canvas 1600x900.
+- The lower two thirds is a wide dark worn steel work surface with scratches and a few faint stains. Its middle part is a large, smooth,
+  empty area where small parts will be placed later.
+- The upper third is a dark navy wall with a metal pegboard, a few empty hooks, and one small dim cyan neon strip along the top.
+- Mood: dark, a little cozy, lit from above.
+Style: chunky pixels, 2-3 flat shade steps, no gradients, no blur, no text, no watermark, no sparkle mark.
+```
+
+### 9-2. 부위 내부도 (틀 + 8개 줄, 마젠타 배경)
+```
+Pixel art game sprite on a perfectly flat solid magenta #FF00FF background (no vignette, no gradient).
+The attached image is the shop; use it ONLY for the material, the colors and the pixel size. Do not draw the shop.
+Draw ONE object: [부위 줄], shown as a technical close-up, centered, with a wide margin of magenta around it.
+Canvas 768x768. The part is drawn large and clearly readable, with simple blocky shapes.
+Style: chunky pixels, 2-3 flat shade steps, no gradients, no blur, no text, no watermark, no sparkle mark.
+```
+
+| # | 부위 | [부위 줄] 에 넣을 문장 |
+|---|---|---|
+| 1 | 렌즈 | an opened cybernetic eye, a round metal housing with the cover removed, showing a stack of glass lenses and a small adjustable alignment screw at its rim |
+| 2 | 조리개 | an opened cybernetic eye iris, a round ring of thin metal blades around a dark center, with a small drive ring and a tiny gear beside it |
+| 3 | 안구 구동부 | an opened cybernetic eyeball mount, a small spherical socket with two tiny motors on its sides and thin cables |
+| 4 | 손가락 관절 | a cybernetic finger opened at one joint, showing a small hinge, a tiny gear and thin cables inside the metal casing |
+| 5 | 관절 모터 | a cybernetic elbow joint opened, showing a cylindrical motor with gears and a few bolts around it |
+| 6 | 촉각 센서 | a cybernetic fingertip opened, showing a small pad of sensor dots on a thin circuit board with fine wires |
+| 7 | 유압 계통 | a cybernetic forearm opened, showing two thin hydraulic cylinders, small valves with bolts, and a short hose |
+| 8 | 신경 접속부 | a neural port socket on a metal plate, with a row of small contact pins, a few fine wires and a small solder point |
+
+### 9-3. 도구 아이콘 (틀 + 줄, 마젠타 배경)
+```
+Pixel art game sprite on a perfectly flat solid magenta #FF00FF background (no vignette, no gradient).
+The attached image is the shop; use it ONLY for the material, the colors and the pixel size. Do not draw the shop.
+Draw ONE object: [도구 줄], centered, tilted slightly, with a wide margin of magenta around it.
+Canvas 512x512. Chunky blocky shapes, a dark handle with a bright neon accent color.
+Style: chunky pixels, 2-3 flat shade steps, no gradients, no blur, no text, no watermark, no sparkle mark.
+```
+
+| 도구 | [도구 줄] |
+|---|---|
+| 드라이버 | a small precision screwdriver with a thin metal shaft |
+| 기름 | a small oil dropper bottle with a pointed tip |
+| 다이얼 조정기 | a small handheld tuning knob tool with a round dial |
+| 핀셋 | a pair of fine metal tweezers |
+| 납땜 인두 | a small soldering iron with a glowing tip |
+
+### 확인할 것
+- 먼저 **9-2의 1번(렌즈) 한 장**을 뽑아 그림체가 가게 그림과 맞는지 보고, 맞으면 나머지를 뽑는다.
+- 요청문에 넣은 크기(768x768 등)는 제미나이가 잘 못 따른다. 크게 받은 뒤 후처리로 줄인다.
+- 8개 내부도는 손동작이 바뀌어도(윤활을 조준으로 등) 쓸 수 있게 "고장 난 모습"이 아니라 "열린 모습"만 그린다.
+
+
+### 9-4. 실제로 쓴 최종 문장 (2026-11-15)
+위 틀(9-2, 9-3)에서 **바뀐 점**만 적는다. 공통: 색 문장을 `a few highly saturated neon accents (cyan and lemon yellow only, no pink, no magenta)`로 바꾸고, 부위마다 **손댈 곳에 밝은 레몬 노랑 포인트**를 넣는다(미니게임에서 만지는 자리). 금지 문장에 `symbols`를 더했다(유압 그림의 노란 손잡이에 글자 같은 무늬가 생겨서). 결과 파일은 원본을 따로 보관하고 `art/processed/`에 누끼 결과가 있다.
+
+| 그림 | 바꾼 점 |
+|---|---|
+| 렌즈 | `seen from a slight angle, with its front cover removed`, `three separate round glass lens discs stacked`, `ONE LARGE alignment screw with a bright lemon-yellow head` |
+| 조리개 | 날 여러 장이 둥근 구멍을 만들고 `one bright lemon-yellow adjustment tab`과 작은 톱니 |
+| 안구 구동부 | 첫 결과(헤드폰 모양)는 반려. `eyeball sphere with a dark glass pupil`, `curved track ring`, `two small gears`, 양옆 모터에 노란 볼트 한 개씩 |
+| 손가락 관절 | 첫 결과(원통)는 반려. `single long, slender cybernetic robot finger ... three dark metal segments joined by two joints`, `middle joint is opened`, 노란 기름 구멍 |
+| 관절 모터 | `elbow joint ... exactly four bolts around it, each bolt head bright lemon yellow` |
+| 촉각 센서 | `fingertip opened, sensor dots on a thin circuit board`, 노란 보정 다이얼 |
+| 유압 계통 | 첫 결과(상자)는 반려. `robot forearm lying diagonally ... a large rectangular window is cut into the side`, 안에 피스톤 둘과 밸브 블록, 노란 밸브 손잡이 둘 |
+| 신경 접속부 | `a row of four small contact pins ... the tip of each pin glows lemon yellow` |
+| 도구 5종 | 드라이버(노란 고리), 기름통(노란 뚜껑과 방울), 다이얼 조정기(2차: `twelve clear evenly spaced notches ... one dark pointer line`), 핀셋(노란 끝), 납땜 인두(노란 끝) |
+| 작업대 | 2차: `ONE continuous wide ... work surface ... no vertical seams`, 갈고리는 `simple empty metal hooks`. 3차는 결과 그림을 붙이고 `Remove only the small yellow square device ... Replace the curved J-shaped hooks with short straight round pegs` |
+| UI 4종 | 공구 트레이(칸 5개), 게이지 틀과 글자 패널 틀(`inner area filled with solid flat magenta`로 안쪽을 비워 누끼 때 뚫림), 버튼(표면은 비움). 트레이는 `floats alone in the middle ... at least 150 pixels on every side`를 넣어야 아래가 작업대와 이어지지 않았다 |
+
+**시행착오:** 제미나이 미리보기와 내려받은 파일이 다를 수 있다(트레이는 내려받은 것이 아래가 작업대 면과 이어져 있었음). 이름 뒤에 `(1)`이 붙은 중복 다운로드는 같은 파일이다.
