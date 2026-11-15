@@ -1,203 +1,220 @@
-# 그림 생성 요청서 v3 (사이버펑크, 다른 LLM과 동료에게 넘기는 용)
+# 그림 생성 요청서 v4 (다른 LLM과 동료에게 넘기는 용)
 
-패킷 의뢰 게임(사이버펑크, 이동 회선 가게)의 픽셀 아트를 다른 LLM으로 만들기 위한 요청서다. **시안 `../prototype/window-v2.html`의 화면을 그대로 만들 수 있도록 부품별로 나눴다.** 1절의 공통 지시문을 모든 요청 맨 앞에 붙이고, 3절 표의 항목을 하나씩 보낸다.
+패킷 게임의 픽셀 아트를 다른 LLM으로 만들기 위한 요청서다. 1절의 공통 지시문을 모든 요청 맨 앞에 붙이고, 3절의 요청을 하나씩 보낸다.
 
-- 기준 문서: `../packet-game.md` (세계관은 2026-11-14에 사이버펑크로 확정, 중세 v2는 폐기)
-- 상태: 2026-11-14 v3 초안. 해상도(2절)는 **제안값(미확정)**이다.
-- v2(중세)에서 이어받은 것: 부품 단위 요청, 손님은 상반신 정면 한 장씩, "크게 받고 후처리로 줄임", 글자와 표는 그림에 넣지 않음.
-- 바뀐 것: 세계관, 지시문, 소품과 UI의 재질(양피지와 목재 → 금속 패널과 네온), 도장 삭제, 보관함 4칸, 장비 슬롯 3칸, 서류 더미.
-- **스타일 기준(본인 취향):** 픽셀 아트이고 "너무 실사이거나 서구 만화풍인 것"은 피한다. 아기자기까지는 필수 아님.
+- 기준 문서: [../packet-game-core.md](../packet-game-core.md) (1-3-1 가게 위치, 1-7 그림체)
+- 상태: 2026-11-14 v4. 트럭을 빼고 "뒷골목 끝자락의 낡은 회선 중계소"로 바꿨다. 그림체는 본인이 고른 기준 그림의 특징(정상 비율, 어두운 바탕에 선명한 네온)으로 바꿨다. 이전 버전의 생성 그림은 모두 쓰지 않는다.
+- **11-14 시행착오에서 배운 것:** 이 도구는 좌표와 배치도를 잘 따르지 못하고, 배치도의 색과 점선을 그대로 그려 버렸다. 그래서 좌표를 강제하지 않는다. **마음에 드는 기준 장면이 나오면 그 그림에 시안의 UI 위치를 맞춘다.** 수정 요청("이 그림을 고쳐 줘")도 잘 반영되지 않아서, 고칠 것이 크면 처음부터 다시 뽑는다.
 
 ---
 
 ## 1. 공통 지시문 (모든 요청 맨 앞에 붙인다)
 
-영어가 더 안정적으로 동작하는 도구가 많아 영어로 둔다.
-
 ```
 You are making pixel art assets for a small indie game.
 
 SETTING
-A rainy neon cyberpunk megacity. The player is a retired hacker who runs a small mobile network-line shop out of a battered truck,
-serving customers through a service window and checking suspicious network records (packets).
+A cyberpunk megacity where cybernetic eyes and arms only work while connected to a network line.
+Rich people use the expensive corporate network; poor people use cheap, illegal back-alley networks.
+The player is a licensed network-line technician who runs a small repair shop inside an old, abandoned network relay station
+at the far edge of a shabby back-alley district, close to the corporate district.
+Customers come to the shop's service window to get their cybernetic eyes and arms customized, repaired,
+or checked for suspicious network records (packets).
+Tone: dark but a little playful.
 
-MOOD
-Moody but friendly neon night. Dark steel blue and purple base, with warm amber lamp light and a few neon accents (pink, cyan).
-Readable and clean, not gritty. No gore, no horror.
-Stylized, simplified shapes, like a small indie pixel game. NOT realistic, NOT semi-realistic, NOT western comic or graphic-novel style.
-Slightly rounded, simple character proportions.
+STYLE
+- Normal adult proportions: the head is about 1/7 of the body height, broad shoulders. NOT chibi, NOT big-head cute style.
+  Characters read mainly through silhouette and clothing, faces are small and simple.
+- Colors: a dark navy and teal base, with a few highly saturated neon accents (hot pink/magenta, cyan, lemon yellow, red,
+  a little orange). Strong contrast between the dark base and the neon, few mid tones. Neon rim light on edges.
+- Pixels: chunky, clearly visible pixels. 2-3 flat shade steps per color, no gradients.
+  Medium detail: windows as dots, signs as simple icons.
+- NOT photorealistic, NOT a painted or rendered look, NOT western comic inking, NOT smooth anime cel-shading.
 
 PIXEL ART RULES
-- Chunky, hand-made looking pixel art. Every art pixel is a clean solid square block of one flat color.
-- No anti-aliasing, no blur, no gradients, no soft brushes, no noise, no photographic texture.
-- Limited palette, about 24-32 colors in total, shared by all assets.
-- 1-pixel dark outline (dark navy, not pure black) on characters and props.
-- Light comes from the upper left, with neon glow drawn as flat blocks (no soft blur).
-- No text, letters, numbers, logos, signatures or watermarks inside the image.
+- Every art pixel is a clean solid square block of one flat color, on a visible pixel grid.
+- No anti-aliasing, no blur, no soft brushes, no noise, no photographic texture.
+- Limited palette, about 32-48 colors in total, shared by all assets.
+- No text, letters, numbers, logos, signatures, watermarks or sparkle marks anywhere in the image.
 - Do not imitate any existing game, studio, artist or copyrighted character.
 
 OUTPUT
-- Design the art as if for the "design canvas" size given in each request (a small pixel grid).
-  Render it at 4x: one art pixel = a 4x4 block of image pixels. Do not smooth the blocks.
-  If you cannot output that size, use the closest size with the same aspect ratio.
-- Sprites and props: transparent background. If transparency is not possible, use one flat solid magenta (#FF00FF) background with no shadows on it.
-- Keep the same style, palette, pixel block size and light direction as the reference image if one is attached.
+- Sprites and props: one perfectly flat solid magenta #FF00FF background (no vignette, no gradient, no checkerboard pattern).
+- If a reference image is attached, follow only what the request says to take from it.
 ```
 
-**한국어 요약:** 비 오는 네온 사이버펑크 도시. 은퇴한 해커가 낡은 트럭으로 이동 회선 가게를 하며 창구로 손님을 받고 의심스러운 네트워크 기록(패킷)을 살핀다. 어두운 남색과 보라 바탕에 따뜻한 호박색 조명과 분홍·청록 네온. 읽기 쉽고 깔끔하게. **실사, 반실사, 서구 만화풍 금지**, 단순하고 약간 둥근 비율. 각 점은 단색 블록, 흐림·그라데이션 없음, 24~32색 공통 팔레트, 진한 남색 1픽셀 외곽선, 왼쪽 위 빛, 그림 안에 글자 없음. 디자인 캔버스 크기로 설계하고 4배로 출력. 부품은 투명 배경(안 되면 단색 마젠타).
+**한국어 요약:** 회선이 있어야 의안과 의수가 움직이는 사이버펑크 도시. 주인공은 자격증을 가진 회선 기사로, 기업 구역과 가까운 뒷골목 끝자락의 버려진 회선 중계소를 고쳐 수리점을 한다. 손님은 창구로 와서 커스터마이징, 수리, 패킷 확인을 맡긴다. **그림체: 정상 비율(머리가 키의 약 1/7, 치비 아님), 어두운 남색·청록 바탕에 채도 높은 네온(분홍, 시안, 레몬 노랑, 빨강), 강한 대비, 가장자리 네온 반사광, 큼직한 점, 음영 2~3단계, 디테일은 중간.** 실사, 렌더링 느낌, 서구 만화, 매끈한 애니메이션풍 금지. 부품은 단색 마젠타 배경.
 
 ### 참고 그림을 붙일 때 (라이선스 주의)
 
 | 붙여도 됨 | 붙이면 안 됨 |
 |---|---|
-| 이 요청서로 만든 우리 그림(특히 기준 장면) | `../reference/`의 다른 게임 스크린샷 |
-| `examples/chosen-faces-sheet.png` (손님 외형 예시, Loregret CC0 원본을 키운 것) | Craftpix 에셋(`raw/scrolling-city/`, `raw/townspeople/`): **AI 학습·입력 사용 금지** |
-| 시안 화면 캡처(`../prototype/window-v2.html`을 연 모습): 위치와 비율 설명용 | 라이선스를 모르는 그림 |
+| 이 요청서로 만들어 채택한 우리 그림(특히 기준 장면) | 다른 게임 스크린샷 |
+| Warped City (ansimuz, **CC0** 확인 2026-11-14): 먼 빌딩과 색 참고용 | 출처를 모르는 그림 (그림체 기준 그림도 여기에 해당. 특징만 글로 옮김) |
+| | "AI 학습 금지" 조건이 있거나 라이선스를 확인하지 않은 에셋 |
 
 ---
 
-## 2. 화면 구성과 크기 (시안 v2 기준)
+## 2. 화면 구성 (정면 창구형, 좌표는 기준 장면을 받은 뒤 정한다)
 
-시안은 화면을 **16:9 비율의 백분율**로 배치했다. 아래 픽셀 값은 **디자인 캔버스 480 x 270**을 가정한 환산이다(제안값, 미확정). 해상도를 바꾸면 비율 그대로 곱해서 다시 쓴다. 대안은 320 x 180(2/3를 곱함).
+배치 그림: [layouts/shop-layout-A.png](layouts/shop-layout-A.png) (core 1-6)
 
-| 부품 | 위치 (x, y) | 크기 (가로 x 세로) | 비고 |
-|---|---|---|---|
-| 방 배경 전체 | 0, 0 | 480 x 270 | 트럭 안 벽, 천장 배관과 조명 띠. 소품은 비워 둠 |
-| 천장 띠 | 0, 0 | 480 x 26 | 형광 조명 튜브 3개 (x 48 / 235 / 422) |
-| 전광판(날짜, 할부금) | 12, 31 | 96 x 38 | 글자는 코드가 씀 |
-| 소지금 표시 | 12, 74 | 58 x 26 | 붉은 LED. 글자는 코드가 씀 |
-| 벽 장식(네온 지도 포스터) | 12, 103 | 96 x 60 | 장식 |
-| **창 프레임** | 132, 31 | 216 x 137 | 안쪽 풍경은 별도 그림 (약 204 x 125) |
-| **손님 상반신** | 창 안쪽 가운데, 아래 맞춤 | **96 x 96** | 정면, 아래가 카운터에 가려짐 |
-| 진열장(판매 회선, 자격패) | 372, 31 | 96 x 106 | 판매하는 회선 3종과 자격패가 놓임 |
-| 카운터 | 0, 173 | 480 x 34 | 윗면은 밝게, 앞 모서리는 어둡게 |
-| 카운터 위 패킷 카드 | 216, 177 | 26 x 17 | 손님이 내민 데이터 칩 |
-| 서류 더미(분석 수첩) | 336, 171 | 48 x 27 | 클립보드와 종이 |
-| 소형 램프(장식) | 144, 168 | 7 x 15 | 조명은 코드로 깜빡임 |
-| 보수 동전 | 278, 182 | 24 x 14 | 의뢰를 마치면 놓임 |
-| **내 쪽(마차 안) 판** | 0, 206 | 480 x 64 | 카운터 아래 어두운 금속판 |
-| 의뢰 보관함(칸 4개) | 29, 221 | 202 x 38 | 분홍/적색 테두리, 한 칸 약 47 x 31 |
-| 장비 슬롯(3개) | 259, 221 | 192 x 38 | 청록 테두리, 첫 칸에 분석 단말 |
-| 분석 창 | 중앙 | 약 355 x 240 | 제목 줄 + 패널 본문. 9-slice로 늘림 |
-| 말풍선 | 창 오른쪽 | 가변 | 9-slice, 꼬리 포함 |
-
-시안의 손님은 창 높이의 약 62%이고 머리는 몸 위쪽에 작게 있다(본인이 이 크기와 얼굴 비율이 괜찮다고 함).
+| 구역 | 내용 |
+|---|---|
+| 창구 (위 가운데, 크게) | 중계소 벽에 낸 넓은 점검창, 화면 너비의 절반 이상. 반쯤 걷어 올린 쇠창살. 너머로 골목과 먼 빌딩. 손님 상반신이 한 명씩 |
+| 왼쪽 벽 | 날짜·자리세, 소지금 패널을 얹을 조용한 자리 |
+| 오른쪽 벽 | 자격패 진열장을 얹을 자리 |
+| 카운터 (화면 전체 폭, 넉넉하게) | 창구 아래 선반과 이어진 금속 카운터. 왼쪽 끝 CRT, 양옆에 분석 장비, 오른쪽 끝 서류. 가운데는 비워 둔다 |
+| 카운터 아래 | 넓은 부품 서랍장 |
 
 ---
 
-## 3. 요청 목록 (순서대로)
+## 3. 요청 (순서대로)
 
-각 요청은 이 형식이다.
+### 1단계: 기준 장면 (가게 안)
 
-```
-[공통 지시문]
-Design canvas: WxH. Render at 4x (blocks of 4x4 pixels).
-[항목 설명]
-[기준 장면 이미지를 첨부할 수 있으면 첨부]
-```
-
-### 1단계: 기준 장면 (먼저 이 세 가지를 만들어 겹쳐 본다)
-
-**1-A. 방 배경** (480x270, 투명 필요 없음)
+여러 번 뽑아서 아래 기준으로 하나를 고른다: 창구와 카운터 선반이 틈 없이 이어지는가, 양옆 벽과 아래가 비어 있는가, 공간이 답답하지 않은가, 마젠타가 깨끗한가, 그림체 기준과 맞는가.
 
 ```
-Design canvas: 480x270. Render at 4x.
-The inside of a small battered truck turned into a network-line shop, seen from the front, like a shop counter view.
-- Top: a dark ceiling with exposed pipes and three horizontal fluorescent tube lights (warm white).
-- Walls: dark steel-blue riveted metal wall panels with a few cables, simple, low detail, so props can be placed on top later.
-- A large empty rectangular window opening in the upper center (216x137 design pixels, at x 132, y 31), showing flat magenta #FF00FF inside the opening, with a thick metal frame.
-- A service counter across the full width starting at y 173, 34 design pixels tall: a lighter top surface and a darker front edge.
-- Below the counter: a darker metal lower area (the owner's side of the truck), low detail.
-No props, no characters, no text.
-```
-
-**1-B. 손님 상반신 1명** (96x96, 투명) — 외형은 4절의 1번(옥수수 노점 아저씨)으로 시작
+11-14 시행착오: "절반 이상"이라고 쓰면 창구가 33%로 나왔고, 크기를 바꾸는 수정 요청은 반영되지 않았다. 그래서 픽셀 숫자와 비율을 박고 처음부터 뽑는다. 셔터(철망)는 배경에 그리지 않는다. 따로 만들어 하루가 끝날 때 코드로 내려오게 한다.
 
 ```
-Design canvas: 96x96. Render at 4x. Transparent background.
-Front view bust (head and shoulders), facing the viewer, centered. The bottom edge is cut flat (the counter hides it).
-Small head: the head is about one quarter of the total height, shoulders wide.
-Customer: [4절에서 고른 한 줄 설명]
-Friendly neutral expression. Same palette as the reference.
+TASK: BASE SCENE (the inside of the shop)
+Canvas: 1920x1080, filling the whole image, no border.
+The inside of a small repair shop, seen from behind the counter, looking straight at the service window.
+
+VIEW (very important): a perfectly flat, straight-on front view of ONE wall, like a 2D side-scrolling game background.
+NO perspective and NO vanishing point. The left and right edges of the image are plain straight vertical lines.
+The counter is a flat horizontal band with perfectly straight horizontal edges (NOT a trapezoid).
+
+THE SERVICE WINDOW is a heavy, industrial transaction hatch cut into a thick wall. It is the main feature.
+Measurements in the 1920x1080 image:
+- The whole window block (frame included) spans x=410 to x=1510 (about 57% of the width) and y=40 to y=780.
+- TWO THICK STEEL POSTS stand on the left and right, each about 50 pixels wide, from y=40 down to y=780.
+  Dark blue-gray worn steel, with rust streaks and chipped paint, especially near the bottom.
+- A HEAVY TOP BEAM across the top, about 70 pixels tall (y=40 to y=110), dark worn steel with a small rounded
+  handle plate in the center, a few rivets, and two tiny red lights at the right end.
+- The OPENING between the posts and under the beam is x=460 to x=1460 and y=110 to y=630 (1000 x 520 pixels).
+  Fill the whole opening with ONE perfectly flat solid magenta #FF00FF. Nothing is inside it, nothing is drawn over it.
+- Below the opening, the wide counter surface continues into the window as one continuous surface (see below).
+
+THE COUNTER (the place where items are exchanged, it must look wide and thick):
+- A wide worn metal counter top, seen from slightly above, drawn as a flat horizontal band spanning the FULL width
+  of the image, from y=630 to y=780 (150 pixels tall), light blue-gray metal with scratches and rust spots.
+  The part of this surface between the posts is the ledge that sticks out through the window to the outside:
+  it is the same surface, flush with the bottom of the opening, with no step, no sill and no wall strip.
+- Below it a thick dark front edge about 40 pixels tall (y=780 to y=820), then a wide cabinet of many small
+  parts drawers, plain and low in detail (y=820 to y=1080).
+- The counter top is completely EMPTY: no objects at all.
+
+THE WALLS (left of x=410 and right of x=1510):
+- Calm, dark worn metal panels. Left: a small patch panel with a few tiny blinking lights and a few cables.
+  Right: a large calm empty panel with only screw holes. Game panels will be placed on the walls later.
+- No lamp, no hanging objects, no light cones anywhere in the image.
+
+No characters. No text, no logos, no watermark.
 ```
 
-**1-C. 창밖 풍경 1곳** (204x125)
+### 2단계: 창구 너머 풍경
+
+**첨부하지 않는다.** (11-14: 가게 그림을 첨부하고 "손님이 설 자리", "카운터에 가려진다"고 썼더니 사람과 탁자, 가게 안 케이블 벽을 그려 버렸다. 넣지 않을 물건은 단어 자체를 쓰지 않는다.)
+
+11-14 시행착오: ① 양옆이 골목 벽이면 "골목에 박힌 가게"처럼 보였다. ② 길이 화면 안쪽으로 뻗는 구도(소실점)는 보는 사람이 길 한가운데 서 있는 것처럼 보이고, 우리 가게만 길 끝에 혼자 있는 꼴이 됐다. 그래서 **길 건너편을 정면으로 보는 평면 구도**로 정했다. 우리 가게도 거리의 한 칸이고, 창밖에는 좌우로 지나가는 길과 건너편 이웃 건물, 그 너머 경계와 기업 빌딩이 보인다. 사람은 넣지 않고, 지나가는 사람은 나중에 작은 실루엣을 따로 만들어 코드로 좌우로 걷게 한다.
 
 ```
-Design canvas: 204x125. Render at 4x.
-A view seen through a truck window: a neon night market street. Food stalls with glowing signs (no readable text), hanging cables, rain streaks as flat dashes, tall dark buildings with lit windows far behind, purple-blue night sky.
-Keep the middle-lower area calm and low in detail so that a character in front stands out.
+Pixel art background for a small indie game: the view straight across a narrow street at night, at the edge of a poor
+slum district in a cyberpunk megacity. Flat front view like a 2D side-scrolling game background: no vanishing point,
+no street running into the distance. Everything faces the viewer, parallel to the image.
+
+Layers from near to far:
+- Bottom strip: the wet pavement of the narrow street, running left to right across the whole image,
+  with puddles reflecting the neon colors. Keep it simple and empty.
+- Across the street: only a FEW low, dark, shabby slum buildings seen from the front, standing far apart from each other
+  with wide gaps between them (for example three buildings in total). They are mostly dark silhouettes with flat shapes.
+  Only three small lit things in the whole row: one glowing street food stall, one small lit window,
+  and one small neon sign in hot pink. Nothing else is bright. No laundry, no crowds of air conditioners, no clutter.
+- Behind the gaps: a tall chain-link fence with small red warning lights.
+- Far background (upper half): the corporate district's huge towers glowing with rows of tiny lit windows,
+  cyan and hot pink lights, one tall tower with a red light on top. This is the brightest and most beautiful part of the image.
+  The towers are clean and cold compared to the dark slum.
+- The picture must be CALM and SIMPLE, with lots of dark empty space. Do not fill every corner.
+  (11-14 세 번째 시도: 건물이 빽빽하고 간판, 실외기, 빨랫줄이 가득하면 창구 안에서 정신 사납고 손님이 묻힌다.)
+
+Style: chunky, clearly visible pixels on a clean pixel grid, 2-3 flat shade steps per color, no gradients, no blur.
+Dark navy and teal base with a few highly saturated neon accents (hot pink, cyan, lemon yellow, red). Strong contrast.
+About 32-48 colors. Not photorealistic, not painted, not western comic, not anime cel-shading.
+Canvas 1920x1080, filling the whole image. Nobody in the scene. No rain, no text, no logos, no watermark.
 ```
 
-**확인:** 1-A에 1-C와 1-B를 겹쳐 시안(`window-v2.html`)처럼 놓아 본 뒤 6절 기준으로 판단한다. 한 세트로 보이면 이 그림을 기준 장면으로 삼고, 이후 모든 요청에 같이 붙인다.
+### 3단계: 손님 (1명씩)
 
-### 2단계: 장소와 손님
+기준 장면(가게 그림, 마젠타 창이 있는 것)을 첨부한다. 첫 손님은 4절의 1번(노점 상인). **도구는 ChatGPT.** 두 번째 손님부터는 **확정한 노점 상인 그림을 참고로 첨부**해서 점 크기, 윤곽선, 비율, 얼굴의 단순함을 맞추고, 사람은 새로 그리게 한다(같은 대화에서 이어서 하지 말고 새 대화에서).
 
-| 그림 | 크기 | 설명 |
+**비율 기준 (11-14, 본인이 보여 준 다른 게임의 창구 장면을 재어 본 값. 그 그림은 첨부하지 않는다):** 손님은 창 높이의 약 78%를 차지하고, 어깨 너비는 창 너비의 약 42%다. 보이는 상반신에서 머리(모자나 머리카락 포함)가 약 절반을 차지한다(우리 창구에서 합성해 보니 50%는 얼굴이 커 보여서 **약 40%**로 줄이기로 함. 하늘색 외곽선도 쓰지 않고 어두운 남색 1픽셀 윤곽선만)(상반신이 가슴까지 잘려 있어서 머리가 키의 1/7이어도 이렇게 된다). 상반신 그림의 가로 대 세로 비율은 약 0.85(조금 세로로 긺). 우리 창구(구멍 높이 약 116, 창 바닥 선반이 그중 약 30을 덮음)에서는 선반 위로 보이는 높이가 약 86이고, 손님은 그중 약 78%인 약 67을 차지한다. 그래서 손님 그림은 **가로 약 60, 세로 약 75(480x270 기준 디자인 픽셀)**이고, 얼굴은 가로 약 24 픽셀이라 단순하게 그리고 눈과 팔의 기계 파츠를 크고 분명하게(과장해서) 그린다. 이전에 쓴 "머리가 상반신의 1/3"은 머리가 너무 작아지는 값이라 틀렸다.
+
+```
+TASK: CUSTOMER BUST
+Attached: the shop interior. Use it ONLY for the color palette and the pixel size. Do not draw anything from it.
+Canvas: 1024x1280 (4:5, a little taller than wide). One perfectly flat solid magenta #FF00FF background everywhere
+(no vignette, no gradient, no noise, no shadows, no checkerboard pattern).
+Front view bust, facing the viewer, centered. The figure is cut flat at the bottom edge at about chest level.
+Proportions: normal adult proportions. The head, including hair or hat, takes up only about 40% of the visible figure height
+(11-14: 50% looked too big in the window). A long visible torso and broad shoulders reaching nearly the full width of the image
+at the bottom, with visible arms and sleeves.
+Outline: a dark navy outline of about one pixel around the whole figure. NO cyan, blue or any colored outline,
+no glow around the silhouette.
+The face is small and simple. The character reads through its silhouette, clothing and cybernetic parts.
+Colors: muted and dark clothing in gray, dark blue and dark brown, with a few small bright accents.
+Customer: [4절 손님 표의 외형 한 줄]
+[4절 계층별 겉모습 규칙에서 해당 계층 문장]
+Neutral expression.
+```
+
+### 4단계: 소품, 부품, UI (모두 마젠타 배경)
+
+**배경에 그리지 않고 따로 만드는 것 (11-14):** 누르거나 상태가 바뀌거나 움직이는 물건은 모두 따로 만든다. 배경 그림을 첨부해 같은 그림체로, 마젠타 배경에 물건 하나씩 요청한다.
+
+| 그림 | 설명 |
+|---|---|
+| **셔터** (하루가 끝날 때 코드로 내려옴) | a closed roll-up shutter seen straight from the front, made of many thin horizontal metal slats, worn and rusty, with a small handle bar along its bottom edge and two small red status lights; about 1100 pixels wide and 700 pixels tall; no text. 배경과 달리 불투명한 직사각형으로 받고, 창구 위로 내려오는 움직임은 코드로 처리 |
+| **창 바닥 선반** (손님 위에 얹어 손님이 선반 뒤에 서게 함) | a wide strip of worn light blue-gray scratched metal with rust spots, seen from slightly above as a flat horizontal band, thin darker line along the back edge, thick dark front lip. 1600x300, 마젠타 배경 |
+| **매달린 전등** (빛 원뿔과 깜빡임은 코드) | a small industrial hanging work lamp: thin cable from the top, dark steel conical shade, glowing warm yellow bulb. No light cone. 512x768, 마젠타 배경 |
+| CRT 분석 단말 (꺼짐, 켜짐 2장) | an old small CRT computer terminal with a keyboard; one version with a dark screen, one with a glowing green screen. Same size and position in both |
+| 정보 패널 | a small old wall display with an empty screen (text is drawn by the game) |
+| 진열장 | a small wall display shelf with a rack for badges, empty |
+| 자격패 | small badge plaques with a simple symbol, no text |
+| 부품 6종 x 2등급 | 아래 부품 표. corporate (sleek white-gray casing, thin cyan light) / back-alley (worn, patched, taped, scratched paint). 같은 모양에 색과 마감만 다르게 |
+| 패킷 카드 | a small data chip card with gold contact pins |
+| 서류 더미 | a clipboard on stacked papers, no readable text |
+| 동전 더미 | a few stacked coins |
+| 보관함 칸 | a single drawer slot, empty |
+| UI 패널, 버튼, 말풍선 | dark metal panel with a thin neon rim, stretchable edges |
+
+**부품 표** (core 1-2-2)
+
+| 파츠 | 부품 | 영어 설명 |
 |---|---|---|
-| 창밖: 공사장 | 204x125 | construction site at night, cranes, scaffolding, floodlights, dust |
-| 창밖: 대학가 | 204x125 | campus street, students (tiny silhouettes), cafes with neon, bike racks |
-| 창밖: 기업 빌딩 앞 | 204x125 | glass corporate tower entrance, security cameras (simple shapes), cold white-blue light |
-| 손님 상반신 14명 | 각 96x96 | 4절 표의 외형 설명. 한 명씩 요청 |
-| (선택) 표정 | 각 96x96 | 손님별 worried / angry 변형. 처음에는 평소 표정만 |
-
-### 3단계: 소품 (모두 투명)
-
-| 그림 | 크기 | 설명 |
-|---|---|---|
-| 전광판 | 96x38 | dark wall-mounted display board with a thin neon rim, empty screen (text is drawn by code) |
-| 소지금 표시 | 58x26 | small dark panel with a red LED style empty window |
-| 벽 장식: 네온 지도 포스터 | 96x60 | pinned city map poster with a few neon route lines, no text |
-| 진열장 | 96x106 | wall display cabinet with a dark metal frame and glass front, empty shelves, a small rack at the top for badges |
-| 판매 회선 3종 (진열장 안) | 각 약 16x11 | small network line modules: basic (gray), fast (cyan glow), anonymous (pink glow) |
-| 자격패 | 각 약 14x10 | small badge plaques with a star or gear symbol, no text |
-| 패킷 카드 | 26x17 | small data chip card with gold contact pins, glowing edge |
-| 서류 더미 | 48x27 | clipboard on top of stacked papers, one red tab, no readable text |
-| 소형 램프 | 7x15 | small desk lamp with an amber glow (flicker drawn by code) |
-| 동전 더미 | 24x14 | few round coins stacked, golden |
-| 내 쪽 판 | 480x64 | dark metal panel with rivets, low detail (a surface for slots) |
-| 보관함 한 칸 | 47x31 | dark metal slot with a pink-red rim, plus a variant with a data chip inside |
-| 보관함 테두리 | 202x38 | pink-red metal frame around four slots, inside empty |
-| 장비 슬롯 한 칸 | 63x31 | dark slot with a cyan rim, plus a locked variant with a small padlock |
-| 분석 단말 | 28x28 | small handheld terminal with a cyan screen, for the first equipment slot |
-| 조명 튜브 | 48x5 | fluorescent tube light with a glow |
-
-### 4단계: UI 부품 (모두 투명, 9-slice로 늘려 쓸 수 있게 모서리와 변을 분리)
-
-| 그림 | 크기 | 설명 |
-|---|---|---|
-| 패널 | 48x48 | pale gray-beige panel with dark navy rim and slightly rounded corners, stretchable edges |
-| 창 제목 줄 | 48x14 | dark metal title bar with a small close button area, a thin neon line |
-| 버튼 | 각 32x12 | normal / pressed / disabled, pink or amber neon rim |
-| 말풍선 | 48x32 | cream speech bubble with a dark outline and a small tail on the left |
-| 체크 표시 | 12x12 | checked / unchecked box, simple |
-
-### 5단계: 기타
-
-| 그림 | 크기 | 설명 |
-|---|---|---|
-| 도시 지도(장소 고르기) | 480x270 | top-down neon city map: night market, construction site, campus, corporate district, a few EMPTY regions for future places. No text |
-| 아이콘 | 각 16x16 | packet normal / suspicious (odd glow) / sealed / damaged |
-| 보스 손님 | 96x96 | 4절 14번 참고 |
+| 의안 | 렌즈 | a cybernetic eye lens module, round, with a colored glass lens |
+| 의안 | 표시 모듈 | a tiny eye display module, a thin rectangular chip with a small screen face |
+| 의수 | 손 | a cybernetic hand (two variants: precise thin fingers / strong thick fingers) |
+| 의수 | 관절 모터 | a small cylindrical joint motor with gears |
+| 의수 | 외장 덮개 | a curved arm cover plate |
+| 의수 | 통신 모듈 | a small network module with a tiny antenna and contact pins |
 
 ### AI로 만들지 않는 것
 
 | 항목 | 방법 |
 |---|---|
-| 한글 글자와 표 | 공개 한글 픽셀 폰트(예: Galmuri, 둥근모꼴), 코드로 표시. 사용 조건 직접 확인 |
-| 패킷 표(No., Time, Source …) | 코드로 그림. 실제 패킷 형식 그대로 |
-| 네온 깜빡임, 램프 흔들림, 비, LED 점멸 | 코드로 처리 |
-| 걷기 동작 | 쓰지 않음(상반신 정면으로 서 있음) |
+| 한글 글자, 패킷 표 | 공개 한글 픽셀 폰트(Galmuri, 둥근모꼴 등)로 코드가 그림. 패킷 표는 실제 형식 그대로 |
+| 네온 깜빡임, 램프 흔들림, 비, 상태등 점멸 | 코드로 처리 |
 
 ---
 
-## 4. 손님 외형 (세계관 v1 기준, 2026-11-14 개정)
+## 4. 손님 외형
 
-얼굴과 머리는 본인이 이전에 고른 15명을 그대로 쓴다. 이미지: `examples/chosen-faces-sheet.png`(원본 14x14, 10배 확대, Loregret CC0), 카드 보기: `../prototype/chosen-faces.html`. 여기에 세계관(packet-game.md 2-21)에 맞춰 **어느 회선을 쓰는 사람인지**와 **파츠**를 더했다. 역할 배정과 영어 설명은 Claude가 쓴 초안이라 본인이 고친다.
+역할과 영어 설명은 Claude 초안이다. 본인이 고친다.
 
 ### 계층별 겉모습 규칙 (손님 요청마다 해당 줄을 같이 붙인다)
-
-사이버펑크 2077의 "계층마다 겉모습 양식이 다르다"는 방법만 참고했다. 이름과 그림은 가져오지 않는다.
 
 | 계층 | 한국어 | 붙일 문장 |
 |---|---|---|
@@ -208,64 +225,65 @@ Keep the middle-lower area calm and low in detail so that a character in front s
 
 ### 손님 표
 
-| # | 손님 (가칭) | 얼굴 (이전 이름) | 회선 / 계층 | 파츠 | 외형 한 줄 (요청에 붙임) |
-|---|---|---|---|---|---|
-| 1 | 노점 상인 | 옥수수 노점 아저씨 | 뒷골목 (실용) | 결제 스캐너가 달린 싸구려 의안 | middle-aged street vendor, short brown hair, thick brown beard, green scarf, dark red-brown jacket, friendly; one cheap patched cybernetic eye with a small scanner lens |
-| 2 | 배달 라이더 | 배달 라이더 | 기업망 (일반) | 길 안내 의안 | young courier, olive-gray hooded jacket with magenta lining, delivery bag strap; one sleek white cybernetic eye with a thin cyan line |
-| 3 | 클럽 댄서 | 호객꾼 | 뒷골목 (화려) | 피부 아래 조명 임플란트 | lavender-pink spiky hair with small studs, sleeveless blue-gray vest, lively; glowing pink light implants on the cheekbones and collarbone |
-| 4 | 대학생 | 동네 학생 | 뒷골목 (실용) | 직접 단 청각 임플란트 | long olive-brown hair, lavender-purple hoodie, youthful; a small DIY ear implant with a taped wire |
-| 5 | 부두 노동자 | 취객 | 뒷골목 (실용) | 산업용 의수 (어깨까지 보임) | long messy dark-brown hair and beard, rough brown clothes, tired; heavy industrial cybernetic shoulder and arm with scratched yellow paint |
-| 6 | 은퇴 용병 | 옛 동료 | 뒷골목 (실용) | 구형 군용 의수 | gray-brown full beard, hooded dark-gray coat with pale blue edge, wistful; an old olive-drab military cybernetic arm, worn and dented |
-| 7 | 기업 말단 직원 | 우산 쓴 회사원 | 기업망 (일반), 뒷골목에 몰래 옴 | 업무용 의안 | gray hair, neat gray jacket with white shirt, serious, tidy, slightly nervous; sleek white-gray eye implant |
-| 8 | 무면허 정비사 | 수리공 | 뒷골목 (실용) | 직접 개조한 손과 턱 파츠 | orange-brown hair and beard, brown work jacket, goggles on forehead; mismatched custom cybernetic jaw plate |
-| 9 | 잠복 수사관 | 떡꼬치 노점 사장 | 기업망 (일반), 평범하게 위장 | 평범한 의안 | auburn hair, dark coat, light blue shirt collar, small yellow hair clip, ordinary and polite; one plain standard cybernetic eye |
-| 10 | 도망친 연구원 | 피난민 가족 | 직접 연결 | 머리띠로 가린 관자놀이 접속 단자 | brown hair with a purple headband, light mint shawl, tired but kind; a small neural port at the temple partly hidden by the headband |
-| 11 | 노인 | 구호소 관리인 | 기업망 (일반) | 의안과 보청기 | bald older man with ruddy red complexion, pale teal collar, calm; a white hearing implant behind the ear |
-| 12 | **부품 상인** (2일마다 옴) | 브로커 | 뒷골목, 기업 물건도 몰래 다룸 | 금도금 손가락 파츠 | red-bearded man in a wide-brim dark hat, white shirt with a red tie, smug merchant smile; gold-plated cybernetic fingers; a small case of parts on his shoulder strap |
-| 13 | 부유층 손님 | 클럽 매니저 | 부유층 | 피부색 덮개로 숨긴 파츠 | blond hair, dark navy expensive clothing, confident, impatient; implants hidden under skin-tone covers with a thin gold seam |
-| 14 | 마스크 쓴 손님 | 두건 쓴 해커 | 뒷골목 (화려) | LED 마스크 | dark hood with blue-gray highlights, lower face covered by a cheap mask with small green LEDs, sly |
-| 15 | 후드 쓴 손님 | 모자 깊이 쓴 사내 | 뒷골목 (실용) | 낡은 목 접속 단자 | yellow-tipped deep hood, dark coat, gray scarf, orange stubble, suspicious but not scary; an old worn port on the neck |
-| (16) | 배달 로봇 | 새로 필요 | 기업망 | 로봇 | 1차에서는 빼는 것을 권함 |
+| # | 손님 (가칭) | 회선 / 계층 | 파츠 | 외형 한 줄 (요청에 붙임) |
+|---|---|---|---|---|
+| 1 | 노점 상인 | 뒷골목 (실용) | 결제 스캐너가 달린 싸구려 의안 | middle-aged street vendor, short brown hair, thick brown beard, green scarf, dark red-brown jacket, friendly; one cheap patched cybernetic eye with a small scanner lens and a red glowing lens |
+| 2 | 배달 라이더 | 기업망 (일반) | 길 안내 의안 | young courier, olive-gray hooded jacket with magenta lining, delivery bag strap; one sleek white cybernetic eye with a thin cyan line |
+| 3 | 클럽 댄서 | 뒷골목 (화려) | 피부 아래 조명 임플란트 | lavender-pink spiky hair with small studs, sleeveless blue-gray vest, lively; glowing pink light implants on the cheekbones and collarbone |
+| 4 | 대학생 | 뒷골목 (실용) | 직접 단 청각 임플란트 | long olive-brown hair, lavender-purple hoodie, youthful; a small DIY ear implant with a taped wire |
+| 5 | 부두 노동자 | 뒷골목 (실용) | 산업용 의수 (어깨까지 보임) | long messy dark-brown hair and beard, rough brown clothes, tired; heavy industrial cybernetic shoulder and arm with scratched yellow paint |
+| 6 | 은퇴 용병 | 뒷골목 (실용) | 구형 군용 의수 | gray-brown full beard, hooded dark-gray coat with pale blue edge, wistful; an old olive-drab military cybernetic arm, worn and dented |
+| 7 | 기업 말단 직원 | 기업망 (일반), 몰래 옴 | 업무용 의안 | gray hair, neat gray jacket with white shirt, serious, slightly nervous; sleek white-gray eye implant |
+| 8 | 무면허 정비사 | 뒷골목 (실용) | 직접 개조한 턱 파츠 | orange-brown hair and beard, brown work jacket, goggles on forehead; mismatched custom cybernetic jaw plate |
+| 9 | 잠복 수사관 | 기업망 (일반), 평범하게 위장 | 평범한 의안 | auburn hair, dark coat, light blue shirt collar, ordinary and polite; one plain standard cybernetic eye |
+| 10 | 도망친 연구원 | 직접 연결 | 머리띠로 가린 관자놀이 접속 단자 | brown hair with a purple headband, light mint shawl, tired but kind; a small neural port at the temple partly hidden by the headband |
+| 11 | 노인 | 기업망 (일반) | 의안과 보청기 | bald older man with ruddy complexion, pale teal collar, calm; a white hearing implant behind the ear |
+| 12 | **부품 상인** (2일마다 옴) | 뒷골목, 기업 물건도 몰래 다룸 | 금도금 손가락 파츠 | red-bearded man in a wide-brim dark hat, white shirt with a red tie, smug merchant smile; gold-plated cybernetic fingers; a small case of parts on a shoulder strap |
+| 13 | 부유층 손님 | 부유층 | 피부색 덮개로 숨긴 파츠 | blond hair, dark navy expensive clothing, confident, impatient; implants hidden under skin-tone covers with a thin gold seam |
+| 14 | 마스크 쓴 손님 | 뒷골목 (화려) | LED 마스크 | dark hood with blue-gray highlights, lower face covered by a cheap mask with small green LEDs, sly |
+| 15 | 후드 쓴 손님 | 뒷골목 (실용) | 낡은 목 접속 단자 | yellow-tipped deep hood, dark coat, gray scarf, orange stubble, suspicious but not scary; an old worn port on the neck |
 
-- "보스 후보", "옛 동료"는 적 세력을 미리 만들지 않기로 해서(packet-game-core.md 1-3) 역할을 바꿨다.
-- 진상은 따로 정한 인물이 아니라 일반 손님에게 붙는 성격이라서(core 1-2-5) 진상 전용 얼굴을 두지 않는다. 진상일 때는 표정 변형(angry)만 쓴다.
-- 부품 그림(의안 2종, 의수 4종, 각 2등급, core 1-2-2)은 아직 요청 목록에 없다. 기준 장면이 확정된 뒤 3단계 소품에 추가한다.
-- 처음 만들 때는 **1번(노점 상인) 하나**로 기준 장면을 확인하고, 나머지는 기준이 확정된 뒤 만든다.
+- 진상은 따로 정한 인물이 아니라 일반 손님에게 붙는 성격이다(core 1-2-5). 진상일 때는 표정 변형만 쓴다.
 
 ---
 
 ## 5. 후처리 (받은 그림을 게임에 쓸 수 있게 만드는 순서)
 
-AI가 만든 픽셀 아트는 보통 진짜 픽셀 격자가 아니다(점 크기가 들쭉날쭉하고 경계가 흐리다). 그래서 아래를 거친다. **본인이 손으로 하지 않고, 받은 PNG를 폴더에 넣으면 제가 스크립트로 처리한다(첫 그림으로 시험한 뒤 확정).**
+받은 PNG를 폴더(`generated/`)에 넣으면 Claude가 스크립트로 처리한다.
 
-1. 배경 제거(마젠타 → 투명)를 **원본 크기에서 먼저** 한다.
-2. 격자 정리: 점 크기를 감지해 진짜 격자에 맞춘다(Proper Pixel Art, Pixel Snapper 등).
-3. 디자인 캔버스 크기(예: 96x96)로 줄인다.
-4. **공통 팔레트 하나로 색을 맞춘다**(24~32색). 줄인 뒤에 다시 맞추지 않으면 새 색이 생긴다.
-5. 투명 PNG로 저장. 파일 이름은 `부품-이름-번호.png`.
-6. 어색한 곳이 남으면 그때만 Aseprite로 손질.
-
-공통 팔레트는 첫 기준 장면에서 쓰인 색을 뽑아 정하거나, 공개 팔레트(Lospec)에서 하나 골라 고정한다. 팔레트 사용 조건은 확인한다.
+1. 마젠타 배경을 투명으로 바꾼다. (11-14 시험: 마젠타에 옅은 얼룩이 있어도 지워졌고, 떨어져 있는 워터마크도 함께 걸러졌다. 창 모서리처럼 좁은 곳에는 마젠타가 조금 남아서 범위를 넓혀야 한다.)
+2. 격자 정리: 점 크기를 감지해 진짜 격자에 맞춘다.
+3. 기준 해상도로 줄인다.
+4. 공통 팔레트 하나로 색을 맞춘다.
+5. 투명 PNG로 저장한다.
+6. 어색한 곳이 남으면 그때만 손으로 고친다.
 
 ---
 
 ## 6. 확인 기준 (그림을 받을 때마다)
 
-1. 점이 격자에 맞는가 (흐린 점, 반쪽 점이 없는가)
-2. 점 크기가 다른 그림과 같은가
-3. 색이 팔레트 안에 있는가 (갑자기 새 색이 늘지 않았는가)
-4. 손님이 배경에 묻히지 않는가 (어두운 배경에서 특히)
-5. 분석 창과 표의 글자를 방해하지 않을 만큼 단순한가 (UI, 소품)
-6. **실사나 서구 만화풍처럼 보이지 않는가** (단순한 픽셀 스타일인가)
-7. 그림 안에 글자나 로고가 없는가
-8. 시안에 놓았을 때 크기와 위치가 맞는가
+1. 그림체 기준(정상 비율, 어두운 바탕에 선명한 네온, 큼직한 점, 음영 2~3단계)과 맞는가
+2. 점이 격자에 맞는가, 다른 그림과 점 크기가 같은가
+3. 색이 팔레트 안에 있는가
+4. 손님이 배경에 묻히지 않는가
+5. UI와 글자를 방해하지 않을 만큼 단순한가 (UI 자리, 소품)
+6. 그림 안에 글자, 로고, 워터마크가 없는가
+7. 창구와 카운터가 이어져 있는가 (기준 장면)
 
 ---
 
 ## 7. 생성 기록 (공개할 때 AI 사용을 밝히는 근거)
 
-| 날짜 | 도구(모델 이름) | 요청 단계 | 프롬프트 요지 / 바꾼 점 | 결과 파일 | 채택 | 메모 |
-|---|---|---|---|---|---|---|
-| | | | | | | |
+채택한 그림만 적는다. 결과 파일은 `generated/`에 `단계-이름-번호.png`로, 후처리한 최종본은 `final/`에 둔다.
 
-결과 파일은 `generated/`에 `단계-이름-번호.png`로 저장한다(예: `1A-room-03.png`). 후처리를 거친 최종본은 `final/`에 둔다. 채택한 것만 다음 단계 참고로 쓴다.
+| 날짜 | 도구(모델 이름) | 요청 단계 | 프롬프트 요지 / 바꾼 점 | 결과 파일 | 메모 |
+|---|---|---|---|---|---|
+| 2026-11-14 | Gemini | 1단계 가게 안 | 평면 정면 + 굵은 기둥, 보, 마젠타 창 (여러 번 수정 요청) | `generated/1A-shop-05.png` | 채택. 선반은 별도 |
+| 2026-11-14 | Gemini | 창 바닥 선반 | 마젠타 배경에 선반 하나 | `generated/1D-ledge-01.png` | 채택. 양 끝이 비스듬해서 게임에서 4% 잘라 씀 |
+| 2026-11-14 | Gemini | 2단계 풍경 | 길 건너 건물을 크고 가깝게, 먼 빌딩 | `generated/1C-view-04.png` | 채택 |
+| 2026-11-14 | Gemini | 3단계 손님(노점 상인) | 머리 절반 비율. 하늘색 외곽선, 얼굴이 큼 | (캡처본만) | 폐기 |
+| 2026-11-14 | Gemini | 3단계 손님(노점 상인) 재요청 | 머리 40%, 외곽선 금지. 같은 대화에서 이어서 해서 이전 그림을 거의 복사함 | (캡처본만) | 폐기 |
+| 2026-11-14 | ChatGPT | 1단계 가게 안 (첨부 없이 글만) | 비율(%)로 쓴 위치 지시 | (캡처본만) | 폐기. 위치와 크기는 정확히 따랐지만(창 너비 약 56%, 두꺼운 카운터 띠), 케이블과 장비와 조명이 없어서 밋밋한 UI 시안처럼 나옴. 분위기는 제미나이가 더 나음 |
+| 2026-11-14 | ChatGPT | 3단계 손님(부두 노동자) | 노점 상인 그림을 참고로 첨부, 새 사람 요청 | (캡처본만) | 수정 필요: 비율, 의수 좋음. 참고 그림의 붉은 의안이 따라 들어옴, 옷 색이 노점 상인과 비슷 |
+| 2026-11-14 | ChatGPT | 3단계 손님(부두 노동자) 수정 | "의안 없음, 옷을 청회색으로" 수정 요청 | `generated/1B-dockworker-01.png`(원본 저장 필요) | **후보**. 수정 요청이 잘 먹힘 |
+| 2026-11-14 | **ChatGPT** | 3단계 손님(노점 상인) | 같은 요청문(머리 40%, 어두운 윤곽선). 머리가 작고 어깨가 넓게 나옴, 점은 더 굵음 | `generated/1B-vendor-06.png`(원본 저장 필요) | **후보**. 비율 지시는 ChatGPT가 더 잘 따름 |
