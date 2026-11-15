@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>패킷 게임 (임시 화면)</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="game">
+  <header id="bar">
+    <span id="day"></span><span id="money"></span><span id="rep"></span><span id="rent"></span>
+  </header>
+  <div id="news"></div>
+  <main id="stage">
+    <div id="view">창밖 풍경 (그림 예정)</div>
+    <div id="customer"><div id="body"></div><div id="who"></div></div>
+    <div id="shutter"></div>
+    <div id="frame">가게 안 (그림 예정)<button id="papers">서류 더미 (가이드)</button></div>
+  </main>
+  <section id="talk"></section>
+  <section id="actions"></section>
+  <section id="drawer"></section>
+</div>
+<div id="modal" hidden><div id="win"></div></div>
+<div id="modal2" hidden><div id="win2"></div></div>
+<script src="data/config.js"></script>
+<script src="data/parts.js"></script>
+<script src="data/cases.js"></script>
+<script src="data/customers.js"></script>
+<script src="data/lessons.js"></script>
+<script src="data/dialogue.js"></script>
+<script src="data/guide.js"></script>
+<script src="data/interview.js"></script>
+<script src="js/judge.js"></script>
+<script src="js/logic.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
