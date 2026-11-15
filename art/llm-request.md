@@ -4,6 +4,7 @@
 
 - 기준 문서: [../packet-game-core.md](../packet-game-core.md) (1-3-1 가게 위치, 1-7 그림체)
 - 상태: 2026-11-14 v4. 트럭을 빼고 "뒷골목 끝자락의 낡은 회선 중계소"로 바꿨다. 그림체는 본인이 고른 기준 그림의 특징(정상 비율, 어두운 바탕에 선명한 네온)으로 바꿨다. 이전 버전의 생성 그림은 모두 쓰지 않는다.
+- **작업 방식 (중요):** 그림은 Claude Code가 만든 것이 아니라 **본인이 Gemini와 ChatGPT 웹에서 요청문을 한 물건씩 직접 넣어서** 만들었다(가게 안, 선반, 풍경, 손님 한 명씩 따로). 결과 중 마음에 드는 것을 원본으로 `generated/`에 저장했다. Claude는 ① 요청문을 쓰고 ② 받은 그림을 보고 평가해서 요청문을 고치고 ③ `tools/WindowTools.cs`로 창구에 합성해 확인하는 일만 했다. 그래서 **본인이 실제로 넣은 문장은 Claude가 쓴 것과 조금 다를 수 있다**(특히 ChatGPT에 넣은 손님 요청문은 정확한 문장을 확인하지 못했고, 8-4와 3절 3단계를 기준으로 적었다). 손님은 **새 대화에서 한 명씩** 뽑는다(같은 대화에서 이어서 하면 이전 그림을 복사한다). 수정 요청은 결과 그림을 붙여서 같은 대화에서 한다.
 - **11-14 시행착오에서 배운 것:** 이 도구는 좌표와 배치도를 잘 따르지 못하고, 배치도의 색과 점선을 그대로 그려 버렸다. 그래서 좌표를 강제하지 않는다. **마음에 드는 기준 장면이 나오면 그 그림에 시안의 UI 위치를 맞춘다.** 수정 요청("이 그림을 고쳐 줘")도 잘 반영되지 않아서, 고칠 것이 크면 처음부터 다시 뽑는다.
 
 ---
@@ -287,3 +288,130 @@ Neutral expression.
 | 2026-11-14 | ChatGPT | 3단계 손님(부두 노동자) | 노점 상인 그림을 참고로 첨부, 새 사람 요청 | (캡처본만) | 수정 필요: 비율, 의수 좋음. 참고 그림의 붉은 의안이 따라 들어옴, 옷 색이 노점 상인과 비슷 |
 | 2026-11-14 | ChatGPT | 3단계 손님(부두 노동자) 수정 | "의안 없음, 옷을 청회색으로" 수정 요청 | `generated/1B-dockworker-01.png`(원본 저장 필요) | **후보**. 수정 요청이 잘 먹힘 |
 | 2026-11-14 | **ChatGPT** | 3단계 손님(노점 상인) | 같은 요청문(머리 40%, 어두운 윤곽선). 머리가 작고 어깨가 넓게 나옴, 점은 더 굵음 | `generated/1B-vendor-06.png`(원본 저장 필요) | **후보**. 비율 지시는 ChatGPT가 더 잘 따름 |
+
+---
+
+## 8. 확정한 그림을 만든 그대로의 요청문 (다른 컴퓨터나 새 대화에서 다시 만들 때)
+
+확정한 그림은 `generated/`에 원본이 있으므로 **다시 만들 일이 없으면 이 절은 쓰지 않는다.** 아래는 그 그림을 얻은 실제 순서와 요청문이다. 3절의 요청문은 "처음 시도"이고, 이 절의 것이 결과가 나온 것이다.
+
+### 8-1. 가게 안 (`1A-shop-05.png`, 제미나이)
+처음부터 한 번에 나오지 않았다. 순서는 이렇다.
+1. 3절 1단계 요청문(글만, 첨부 없음)으로 **평면 정면 + 창이 큰 가게**를 뽑는다. 틀이 얇고 창 안에 전등, 셔터 상자 같은 것이 섞여 나오기 쉽다.
+2. **전등과 군더더기 지우기** (1번 결과 첨부). 물건 지우기와 색 바꾸기는 이 도구가 잘한다.
+```
+Edit this image. Keep the window size and position, the counter, the drawers, the walls and the pixel style exactly the same.
+Only make these changes:
+1. Remove the hanging lamp completely: the lamp, the cable it hangs from, its warm glow and its light cone.
+2. Remove the small tan rectangle at the top center of the opening.
+3. The magenta inside the opening must be ONE perfectly flat solid #FF00FF everywhere, with nothing drawn over it.
+4. Remove the sparkle mark in the bottom right corner.
+Do not change anything else.
+```
+3. **기둥, 보, 벽 두께 덧붙이기** (2번 결과 첨부). 구조(창 크기)는 건드리지 않는 수정만 먹힌다.
+```
+Edit this image. Keep the magenta window opening exactly the same size and position, keep the flat magenta #FF00FF exactly as is,
+and keep everything else (the counter, the drawers, the walls, the colors, the pixel size) exactly the same.
+Only add details to the thin frame around the magenta window:
+1. Left and right of the magenta opening, make the frame into two THICK vertical steel posts, each about 4% of the
+   image width, from the top of the opening down to the counter. Dark blue-gray worn steel with rust streaks and chipped
+   paint, especially near the bottom. The posts may grow outward into the wall, but the magenta opening must not get smaller.
+2. Above the magenta opening, add a HEAVY horizontal steel beam, about 12% of the window height, running between the posts,
+   with a small rounded handle plate in the center, a few rivets, and two tiny red lights at the right end.
+   Place the beam above the opening, not over the magenta.
+3. Add a thin dark inner shadow along the inside top and sides of the opening, so that the window looks like a thick hole
+   cut into the wall, not a flat screen hanging on the wall.
+4. Remove the sparkle mark in the bottom right corner.
+Do not change anything else.
+```
+4. **창 바닥 박스 없애기** (3번 결과 첨부). 선반을 창 안에 상자로 그리면 이 요청으로 상자 앞면을 지운다. 결과는 카운터와 이어진 얇은 면이다(선반 두께는 별도 그림 8-2로 보강).
+```
+Edit this image. Keep the posts, the top beam, the magenta window opening above the ledge, the walls, the counter,
+the drawers and the pixel style exactly the same. Only fix the ledge at the bottom of the window.
+Right now the ledge looks like a separate box sitting on the counter: it has a thin light top edge and a tall
+blue-gray vertical front panel below it. Change it like this:
+1. Remove the blue-gray vertical front panel completely.
+2. Repaint that whole area (from the ledge's top edge down to the counter top below it, between the two posts) as ONE
+   wide, deep, flat surface of the same light blue-gray worn scratched metal as the counter top, so that the ledge and the
+   counter top below it are one single continuous surface with no dividing line, no step and no vertical face.
+3. Draw only a thin darker line along the back (top) edge of this surface, where it meets the magenta opening.
+4. Keep the magenta above the back edge as one perfectly flat solid #FF00FF.
+5. Remove both sparkle marks in the bottom right corner.
+Do not change anything else.
+```
+
+### 8-2. 창 바닥 선반 (`1D-ledge-01.png`, 제미나이, 가게 그림 첨부)
+```
+Pixel art game sprite on a perfectly flat solid magenta #FF00FF background (no vignette, no gradient).
+The attached image is the shop; use it ONLY for the material, the colors and the pixel size. Do not draw the shop.
+Draw ONE object: the ledge of a service window, a wide, DEEP strip of worn light blue-gray scratched metal with a few
+rust spots and scratches, seen from slightly above as a flat horizontal band with perfectly straight horizontal edges.
+- Canvas 1600x440. The strip fills the full width of the canvas and the lower part of the canvas: about 360 pixels tall,
+  so it is DEEP, with a large flat top surface about 290 pixels tall.
+- The left and right ends are cut perfectly STRAIGHT and VERTICAL (the tool still draws them slanted; the game trims 4%).
+- A thin darker line along the back (top) edge, and a thick dark front lip about 50 pixels tall along the bottom edge.
+- Magenta everywhere else.
+Style: chunky pixels, 2-3 flat shade steps, no gradients, no blur, no text, no watermark, no sparkle mark.
+```
+반짝이가 남으면 결과를 붙이고 `Remove only the small sparkle mark on the right side. Do not change anything else.`
+
+### 8-3. 창밖 풍경 (`1C-view-04.png`, 제미나이, 첨부 없음)
+3절 2단계의 "건물을 작게, 사이를 띄움" 요청문은 풍경이 **너무 멀어 보여서** 버렸다. 쓴 것은 건물을 크고 가깝게 한 이 요청문이다.
+```
+Pixel art background for a small indie game: the view straight across a narrow street at night, at the edge of a poor
+slum district in a cyberpunk megacity. Flat front view like a 2D side-scrolling game background: no vanishing point,
+no street running into the distance. Everything faces the viewer, parallel to the image.
+The slum buildings are CLOSE to the viewer, because they are just across a narrow street. They are large.
+Layers from near to far:
+- Bottom strip: the wet pavement of the narrow street, only about 8% of the image height, running left to right.
+- Across the street: a row of three or four shabby slum buildings seen from the front, standing close together with small
+  gaps. They are BIG: each is about 45-55% of the image height, with visible details: worn walls, a rolling shutter,
+  a glowing street food stall with an awning and steam at ground level, a few small lit windows, hanging cables,
+  and one small neon sign with a simple icon (no text) in hot pink. Mostly dark shapes; only a few small bright things.
+- Behind the roofs: a tall chain-link fence with small red warning lights, and above and behind it the corporate district's
+  huge towers rising above the rooftops, glowing with rows of tiny lit windows, cyan and hot pink lights,
+  one tall tower with a red light on top. The towers are far away and take only the upper part of the image.
+- Keep the picture calm: not cluttered, lots of dark flat wall areas.
+Style: chunky, clearly visible pixels on a clean pixel grid, 2-3 flat shade steps per color, no gradients, no blur.
+Dark navy and teal base with a few highly saturated neon accents (hot pink, cyan, lemon yellow, red). Strong contrast.
+About 32-48 colors. Not photorealistic, not painted, not western comic, not anime cel-shading.
+Canvas 1920x1080, filling the whole image. Nobody in the scene. No rain, no text, no logos, no watermark.
+```
+
+### 8-4. 손님 (ChatGPT, 새 대화에서 한 명씩)
+- **첫 손님(노점 상인, `1B-vendor-06.png`):** 3절 3단계 요청문 + 가게 그림 첨부. 머리 약 40%, 허리께에서 잘림, 어두운 남색 1픽셀 윤곽선(하늘색 외곽선 금지).
+- **두 번째 손님부터:** 확정한 노점 상인 그림만 첨부하고 아래 틀을 쓴다. 손님 설명 줄만 바꾼다. 참고 그림의 특징(붉은 의안)이 따라오므로 **"이 사람에게는 없는 것"을 명시**한다.
+```
+REFERENCE
+The attached image is another customer of the same game. Match its pixel size, its dark outline, its proportions
+(small head, broad shoulders, long torso), its simple face and its muted dark colors exactly.
+Do NOT copy that person: draw a completely NEW person as described below.
+
+STYLE
+- Normal adult proportions. The head, including hair, takes up only about 40% of the visible figure height.
+  The head width is only about a third of the shoulder width.
+- Chunky, clearly visible pixels on a clean pixel grid, 2-3 flat shade steps per color, no gradients, no blur.
+  Limited palette (about 32-48 colors). Muted, dark clothing with a few small bright accents.
+- Outline: a dark navy outline of about one pixel around the whole figure. No cyan, blue or colored outline, no glow.
+- The face is small and simple (small dot-like eyes, small mouth). The cybernetic part is drawn LARGE and clear.
+- NOT photorealistic, NOT a painted or rendered look, NOT western comic inking, NOT smooth anime cel-shading.
+- No text, letters, numbers, logos, watermarks or sparkle marks.
+
+TASK: CUSTOMER BUST
+Canvas 1024x1280 (4:5). One perfectly flat solid magenta #FF00FF background everywhere
+(no vignette, no gradient, no noise, no shadows). Front view bust, facing the viewer, centered,
+cut flat at the bottom edge at about waist level.
+Customer: [4절 손님 표의 외형 한 줄]. [이 사람에게 없는 것을 명시: 예) This man has NO cybernetic eye.]
+```
+- **부두 노동자(`1B-dockworker-01.png`)의 설명 줄:** `a tired dock worker. Long messy dark-brown hair and a rough dark-brown beard, rough work clothes with the sleeves torn off. His left arm (on the viewer's right) is a heavy industrial cybernetic arm and shoulder, clearly visible from the shoulder down to the elbow, made of thick dark steel plates with scratched yellow paint, exposed pistons and small rust spots. The other arm is normal. A weary, tired expression.`
+- 처음 결과에 의안이 따라 들어오고 옷이 갈색이어서, **수정 요청**으로 고쳤다(결과를 붙임, 이 수정은 잘 먹힘).
+```
+Edit this image. Keep everything exactly the same, the pixel size, the outline, the proportions, the hair, the beard,
+the cybernetic arm and shoulder, and the magenta background.
+Only change two things:
+1. Replace the red cybernetic eye on the right side of the face with a normal human eye, matching the other eye.
+   This man has NO cybernetic eye.
+2. Recolor the sleeveless vest and the shirt from brown to dark gray-green work clothes (muted, dark).
+Do not change anything else.
+```
+- **투명 배경 시험(아직 안 해 봄, ChatGPT만):** 위 틀의 `Canvas` 문장을 `Output a PNG with a REAL transparent background (true alpha channel). Do not draw any background color, no magenta, no checkerboard pattern, no shadow, no glow.`로 바꿔 본다. 제미나이에 투명을 요청하면 체크무늬를 그려 넣으니 쓰지 않는다.
