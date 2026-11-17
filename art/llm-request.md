@@ -56,6 +56,24 @@ OUTPUT
 
 ---
 
+## 색감 규칙 v2 (2026-11-17): "칙칙하다"는 평가에 대한 수정
+
+**원인 (요청서를 확인한 결과):** 이 요청서의 손님 틀이 "muted, dark colors"라고 지시했고, 수리 장면 요청(9절)은 "가게 그림에서 색을 따라 하라"고 지시했다. 가게 그림이 이미 청록 회색이라, 새 그림이 만들어질수록 그 색을 물려받아 한 가지 색조로 쏠렸다. 거기에 포인트 색이 레몬 노랑과 시안 하나뿐이라 분홍, 보라, 주황이 없다. 코드로 채도를 올려 시험하면(수리 시연 `repair-bench.html`의 색감 버튼) 같은 파랑이 더 진해질 뿐이라 해결되지 않았다.
+
+**고치는 방법:** 색은 **색 견본 그림만** 따르게 한다. 견본은 [palette-neon-v1.png](palette-neon-v1.png)(40칸, 글자 없음). 그림자는 회색이 아니라 남보라, 포인트는 마젠타, 시안, 레몬, 주황, 보라를 함께 쓴다.
+
+**앞으로 모든 요청에 추가하는 문장 (첨부: 색 견본 그림):**
+```
+COLORS
+Attached is a palette image. Use ONLY the colors of that palette image, nothing else.
+Shadows are deep violet and indigo, NOT gray or green-gray. Use hot magenta and electric cyan as the two main accent colors,
+with small amounts of lemon yellow, orange and purple. Every object has a bright neon rim light on one edge and at least one
+glowing part (LED, screen or light strip). Avoid gray, beige, olive and muddy mid-tones. Strong contrast between the dark base and the neon.
+If another reference image is attached, take ONLY its pixel size and outline from it, never its colors.
+```
+
+---
+
 ## 2. 화면 구성 (정면 창구형, 좌표는 기준 장면을 받은 뒤 정한다)
 
 배치 그림: [layouts/shop-layout-A.png](layouts/shop-layout-A.png) (core 1-6)
@@ -165,7 +183,7 @@ at the bottom, with visible arms and sleeves.
 Outline: a dark navy outline of about one pixel around the whole figure. NO cyan, blue or any colored outline,
 no glow around the silhouette.
 The face is small and simple. The character reads through its silhouette, clothing and cybernetic parts.
-Colors: muted and dark clothing in gray, dark blue and dark brown, with a few small bright accents.
+Colors: use ONLY the colors of the attached palette image. Dark base clothing is fine, but add bold saturated palette colors (violet, magenta, electric blue, teal, orange); avoid gray, beige and olive.
 Customer: [4절 손님 표의 외형 한 줄]
 [4절 계층별 겉모습 규칙에서 해당 계층 문장]
 Neutral expression.
@@ -288,6 +306,13 @@ Neutral expression.
 | 2026-11-14 | ChatGPT | 3단계 손님(부두 노동자) | 노점 상인 그림을 참고로 첨부, 새 사람 요청 | (캡처본만) | 수정 필요: 비율, 의수 좋음. 참고 그림의 붉은 의안이 따라 들어옴, 옷 색이 노점 상인과 비슷 |
 | 2026-11-14 | ChatGPT | 3단계 손님(부두 노동자) 수정 | "의안 없음, 옷을 청회색으로" 수정 요청 | `generated/1B-dockworker-01.png`(원본 저장 필요) | **후보**. 수정 요청이 잘 먹힘 |
 | 2026-11-14 | **ChatGPT** | 3단계 손님(노점 상인) | 같은 요청문(머리 40%, 어두운 윤곽선). 머리가 작고 어깨가 넓게 나옴, 점은 더 굵음 | `generated/1B-vendor-06.png`(원본 저장 필요) | **후보**. 비율 지시는 ChatGPT가 더 잘 따름 |
+| 2026-11-17 | ChatGPT | 3단계 손님(배달 라이더) | 노점 상인 그림만 첨부, 8-4 틀 + 손님 줄. 첫 결과는 머리 모양이 노점 상인과 겹침(흐트러진 짧은 갈색 머리). 수정 요청으로 머리만 "짧은 언더컷 + 가는 자홍 줄"로 바꿈 | `generated/1B-courier-01.png`(원본 저장 필요) | **후보(괜찮다고 판단)**. 머리 비율은 눈으로 약 47%로 좋아졌고 머리 너비는 어깨의 약 0.29. 옷과 얼굴 중 보라 계열 포인트(안감, 소매 줄, 머리 줄)가 많아 누끼 때 순수 #FF00FF만 따도록 주의 |
+| 2026-11-17 | ChatGPT | 조합식: 머리 시트(8칸) | 색 견본 첨부, 색감 규칙 v2, 정렬 규칙(턱 62%, 목 22%) | `generated/4A-heads-01.png` | **괜찮음.** 색이 살아나고 크기와 목 끝선이 맞음. 6번 긴 머리는 뒤쪽 머리카락 층 분리 필요, 8번 올리브 피부 보정 필요 |
+| 2026-11-17 | ChatGPT | 조합식: 몸통 시트 1(6칸) | 색 견본과 머리 시트 첨부 | `generated/4B-torsos-01.png` | 품질은 괜찮으나 실루엣과 색(보라 쏠림)의 다양성 부족. 칼라 구멍이 요청(약 55px)보다 큼(약 100px)이라 몸통마다 앵커를 재서 보정 |
+| 2026-11-17 | ChatGPT | 조합식: 몸통 시트 2(6칸) | 몸통 시트 1을 크기 참고로 첨부, 실루엣 6종과 주색 6종 지정 | `generated/4B-torsos-02.png` | **괜찮음.** 맨팔 2벌(탱크톱, 점프슈트), 실루엣과 색이 갈림. 포토 칼라 구멍이 좁아짐 |
+| 2026-11-17 | ChatGPT | 조합식: 파츠 시트 1(12칸: 의안 6, 귀 3, 턱, 목 단자, 관자놀이 단자) | 색 견본과 머리 시트 첨부, 점 크기를 머리 시트에 맞추라고 지시 | `generated/4C-parts-01.png` | **괜찮음(조건부).** 12개가 따로 나옴, 색 좋음. 그러나 크기가 요청(의안 80~100px)의 약 2배(150~190px). 후처리에서 공통 점 격자로 줄여 맞출 예정. 1번과 5번은 한 눈 임플란트보다 바이저처럼 보이고, 11번 목 단자는 고리처럼 보임, 3번 피부색 덮개는 피부색별로 색을 바꿔야 함 |
+| 2026-11-17 | ChatGPT | 조합식: 소품 시트 1(12칸: 마스크, 방독면, 고글, 머리띠, 헤드셋, 캡, 안경, 밴드, 얼굴 네온선, 귀걸이, 중절모, 목 스카프) | 색 견본과 머리 시트 첨부, "지난번에 2배로 나왔으니 절반 크기로" 지시 | `generated/4D-accessories-01.png` | **괜찮음.** 크기가 이번에는 요청대로 줄어듦(마스크, 안경, 고글은 요청과 거의 같음). 모자류(캡, 머리띠, 중절모)는 요청(280~300px)보다 약간 작아 코드에서 키우면 됨 |
+| 2026-11-17 | ChatGPT | 조합식: 의수 시트 1(12칸: 전체 팔 6종 + 팔뚝 6종) | 색 견본과 몸통 시트 2 첨부, 폭 약 95px, 높이 330/175px, 손 없이 손목에서 자르라고 지시 | `generated/4E-arms-01.png` | **괜찮음(조건부).** 12개가 따로 나옴, 손 없이 손목에서 끊김, 색과 질감 좋음. 그러나 크기가 요청보다 큼(전체 팔 약 125x400, 팔뚝은 약 120x295로 요청 175보다 훨씬 김)이고 팔이 곧게 서지 않고 약간 휘어 있음. 몸통의 맨팔 위에 그대로 얹으면 원래 팔이 비어져 나오므로 맨팔을 잘라 낸 몸통 층이 필요(코드에서 피부색 영역을 잘라 냄) |
 
 ---
 
@@ -384,14 +409,14 @@ Canvas 1920x1080, filling the whole image. Nobody in the scene. No rain, no text
 ```
 REFERENCE
 The attached image is another customer of the same game. Match its pixel size, its dark outline, its proportions
-(small head, broad shoulders, long torso), its simple face and its muted dark colors exactly.
+(small head, broad shoulders, long torso), its simple face and its dark outline exactly. Take the COLORS only from the attached palette image, not from the reference person.
 Do NOT copy that person: draw a completely NEW person as described below.
 
 STYLE
 - Normal adult proportions. The head, including hair, takes up only about 40% of the visible figure height.
   The head width is only about a third of the shoulder width.
 - Chunky, clearly visible pixels on a clean pixel grid, 2-3 flat shade steps per color, no gradients, no blur.
-  Limited palette (about 32-48 colors). Muted, dark clothing with a few small bright accents.
+  Use ONLY the colors of the attached palette image. Dark base clothing with bold saturated neon accents; avoid gray, beige and olive mid-tones.
 - Outline: a dark navy outline of about one pixel around the whole figure. No cyan, blue or colored outline, no glow.
 - The face is small and simple (small dot-like eyes, small mouth). The cybernetic part is drawn LARGE and clear.
 - NOT photorealistic, NOT a painted or rendered look, NOT western comic inking, NOT smooth anime cel-shading.
@@ -403,6 +428,12 @@ Canvas 1024x1280 (4:5). One perfectly flat solid magenta #FF00FF background ever
 cut flat at the bottom edge at about waist level.
 Customer: [4절 손님 표의 외형 한 줄]. [이 사람에게 없는 것을 명시: 예) This man has NO cybernetic eye.]
 ```
+- **배달 라이더(`1B-courier-01.png`)의 설명 줄(2026-11-17, ChatGPT):** `a young courier, olive-gray hooded jacket with magenta lining, a delivery bag strap across the chest. One sleek white cybernetic eye with a thin cyan line (the eye is white, NOT red). The other eye is a normal human eye. This person has NO beard. Corporate network user: sleek standard-issue implants, clean white-gray casing, thin cyan light line, neat clothes. Neutral expression.` 첫 결과의 머리가 노점 상인과 비슷해서 아래 수정 요청으로 머리만 바꿨다(잘 먹힘).
+```
+Edit this image. Keep everything exactly the same: the pixel size, the dark navy outline, the proportions, the face, the white cybernetic eye with the cyan line, the olive-gray hooded jacket with the magenta lining, the bag strap, and the magenta background.
+Only change the hair: replace the messy swept hair with a neat short undercut, with very short buzzed sides and a short, flat, swept-back top, in dark gray-black, with one thin magenta streak. The hair must be clearly shorter and a smaller silhouette than before. Do not change anything else.
+```
+- **다양성 규칙(11-17):** 머리 실루엣이 겹치지 않게 손님마다 다르게 쓰고, 의안 같은 파츠의 좌우 위치도 바꾼다(지금까지 의안은 둘 다 보는 사람 기준 오른쪽). 처음 결과가 겹치면 새로 뽑지 말고 수정 요청으로 머리만 바꾼다.
 - **부두 노동자(`1B-dockworker-01.png`)의 설명 줄:** `a tired dock worker. Long messy dark-brown hair and a rough dark-brown beard, rough work clothes with the sleeves torn off. His left arm (on the viewer's right) is a heavy industrial cybernetic arm and shoulder, clearly visible from the shoulder down to the elbow, made of thick dark steel plates with scratched yellow paint, exposed pistons and small rust spots. The other arm is normal. A weary, tired expression.`
 - 처음 결과에 의안이 따라 들어오고 옷이 갈색이어서, **수정 요청**으로 고쳤다(결과를 붙임, 이 수정은 잘 먹힘).
 ```
