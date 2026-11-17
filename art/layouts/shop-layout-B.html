@@ -1,0 +1,44 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:0;background:#0c0f17;font:bold 15px "Apple SD Gothic Neo",sans-serif;color:#fff;width:960px}
+h2{margin:0;padding:10px 16px;font-size:20px;background:#0a0d14}
+.s{position:relative;height:540px;background:#283044;overflow:hidden}
+.b{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;border:2px solid #a9b3c4;box-sizing:border-box;font-size:14px;line-height:1.3}
+.wall{background:#6b5a1e}.win{background:#5a2b5e;border-color:#ff5ad2}.cab{background:#5a3a24}.crt{background:#1f4f5a}
+.eq{background:#1f4f5a}.doc{background:#6b6b4a}.ctr{background:#7d879c;color:#1a1f2b}.new{background:#7a2050;border-color:#ff8fd6}
+.bub{background:#f2f2f2;color:#222;border-color:#fff;border-radius:10px}
+.drw{background:#4a3020}.slot{position:absolute;width:62px;height:34px;border:2px solid #c9a27a;box-sizing:border-box;background:#6a4630}
+.lock{background:#2a1f18;border-color:#5a4a3a}
+.note{position:absolute;font-size:12px;color:#ffd1ee;font-weight:normal}
+.dash{border:2px dashed #5ad2ff;background:#141a28}
+</style></head><body>
+<h2>B-1. 평소 화면 (11-17: 말풍선, 녹음기, 호출 벨, 물건 클릭, 서랍 확장)</h2>
+<div class="s">
+ <div class="b wall" style="left:16px;top:20px;width:180px;height:66px">날짜 / 자리세</div>
+ <div class="b wall" style="left:16px;top:98px;width:130px;height:44px">소지금</div>
+ <div class="b win" style="left:208px;top:20px;width:546px;height:282px">창구 (손님 상반신)</div>
+ <div class="b bub" style="left:400px;top:34px;width:340px;height:58px">말풍선: 한 글자씩 타이핑, 2줄, 클릭하면 넘김</div>
+ <div class="b cab" style="left:768px;top:20px;width:178px;height:186px">자격패 진열장</div>
+ <div class="b crt" style="left:12px;top:216px;width:112px;height:88px">CRT<br>(패킷 분석)</div>
+ <div class="b eq" style="left:130px;top:248px;width:70px;height:56px">장비</div>
+ <div class="b new" style="left:556px;top:266px;width:58px;height:38px">호출 벨</div>
+ <div class="b new" style="left:620px;top:262px;width:66px;height:42px">녹음기</div>
+ <div class="b eq" style="left:762px;top:248px;width:70px;height:56px">장비</div>
+ <div class="b new" style="left:690px;top:258px;width:66px;height:46px">공구함<br>(수리)</div>
+ <div class="b doc" style="left:838px;top:256px;width:110px;height:48px">서류 더미<br>(가이드)</div>
+ <div class="b ctr" style="left:0;top:304px;width:960px;height:92px">카운터 (가운데는 비움: 손님과 물건 주고받기)</div>
+ <div class="b drw" style="left:150px;top:404px;width:660px;height:128px;align-items:flex-start;padding-top:4px">부품 서랍장 (클릭하면 부품 창): 한 줄 8칸, 세 줄 24칸까지</div>
+ <div id="slots"></div>
+ <div class="note" style="left:822px;top:430px;width:130px">잠긴 칸은 처음부터 보임(돈으로 열기)</div>
+</div>
+<h2>B-2. 일하는 중 (물건을 누르면 가운데에 창 안의 창)</h2>
+<div class="s">
+ <div class="b wall" style="left:16px;top:20px;width:180px;height:66px">날짜 / 자리세</div>
+ <div class="b win" style="left:208px;top:20px;width:546px;height:282px"></div>
+ <div class="b ctr" style="left:0;top:304px;width:960px;height:92px"></div>
+ <div class="b dash" style="left:130px;top:40px;width:700px;height:470px">작업 창<br>CRT → 패킷 분석 / 공구함 → 수리 / 서랍장 → 부품(커스터마이징)<br>서류 → 가이드 책 / 녹음기 → 대화 복기(시간 단서를 눌러 메모로 꽂음)</div>
+ <div class="note" style="left:140px;top:516px">일을 마치면 창이 닫히고, 호출 벨로 다음 손님. 하루 끝은 셔터가 내려옴</div>
+</div>
+<script>
+const s=document.getElementById('slots');
+for(let r=0;r<3;r++)for(let c=0;c<8;c++){const d=document.createElement('div');d.className='slot'+(r>0?' lock':'');d.style.left=(166+c*80)+'px';d.style.top=(432+r*32)+'px';d.style.height='28px';s.appendChild(d);}
+</script></body></html>
