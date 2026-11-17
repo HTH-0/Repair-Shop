@@ -68,7 +68,7 @@ async function draw(canvas, c) {
     put(await img(c.arms[side]), ax, ty + sh[1] - A.top[1], flip);
   }
   // 머리
-  const hx = tx + T.collar[0] - H.neck[0], hy = ty + T.collar[1] + 1 - H.neck[1];
+  const hx = tx + T.collar[0] - H.neck[0], hy = ty + T.collar[1] + T.drop - H.neck[1];
   put(await img(nm(c.head)), hx, hy);
   const P = (name, ax, ay, flip) => { const d = D.parts[nm(name)] || D.accs[nm(name)]; return img(d.skinTint ? nm(name) + '.s' + hi : nm(name)).then(im => { put(im, ax - (flip ? d.w - d.a[0] : d.a[0]), ay - d.a[1], flip); }); };
   const eyeY = (H.eyeL[1] + H.eyeR[1]) / 2, cx = H.cx;
@@ -93,6 +93,7 @@ async function draw(canvas, c) {
   for (const n of front) { const d = D.accs[nm(n)];
     if (d.rule === 'headset') { const im = await img(nm(n)); put(im, hx + cx - d.w / 2, hy + eyeY + 3 - d.h * .62); }
     else if (d.rule === 'hat') { const im = await img(nm(n)); put(im, hx + cx - d.w / 2, hy + eyeY - 8 - d.h * .72); } }
+  if (c.cal) { x.fillStyle='rgba(255,0,0,.9)'; x.fillRect(Math.round(tx+T.collar[0]),ty,0.3,60); x.fillStyle='lime'; x.fillRect(Math.round(hx+H.neck[0]),hy,0.3,50); }
   x.restore();
 }
 
@@ -100,7 +101,7 @@ async function runCal(){
   S = +document.getElementById('sc').value; const g=document.getElementById('grid'); g.innerHTML='';
   const heads=Object.keys(D.heads), torsos=Object.keys(D.torsos);
   for (let i=0;i<torsos.length;i++) for (const h of [heads[i%8]]) {
-    const c={head:h,torso:torsos[i],parts:[],accs:[],arms:{},armMode:'both'};
+    const c={head:h,torso:torsos[i],cal:1,parts:[],accs:[],arms:{},armMode:'both'};
     const box=document.createElement('div');box.className='c';const cv=document.createElement('canvas');cv.width=FW*S;cv.height=FH*S;box.appendChild(cv);
     const t=document.createElement('div');t.textContent=h+' '+torsos[i];box.appendChild(t);g.appendChild(box);await draw(cv,c);}
   document.title='done-cal';
