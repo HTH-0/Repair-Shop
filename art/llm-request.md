@@ -492,7 +492,7 @@ No text, no letters, no numbers, no watermark.
 ### 8-7. 기준 화면 (Gemini, 2026-11-17, 목표 그림이며 게임 재료가 아님)
 
 **목적:** 배경, UI, 카운터 물건, 손님을 다 얹은 완성 화면 한 장으로 톤앤매너(밝기, 색, UI 모양)를 정한다. 이 그림에서 색 목록과 UI 규칙을 뽑아 `art-spec.md`에 적고, 그 뒤의 모든 재료 요청에 이 그림을 첨부한다. 마음에 들 때까지 여러 번 뽑아도 된다.
-**첨부 3장:** ① `generated/1A-shop-05.png`(배경) ② `layouts/shop-layout-B.png`(배치) ③ `palette-neon-v1.png`(포인트 색)
+**첨부 3장:** ① `generated/1A-shop-05.png`(배경) ② `layouts/shop-layout-C.png`(배치, 실제 배경 위에 상자를 그린 그림) ③ `palette-neon-v1.png`(포인트 색)
 **결과 저장:** `generated/0A-styleframe-01.png`(번호를 올려 가며)
 
 ```
@@ -501,19 +501,23 @@ Make ONE finished game screenshot mockup, 16:9, for a small pixel art game about
 ATTACHMENTS
 - Image 1 is the background: the inside of the shop, seen straight from the front, with a big service window in the middle.
   Keep this room exactly: same walls, posts, beam, counter, drawers, same pixel size, same drawing style. Fill the magenta window with a night street view.
-- Image 2 is the LAYOUT. Place every element where image 2 shows it. Image 2 is only boxes with labels; do NOT copy its colors, boxes or labels.
+- Image 2 is the SAME background with yellow and blue boxes showing where each element goes. Place every element inside its box.
+  Image 2 is only a guide; do NOT copy its boxes, colors or labels.
 - Image 3 is a palette. Use it ONLY for the neon accent colors of the UI and the props.
 
 WHAT TO ADD (all drawn in the SAME pixel size and style as image 1: chunky pixels, few outlines, flat shading, no gradients)
 1. Behind the window: one ordinary customer, a front-facing bust from the waist up, standing close to the window. Plain everyday cyberpunk clothes.
    Lit softly from the front by the shop's lamp and from behind by cyan and pink street neon (rim light). Not brighter than the props.
 2. Inside the top of the window: one white speech bubble with a small tail pointing to the customer, holding two short gray placeholder bars instead of text.
-3. Left wall: two small wall-mounted display panels (date and money), dark metal with a thin cyan neon edge and small blank screens.
-4. Right wall: a license display case, a glass-fronted metal cabinet with two small glowing license plates and several empty slots.
-5. On the counter, left to right: an old CRT terminal with a glowing green-cyan screen, a small analysis device, EMPTY space in the middle,
-   a desk call bell, a small cassette-style voice recorder with a red light, a metal toolbox, another small analysis device, and a pile of papers with a thick manual on top.
-6. Under the counter: a wide parts drawer cabinet with 3 rows of 8 small drawers. The top row is open and usable (a few small parts visible in it),
-   the two lower rows are locked behind dark metal covers with small padlock marks.
+3. Left wall: turn the existing LED panel on the left wall into a date display, and the small box at the top left into a money display.
+   Both get small blank glowing screens and a thin cyan neon edge.
+4. Right wall: on the empty steel plate right of the window, a license display case, a glass-fronted metal cabinet with two small glowing license plates and several empty slots.
+5. On the counter LEFT of the window: an old CRT terminal with a glowing green-cyan screen, and a small analysis device next to it.
+   On the counter RIGHT of the window: a small analysis device, a metal toolbox, and a pile of papers with a thick manual on top.
+   On the front of the counter just below the right corner of the window: a desk call bell and a small cassette-style voice recorder with a red light.
+   The counter area directly in front of the window stays EMPTY.
+6. Keep the existing drawer cabinet under the counter (6 drawers per row). The top row has open, usable drawers with a few small parts visible;
+   the lower rows are locked behind dark metal covers with small padlock marks.
 7. One small hot-pink neon sign (simple icon, no letters) on the left wall above the CRT, softly lighting the wall around it.
 
 MOOD
