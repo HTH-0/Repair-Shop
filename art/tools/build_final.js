@@ -43,7 +43,9 @@ function sample(src, block, ox, oy, onlyPurity) {
     }
     const full = (x1 - x0) * (y1 - y0);
     if (!op || op * 2 < Math.min(full, tot)) continue;
-    let m = null; for (const e of bk.values()) if (!m || e.c > m.c) m = e;
+    let m = null;
+    if (MEAN) { m = { c: 0, r: 0, g: 0, b: 0 }; for (const e of bk.values()) { m.c += e.c; m.r += e.r; m.g += e.g; m.b += e.b; } }
+    else for (const e of bk.values()) if (!m || e.c > m.c) m = e;
     pur += m.c / op; n++;
     if (out) { const q = (gy * gw + gx) * 4; out.data[q] = m.r / m.c; out.data[q + 1] = m.g / m.c; out.data[q + 2] = m.b / m.c; out.data[q + 3] = 255; }
   }
@@ -59,9 +61,11 @@ function trimNative(res) {
 // 원본 좌표 → 최종(줄인 뒤) 좌표
 const mapPt = (res, x, y) => [(x + res.padX) / res.block - res.trimX, (y + res.padY) / res.block - res.trimY];
 function save(name, res) { fs.writeFileSync(path.join(OUT, name + '.png'), PNG.sync.write(res.png)); return { w: res.png.width, h: res.png.height }; }
+let SUF = '', M = 1, MEAN = false; // MEAN: 잔무늬가 많은 조각(의수, 파츠, 소품)은 평균색으로 줄여 잡음을 줄인다
+ // 노인용 변형(.o)은 전체를 M배로 줄여서 만든다
 function convert(name, rawPng, scale) { // scale: 원본 크기 배율(파츠 등은 작게)
-  const r = trimNative(toNative(rawPng, U / (scale || 1)));
-  const dim = save(name, r);
+  const r = trimNative(toNative(rawPng, U / ((scale || 1) * M)));
+  const dim = save(name + SUF, r);
   return { res: r, dim };
 }
 
@@ -116,26 +120,27 @@ function removeArm(p, box, wraps) {
 
 const meta = { U, heads: {}, torsos: {}, arms: {}, parts: {}, accs: {}, skins: [] };
 
-// ---------- 머리 ----------
 const headRaw = {}, skinOf = {};
+for (const [SUF_, M_] of [['', 1], ['.o', 0.875]]) { SUF = SUF_; M = M_;
+// ---------- 머리 ----------
 Object.keys(A.heads).forEach((n, idx) => {
-  const a = A.heads[n]; const raw = ld(n); headRaw[n] = raw;
-  skinOf[n] = cheekSkin(raw, a); meta.skins.push(skinOf[n]);
+  const a = A.heads[n]; if (SUF && a.age !== 'o') return; const raw = ld(n); headRaw[n] = raw;
+  if (!SUF) { skinOf[n] = cheekSkin(raw, a); meta.skins.push(skinOf[n]); }
   const { res, dim } = convert(n, raw, 1);
   const m = p => mapPt(res, p[0], p[1]);
   const ear = y => { let lo = 1e9, hi = -1; for (let x = 0; x < raw.width; x++) if (raw.data[px(raw, x, y) + 3]) { lo = Math.min(lo, x); hi = Math.max(hi, x); } return [lo, hi]; };
   const ey = Math.round((a.eyeL[1] + a.eyeR[1]) / 2) + 30; const [lo, hi] = ear(ey);
-  meta.heads[n] = { w: dim.w, h: dim.h, eyeL: m(a.eyeL), eyeR: m(a.eyeR), neck: m(a.neck), chin: m([0, a.chin])[1], mouth: m([0, a.chin - 45])[1],
+  meta.heads[n + SUF] = { age: a.age, g: a.g, w: dim.w, h: dim.h, eyeL: m(a.eyeL), eyeR: m(a.eyeR), neck: m(a.neck), chin: m([0, a.chin])[1], mouth: m([0, a.chin - 45])[1],
     cx: m([(a.eyeL[0] + a.eyeR[0]) / 2, 0])[0], earL: m([lo + 12, ey]), earR: m([hi - 12, ey]), top: m([0, 0])[1], skin: idx, longHair: !!a.longHair };
 });
 
 // ---------- 몸통 ----------
 Object.keys(A.torsos).forEach(n => {
-  const a = A.torsos[n]; const raw = ld(n);
+  const a = A.torsos[n]; if (SUF && (!(a.ages || 'ymo').includes('o') || a.bare)) return; const raw = ld(n);
   const { res, dim } = convert(n, raw, 1);
   const base = res;
   const m = p => mapPt(res, p[0], p[1]);
-  const t = { w: dim.w, h: dim.h, collar: m(a.collar) };
+  const t = { w: dim.w, h: dim.h, collar: m(a.collar), g: a.g || 'MFN', ages: a.ages || 'ymo' };
   if (a.bare) {
     t.bare = { kind: a.bare.kind, noReplace: !!a.bare.noReplace, shoulderL: m(a.bare.shoulderL), shoulderR: m(a.bare.shoulderR), variants: {} };
     const tSkin = medianSkin(raw, [a.bare.armBox.L, a.bare.armBox.R]);
@@ -151,16 +156,16 @@ Object.keys(A.torsos).forEach(n => {
       t.bare.variants[mode + '.' + (hi + 1)] = { dx: m([0, 0])[0] - mapPt(r, 0, 0)[0], dy: m([0, 0])[1] - mapPt(r, 0, 0)[1] };
     }
   }
-  meta.torsos[n] = t;
+  meta.torsos[n + SUF] = t;
 });
 
 // ---------- 의수 ----------
 // kind: full(위쪽 어깨 ~ 손), fore(아래 팔뚝). 모두 위 중앙이 붙는 점.
-const ARM_SCALE = 0.72, FORE_SCALE = 0.72;
-for (let i = 1; i <= 12; i++) {
+const ARM_SCALE = 0.85, FORE_SCALE = 0.85;
+for (let i = 1; i <= 12 && !SUF; i++) {
   const n = 'arm-' + String(i).padStart(2, '0'); const raw = ld(n);
   const sc = i <= 6 ? ARM_SCALE : FORE_SCALE;
-  const { res, dim } = convert(n, raw, sc);
+  const { res, dim } = convert(n, raw, sc); MEAN = false;
   // 위쪽 중심: 첫 8행 불투명 x 평균
   let sx = 0, c = 0; for (let y = 0; y < Math.min(4, dim.h); y++) for (let x = 0; x < dim.w; x++) if (res.png.data[px(res.png, x, y) + 3]) { sx += x; c++; }
   meta.arms[n] = { w: dim.w, h: dim.h, top: [sx / c, 1], kind: i <= 6 ? 'full' : 'fore' };
@@ -170,14 +175,17 @@ for (let i = 1; i <= 12; i++) {
 const PS = A.parts || {};
 const partTable = require('./anchors_parts.js');
 for (const [n, d] of Object.entries(partTable)) {
+  if (SUF && !(d.ages || 'ymo').includes('o')) continue;
   const raw = ld(n); const { res, dim } = convert(n, raw, d.s);
   const ap = d.a ? mapPt(res, d.a[0], d.a[1]) : [dim.w / 2, dim.h / 2];
-  const rec = { w: dim.w, h: dim.h, a: ap, rule: d.rule, skinTint: !!d.skinTint, layer: d.layer || 'front' };
+  const rec = { w: dim.w, h: dim.h, a: ap, rule: d.rule, g: d.g || 'MFN', ages: d.ages || 'ymo', noHead: d.noHead || [], skinTint: !!d.skinTint, layer: d.layer || 'front' };
   if (d.skinTint) { // 피부색 덮개: 머리별 피부 변형
     const base = medianSkin(raw, null);
-    for (let hi = 0; hi < 8; hi++) { const q = clone(raw); if (base) recolorSkin(q, base, skinOf['head-0' + (hi + 1)]); save(n + '.s' + (hi + 1), trimNative(toNative(q, U / d.s))); }
+    for (let hi = 0; hi < 8; hi++) { const q = clone(raw); if (base) recolorSkin(q, base, skinOf['head-0' + (hi + 1)]); save(n + SUF + '.s' + (hi + 1), trimNative(toNative(q, U / (d.s * M)))); }
   }
-  (n.startsWith('part') ? meta.parts : meta.accs)[n] = rec;
+  MEAN = false;
+  (n.startsWith('part') ? meta.parts : meta.accs)[n + SUF] = rec;
+}
 }
 
 fs.writeFileSync(path.join(__dirname, '..', '..', 'prototype', 'customer-data.js'), 'window.CUSTOMER_DATA = ' + JSON.stringify(meta) + ';\n');
