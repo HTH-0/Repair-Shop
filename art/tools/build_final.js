@@ -125,10 +125,11 @@ for (const [SUF_, M_] of [['', 1], ['.o', 0.875]]) { SUF = SUF_; M = M_;
 // ---------- 머리 ----------
 Object.keys(A.heads).forEach((n, idx) => {
   const a = A.heads[n]; if (SUF && a.age !== 'o') return; const raw = ld(n); headRaw[n] = raw;
-  // 목 끝의 검은 테두리를 지워 몸통 칼라 안으로 자연스럽게 이어지게 한다(목 양옆 테두리는 남김)
-  { const cut = a.longHair ? 15 : (A.neckCut || 12), bot = raw.height - 1;
-    for (let y = bot - cut + 1; y <= bot; y++) for (let x = 0; x < raw.width; x++) { const q = px(raw, x, y); if (!raw.data[q + 3]) continue; const lum = raw.data[q] * .3 + raw.data[q + 1] * .59 + raw.data[q + 2] * .11; if (lum < 80 && (a.longHair || Math.abs(x - a.neck[0]) < 70)) raw.data[q + 3] = 0; }
-    if (!a._cut) { a.neck = [a.neck[0], a.neck[1] - cut]; a._cut = 1; } }
+  // 목을 잘라 낸다: 턱 아래 중앙(목 폭)을 지우고 턱 끝에서 끝낸다. 긴 머리는 아랫단 테두리도 지운다.
+  if (!a._cut) { a._cut = 1; a.neckX = a.neck[0]; a.neck = [a.neck[0], a.chin + (A.chinKeep || 3)]; }
+  { const lim = a.neck[1];
+    for (let y = lim + 1; y < raw.height; y++) for (let x = 0; x < raw.width; x++) { const q = px(raw, x, y); if (raw.data[q + 3] && Math.abs(x - a.neckX) < (A.neckHalf || 58)) raw.data[q + 3] = 0; }
+    if (a.longHair) for (let y = raw.height - 15; y < raw.height; y++) for (let x = 0; x < raw.width; x++) { const q = px(raw, x, y); if (!raw.data[q + 3]) continue; const lum = raw.data[q] * .3 + raw.data[q + 1] * .59 + raw.data[q + 2] * .11; if (lum < 80) raw.data[q + 3] = 0; } }
   if (!SUF) { skinOf[n] = cheekSkin(raw, a); meta.skins.push(skinOf[n]); }
   const { res, dim } = convert(n, raw, 1);
   const m = p => mapPt(res, p[0], p[1]);
@@ -144,7 +145,7 @@ Object.keys(A.torsos).forEach(n => {
   const { res, dim } = convert(n, raw, 1);
   const base = res;
   const m = p => mapPt(res, p[0], p[1]);
-  const t = { w: dim.w, h: dim.h, collar: m(a.collar), drop: a.drop === undefined ? 3 : a.drop, g: a.g || 'MFN', ages: a.ages || 'ymo' };
+  const t = { w: dim.w, h: dim.h, collar: m(a.collar), drop: a.drop === undefined ? 0 : a.drop, g: a.g || 'MFN', ages: a.ages || 'ymo' };
   if (a.bare) {
     t.bare = { kind: a.bare.kind, noReplace: !!a.bare.noReplace, shoulderL: m(a.bare.shoulderL), shoulderR: m(a.bare.shoulderR), variants: {} };
     const tSkin = medianSkin(raw, [a.bare.armBox.L, a.bare.armBox.R]);
