@@ -18,7 +18,7 @@ function down(p, f) { // f배 줄이기(알파 가중 평균)
     for (let dy = 0; dy < f; dy++) for (let dx = 0; dx < f; dx++) { const q = ((y * f + dy) * p.width + x * f + dx) * 4; const al = p.data[q + 3]; r += p.data[q] * al; g += p.data[q + 1] * al; b += p.data[q + 2] * al; a += al; }
     const q = (y * w + x) * 4; if (a) { o.data[q] = r / a; o.data[q + 1] = g / a; o.data[q + 2] = b / a; } o.data[q + 3] = a / (f * f) > 127 ? 255 : 0; }
   return o; }
-fs.writeFileSync(path.join(OUT, 'shop.png'), PNG.sync.write(down(load('1A-shop-05.png', true), 2)));
+fs.writeFileSync(path.join(OUT, 'shop.png'), PNG.sync.write(down((process.env.SHOP_FILE ? (() => { const p = PNG.sync.read(fs.readFileSync(process.env.SHOP_FILE)); for (let i = 0; i < p.data.length; i += 4) if (strict(p.data[i], p.data[i + 1], p.data[i + 2])) p.data[i + 3] = 0; return p; })() : load('1A-shop-05.png', true)), 2)));
 fs.writeFileSync(path.join(OUT, 'view.png'), PNG.sync.write(down(load('1C-view-04.png', false), 2)));
 fs.writeFileSync(path.join(OUT, 'ledge.png'), PNG.sync.write(down(load('1D-ledge-01.png', true), 3)));
 console.log('scene 완료');
