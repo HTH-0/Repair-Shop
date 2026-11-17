@@ -448,6 +448,37 @@ Do not change anything else.
 - **투명 배경 시험(아직 안 해 봄, ChatGPT만):** 위 틀의 `Canvas` 문장을 `Output a PNG with a REAL transparent background (true alpha channel). Do not draw any background color, no magenta, no checkerboard pattern, no shadow, no glow.`로 바꿔 본다. 제미나이에 투명을 요청하면 체크무늬를 그려 넣으니 쓰지 않는다.
 ---
 
+### 8-5. 얼굴별 상반신 세트 시트 (ChatGPT, 2026-11-17 방향 변경: 머리와 몸통을 따로 뽑지 않고 한 장에)
+
+**왜:** 머리 시트와 몸통 시트를 따로 뽑아 합치니 목이 칼라에 안 가려지고 점 크기가 달라 이질감이 났다(합성 시험 결과). 그래서 **얼굴 하나에 어울리는 옷 3벌을 상반신 한 장으로 같이** 뽑는다. 파츠와 소품(안경, 마스크, 모자 등)은 지금 시트를 그대로 얹는다(얼굴별 허용 목록).
+**첨부:** ① `palette-neon-v1.png` ② `generated/4A-heads-01.png`(얼굴과 머리 모양과 피부색 참고용)
+**시트 하나 = 얼굴 2개 × 옷 3벌 = 6칸(3열 2행, 한 칸 512x512).** 같은 줄은 같은 사람이다.
+
+```
+(맨 앞에 8절 공통 지시문과 색감 규칙 v2의 COLORS 문장을 붙인다)
+
+REQUEST
+Make ONE sprite sheet (1536x1024, flat magenta #FF00FF background): 6 cells in a 3-column x 2-row grid, each cell 512x512 pixels.
+Each cell is a front-facing bust of ONE customer: head, shoulders, torso and sleeves, cut off flat at the waist. No legs, no hands (sleeves end at the cuffs).
+Each row is the SAME person drawn three times in three different outfits. The face, hair, hair color and skin tone must be exactly identical in all three cells of a row.
+The attached heads sheet is the reference for the faces: row 1 is head #5 (young man, spiky black hair with a blue highlight, dark brown skin),
+row 2 is head #4 (old woman, silver hair in a bun, wrinkled tan skin). Take only the face, hair and skin tone from it, at the same pixel size. Pixel blocks are about 11 px.
+
+LAYOUT OF EVERY CELL (identical in all 6 cells, so they can be stacked and cut by code)
+- Horizontally centered. Top of the hair at y = 40 px, chin at y = 250 px, shoulders at y = 290 px, cut at y = 480 px. Shoulders about 330 px wide.
+- NO visible neck. The chin rests directly on the collar, and the collar or scarf covers the throat. The jaw outline overlaps the top of the collar slightly.
+- Faces simple and small, calm neutral expression, no accessories, no glasses, no hats, no masks, no earrings, no eye or ear gadgets (those are added later).
+- Long sleeves or short sleeves, but the arms must hang straight down at the sides, close to the body, ending at a cuff or glove. No bare forearms.
+
+ROW 1 (young man, three outfits): 1) bright cyan puffer jacket with dark navy sleeves; 2) yellow work coverall with dark suspenders; 3) dark violet hooded jacket with an orange crossbody strap.
+ROW 2 (old woman, three outfits): 1) hot magenta wool poncho with a high collar; 2) dark navy tailored jacket with thin gold trim over a white shirt; 3) brown utility vest over a purple sweater.
+
+Each outfit uses a clearly different main color and silhouette. Neon rim light on the right edge of every figure.
+No text, no letters, no numbers, no watermark.
+```
+
+**받은 뒤:** 칸을 자르고 마젠타를 따서 `art/final/`로 보내고, 칸마다 눈 위치와 칼라 위쪽을 재서 합성 화면의 "얼굴 세트" 방식으로 바꾼다(머리와 몸통을 따로 붙이지 않음). 첫 시트가 괜찮으면 나머지 얼굴 6개를 같은 틀로 뽑는다(시트 3장 더).
+
 ## 9. 수리 장면 요청문 (제미나이, 2026-11-15, 아래 9-4가 실제로 쓴 최종본)
 
 수리 미니게임(코드 시연: `../prototype/repair-demo.html`)의 자리표시를 그림으로 바꾸기 위한 요청이다. 동작은 코드가 하고, 그림은 **고정된 물건 한 장씩**만 필요하다. 상세한 이유는 core 1-2-3과 HANDOFF 3절.
