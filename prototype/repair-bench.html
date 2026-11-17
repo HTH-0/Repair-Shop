@@ -14,6 +14,18 @@
   canvas { display:block; width:100%; height:auto; image-rendering:pixelated; cursor:default; touch-action:none; }
   canvas.holding { cursor:crosshair; }
   canvas.engaged { cursor:none; }
+  /* 색감 시험: 그림은 그대로 두고 화면 위에서 채도, 대비, 네온 빛, 보랏빛 그림자, 번짐을 더한다 */
+  .fx { position:absolute; inset:0; pointer-events:none; display:none; }
+  #wrap.g1 .fx, #wrap.g2 .fx { display:block; }
+  #wrap.g1 #c { filter:saturate(1.4) contrast(1.1) brightness(1.04); }
+  #wrap.g2 #c { filter:saturate(1.8) contrast(1.2) brightness(1.08); }
+  #glowL { background:radial-gradient(ellipse 65% 75% at 0% 0%, rgba(255,40,170,.5), transparent 70%); mix-blend-mode:screen; }
+  #glowR { background:radial-gradient(ellipse 65% 75% at 100% 0%, rgba(40,220,255,.42), transparent 70%); mix-blend-mode:screen; }
+  #tint { background:linear-gradient(180deg, rgba(130,60,230,.55), rgba(20,70,170,.45)); mix-blend-mode:soft-light; }
+  #vig { background:radial-gradient(ellipse at 50% 55%, transparent 55%, rgba(8,0,24,.55) 100%); }
+  #bloom { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; display:none; mix-blend-mode:screen; opacity:.5; filter:blur(8px) saturate(2) brightness(1.5); image-rendering:auto; }
+  #wrap.g2 #bloom { display:block; }
+  #wrap.g1 #glowL, #wrap.g1 #glowR { opacity:.6; }
   #bubble { position:absolute; left:2.5%; top:calc(3% + 38px); max-width:34%; padding:6px 10px; font-size:13px; line-height:1.5;
     border:solid transparent; border-width:19px 16px 18px 16px; border-image:url(ui/3A-panel-01.png) 42 35 41 35 / 19px 16px 18px 16px stretch;
     background:rgba(8,16,32,.9); background-clip:padding-box; }
@@ -28,6 +40,8 @@
 <div id="chips"></div>
 <div id="wrap">
   <canvas id="c" width="800" height="447"></canvas>
+  <canvas id="bloom" width="200" height="112"></canvas>
+  <div class="fx" id="tint"></div><div class="fx" id="glowL"></div><div class="fx" id="glowR"></div><div class="fx" id="vig"></div>
   <div id="bubble"></div>
   <button id="again">다음 의뢰</button>
 </div>
@@ -471,16 +485,20 @@
   }
 
   let last = performance.now();
-  function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; update(dt); draw(now); requestAnimationFrame(loop); }
+  const bctx = $('bloom').getContext('2d');
+  function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; update(dt); draw(now); if ($('wrap').className === 'g2') bctx.drawImage(cv, 0, 0, 200, 112); requestAnimationFrame(loop); }
 
-  const chips = $('chips'); chips.appendChild(document.createTextNode('부위: '));
+  const chips = $('chips'); chips.appendChild(document.createTextNode('색감: '));
+  [['원본', ''], ['네온 1', 'g1'], ['네온 2', 'g2']].forEach(([n, c], i) => { const b = document.createElement('button'); b.textContent = n; b.dataset.g = c; b.onclick = () => { $('wrap').className = c; document.querySelectorAll('#chips button[data-g]').forEach(x => x.classList.toggle('on', x === b)); }; if (i === 0) b.classList.add('on'); chips.appendChild(b); });
+  chips.appendChild(document.createTextNode('  부위: '));
   Object.keys(PARTS).forEach(k => { const b = document.createElement('button'); b.textContent = PARTS[k].name; b.dataset.k = k; b.onclick = () => start(k); chips.appendChild(b); });
   const rb = document.createElement('button'); rb.textContent = '무작위 의뢰'; rb.onclick = () => start(pick(Object.keys(PARTS))); chips.appendChild(rb);
   chips.appendChild(document.createTextNode(' 원인은 매번 바뀐다. 단서는 손님의 말과 부품 상태에 있다.'));
 
   Promise.all(names.map(n => load('ui/' + n + '.png').then(i => (I[n] = i)))).then(() => {
     prepare(); start('elbow', 'screw'); requestAnimationFrame(loop);
-    window.__bench = { get S() { return S; }, get J() { return J; }, get held() { return held; }, ptr: () => ptr, start, pinX, INSET, step: dt => { update(dt); draw(performance.now()); } /* 시험용: 프레임을 직접 돌린다 */ };
+    { const g = new URLSearchParams(location.search).get('g'); if (g) { $('wrap').className = g; } }
+    window.__bench = { get S() { return S; }, get J() { return J; }, get held() { return held; }, ptr: () => ptr, start, pinX, INSET, step: dt => { update(dt); draw(performance.now()); if ($('wrap').className === 'g2') bctx.drawImage(cv, 0, 0, 200, 112); } /* 시험용: 프레임을 직접 돌린다 */ };
   });
 })();
 </script>
