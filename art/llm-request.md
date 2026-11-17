@@ -509,8 +509,8 @@ WHAT TO ADD (all drawn in the SAME pixel size and style as image 1: chunky pixel
 1. Behind the window: one ordinary customer, a front-facing bust from the waist up, standing close to the window. Plain everyday cyberpunk clothes.
    Lit softly from the front by the shop's lamp and from behind by cyan and pink street neon (rim light). Not brighter than the props.
 2. Inside the top of the window: one white speech bubble with a small tail pointing to the customer, holding two short gray placeholder bars instead of text.
-3. Left wall: turn the existing LED panel on the left wall into a date display, and the small box at the top left into a money display.
-   Both get small blank glowing screens and a thin cyan neon edge.
+3. Top left, floating over the cables: one game UI panel (not a wall object) for the date, rent, money and reputation.
+   A dark translucent indigo panel with a thin cyan neon edge, four small rows with tiny icons and gray placeholder bars instead of text.
 4. Right wall: on the empty steel plate right of the window, a license display case, a glass-fronted metal cabinet with two small glowing license plates and several empty slots.
 5. On the counter LEFT of the window: an old CRT terminal with a glowing green-cyan screen, and a small analysis device next to it.
    On the counter RIGHT of the window: a small analysis device, a metal toolbox, and a pile of papers with a thick manual on top.
