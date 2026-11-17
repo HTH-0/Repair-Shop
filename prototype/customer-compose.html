@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>손님 조합 시험</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0;background:#1a1530;color:#d8d0f0;font:14px system-ui,sans-serif}
+header{padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+button{background:#3a2d6b;color:#fff;border:1px solid #6a5bd0;padding:6px 14px;cursor:pointer;font:inherit}
+#grid{display:flex;flex-wrap:wrap;gap:8px;padding:8px 16px}
+.c{background:#2b2350;border:1px solid #3d3470;text-align:center;font-size:11px;color:#8d83b8}
+canvas{display:block;image-rendering:pixelated;margin:0 auto}
+label{display:flex;gap:4px;align-items:center}
+</style></head><body>
+<header><button id="re">다시 뽑기</button><span id="seed"></span>
+<label><input type="checkbox" id="gp" checked>파츠</label><label><input type="checkbox" id="ga" checked>소품</label>
+<label><input type="checkbox" id="gc" checked>의수</label>
+<label>배율 <select id="sc"><option>3</option><option selected>4</option><option>5</option></select></label>
+<span>머리 8 · 몸통 12 · 의수 12 · 파츠 11 · 소품 12 (점 크기 통일 시험)</span></header>
+<div id="grid"></div>
+<script src="customer-data.js"></script>
+<script>
+const D = window.CUSTOMER_DATA, DIR = '../art/final/native/';
+const FW = 76, FH = 90;           // 한 명의 작업 영역(점 단위)
+const cache = {};
+function img(name) { return cache[name] || (cache[name] = new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = DIR + name + '.png'; })); }
+let S = 1;
+function rng(seed) { let s = seed >>> 0; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
+const pick = (r, a) => a[Math.floor(r() * a.length)];
+
+function makeCustomer(r, o) {
+  const heads = Object.keys(D.heads), torsos = Object.keys(D.torsos);
+  const c = { head: pick(r, heads), torso: pick(r, torsos), parts: [], accs: [], arms: {} };
+  const T = D.torsos[c.torso];
+  if (T.bare && !T.bare.noReplace && o.arms && r() < .7) { // 의수로 바꿈
+    const side = pick(r, ['L', 'R', 'LR']);
+    c.armMode = side === 'L' ? 'noL' : side === 'R' ? 'noR' : 'none';
+    const pool = Object.keys(D.arms).filter(n => D.arms[n].kind === T.bare.kind);
+    if (side.includes('L')) c.arms.L = pick(r, pool);
+    if (side.includes('R')) c.arms.R = pick(r, pool);
+  } else c.armMode = 'both';
+  if (o.parts && r() < .6) { const n = Object.keys(D.parts); c.parts.push(pick(r, n)); }
+  if (o.accs) {
+    const n = Object.keys(D.accs); const k = pick(r, [0, 1, 1, 1, 2]);
+    const used = new Set();
+    for (let i = 0; i < k; i++) { const a = pick(r, n); const rule = D.accs[a].rule; if (used.has(rule) || (rule === 'hat' && c.head === 'head-07')) continue; used.add(rule); c.accs.push(a); }
+  }
+  return c;
+}
+
+async function draw(canvas, c) {
+  const x = canvas.getContext('2d'); x.imageSmoothingEnabled = false; x.clearRect(0, 0, canvas.width, canvas.height);
+  x.save(); x.scale(S, S);
+  const T = D.torsos[c.torso], H = D.heads[c.head], hi = D.heads[c.head].skin + 1;
+  const tx = Math.round((FW - T.w) / 2), ty = 44;
+  const put = (im, px, py, flip) => { if (!im) return; px = Math.round(px); py = Math.round(py); if (flip) { x.save(); x.translate(px + im.width, py); x.scale(-1, 1); x.drawImage(im, 0, 0); x.restore(); } else x.drawImage(im, px, py); };
+  // 몸통
+  if (T.bare) {
+    const key = c.armMode + '.' + hi, v = T.bare.variants[key];
+    put(await img(c.torso + '.' + key), tx + v.dx, ty + v.dy);
+  } else put(await img(c.torso), tx, ty);
+  // 의수
+  for (const side of ['L', 'R']) if (c.arms[side]) {
+    const A = D.arms[c.arms[side]], sh = T.bare['shoulder' + side], flip = side === 'R';
+    const ax = tx + sh[0] - (flip ? A.w - A.top[0] : A.top[0]);
+    put(await img(c.arms[side]), ax, ty + sh[1] - A.top[1], flip);
+  }
+  // 머리
+  const hx = tx + T.collar[0] - H.neck[0], hy = ty + T.collar[1] + 1 - H.neck[1];
+  put(await img(c.head), hx, hy);
+  const P = (name, ax, ay, flip) => { const d = D.parts[name] || D.accs[name]; return img(d.skinTint ? name + '.s' + hi : name).then(im => { put(im, ax - (flip ? d.w - d.a[0] : d.a[0]), ay - d.a[1], flip); }); };
+  const eyeY = (H.eyeL[1] + H.eyeR[1]) / 2, cx = H.cx;
+  for (const n of c.parts) {
+    const d = D.parts[n], left = (n.charCodeAt(6) % 2) === 0;
+    if (d.rule === 'eye') { const e = left ? H.eyeL : H.eyeR; await P(n, hx + e[0], hy + e[1]); }
+    else if (d.rule === 'ear') { const e = left ? H.earL : H.earR; await P(n, hx + e[0], hy + e[1], !left); }
+    else if (d.rule === 'jaw') await P(n, hx + cx, hy + H.chin - 1);
+  }
+  const front = [];
+  for (const n of c.accs) {
+    const d = D.accs[n];
+    if (d.rule === 'mouth') await P(n, hx + cx, hy + H.mouth);
+    else if (d.rule === 'eyes') await P(n, hx + cx, hy + eyeY);
+    else if (d.rule === 'brow') await P(n, hx + cx, hy + eyeY - 7);
+    else if (d.rule === 'cheek') await P(n, hx + H.eyeR[0], hy + eyeY + 4);
+    else if (d.rule === 'faceline') await P(n, hx + cx, hy + eyeY + 3);
+    else if (d.rule === 'ear') await P(n, hx + H.earL[0], hy + H.earL[1] + 2);
+    else if (d.rule === 'scarf') await P(n, tx + T.collar[0], ty + T.collar[1] + 1);
+    else front.push(n);
+  }
+  for (const n of front) { const d = D.accs[n];
+    if (d.rule === 'headset') { const im = await img(n); put(im, hx + cx - d.w / 2, hy + eyeY + 3 - d.h * .62); }
+    else if (d.rule === 'hat') { const im = await img(n); put(im, hx + cx - d.w / 2, hy + eyeY - 8 - d.h * .72); } }
+  x.restore();
+}
+
+async function run(seed) {
+  S = +document.getElementById('sc').value;
+  const o = { parts: gp.checked, accs: ga.checked, arms: gc.checked };
+  const g = document.getElementById('grid'); g.innerHTML = '';
+  document.getElementById('seed').textContent = 'seed ' + seed;
+  const r = rng(seed);
+  for (let i = 0; i < 20; i++) {
+    const c = makeCustomer(r, o);
+    const box = document.createElement('div'); box.className = 'c';
+    const cv = document.createElement('canvas'); cv.width = FW * S; cv.height = FH * S; box.appendChild(cv);
+    const t = document.createElement('div'); t.textContent = c.head.slice(5) + ' / ' + c.torso.slice(6) + ' ' + [...c.parts, ...c.accs].map(n => n.replace('part-', 'p').replace('acc-', 'a')).join(' ') + (c.arms.L || c.arms.R ? ' 의수' : '');
+    box.appendChild(t); g.appendChild(box);
+    await draw(cv, c);
+  }
+  document.title = 'done-' + seed;
+}
+const gp = document.getElementById('gp'), ga = document.getElementById('ga'), gc = document.getElementById('gc');
+const q0=new URLSearchParams(location.search);if(q0.get('sc'))document.getElementById('sc').innerHTML+='<option selected>'+q0.get('sc')+'</option>';
+let seed = +(new URLSearchParams(location.search).get('seed')) || Math.floor(Math.random() * 1e6);
+document.getElementById('re').onclick = () => { seed = Math.floor(Math.random() * 1e6); run(seed); };
+[gp, ga, gc, document.getElementById('sc')].forEach(e => e.onchange = () => run(seed));
+run(seed);
+</script></body></html>
