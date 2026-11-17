@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UI 조립 시험</title>
+<style>
+  :root { --bg:#0d0b22; --ink:#cfe9ff; --accent:#08e9ed; }
+  html,body { margin:0; background:var(--bg); color:var(--ink); font-family:'Malgun Gothic','Apple SD Gothic Neo',sans-serif; }
+  .bar { display:flex; gap:8px; align-items:center; padding:8px 12px; flex-wrap:wrap; }
+  .bar button { background:#1d2045; color:var(--ink); border:1px solid var(--accent); padding:6px 12px; cursor:pointer; font:inherit; }
+  .bar button.on { background:#263353; box-shadow:0 0 0 1px var(--accent) inset; }
+  .bar span { font-size:13px; opacity:.8; }
+  #wrap { width:1376px; height:768px; transform-origin:0 0; }
+  #stage { position:relative; width:1376px; height:768px; overflow:hidden; background:#000; }
+  #stage img, #stage .abs { position:absolute; image-rendering:pixelated; image-rendering:crisp-edges; }
+  .txt { position:absolute; color:#e8f6ff; font-size:12px; line-height:1; white-space:nowrap; text-shadow:1px 1px 0 #0d0b22; }
+  .dark { color:#1b1740; text-shadow:none; }
+  #tbl { padding:10px 14px; font-size:13px; }
+  #tbl table { border-collapse:collapse; }
+  #tbl td,#tbl th { border:1px solid #2c3260; padding:3px 8px; text-align:left; }
+  .bad { color:#ffb36b; }
+  .ok { color:#6ff0c2; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <button id="b-main" class="on">기본 화면</button>
+  <button id="b-work">작업 창(대화 기록)</button>
+  <button id="b-grid">배율 확인용 격자</button>
+  <span>그림 파일은 <code>../art/processed/</code>와 <code>../art/generated/</code>에서 불러옵니다. 위치는 배치 C(1376x768) 기준입니다.</span>
+</div>
+<div id="wrap"><div id="stage"></div></div>
+<div id="tbl"></div>
+
+<script>
+const P = '../art/processed/';
+const G = '../art/generated/';
+const stage = document.getElementById('stage');
+
+// 재료의 점 한 칸(원본 픽셀)과 표시 배율. 점 칸은 tools로 잰 값(대략)이고 배경은 1376폭 기준 약 3px.
+const BG_BLOCK = 3;
+const rows = []; // 점 크기 표
+
+function img(src, x, y, w, h, extra, label, block) {
+  const e = document.createElement('img');
+  e.src = src; e.style.left = x+'px'; e.style.top = y+'px'; e.style.width = w+'px'; if (h) e.style.height = h+'px';
+  if (extra) Object.assign(e.style, extra);
+  e.onload = () => { if (label) { rows.push([label, block, (w / e.naturalWidth * block)]); drawTable(); } };
+  stage.appendChild(e); return e;
+}
+function txt(s, x, y, size, cls) {
+  const e = document.createElement('div'); e.className = 'txt ' + (cls||''); e.textContent = s;
+  e.style.left = x+'px'; e.style.top = y+'px'; if (size) e.style.fontSize = size+'px'; stage.appendChild(e); return e;
+}
+function box(x, y, w, h, style) { const e = document.createElement('div'); e.className = 'abs'; Object.assign(e.style, {left:x+'px', top:y+'px', width:w+'px', height:h+'px'}, style); stage.appendChild(e); return e; }
+
+function drawTable() {
+  const seen = {}; rows.forEach(r => seen[r[0]] = r);
+  const list = Object.values(seen);
+  let h = '<b>점 한 칸이 화면에서 몇 px인가</b> (배경은 약 ' + BG_BLOCK + 'px. 가까울수록 한 세계처럼 보임)<table><tr><th>재료</th><th>원본 점 칸</th><th>화면 점 칸</th><th>배경 대비</th></tr>';
+  list.forEach(([n, b, d]) => {
+    const r = d / BG_BLOCK; const cls = (r < 0.6 || r > 1.8) ? 'bad' : 'ok';
+    h += `<tr><td>${n}</td><td>${b}px</td><td>${d.toFixed(1)}px</td><td class="${cls}">${r.toFixed(2)}배</td></tr>`;
+  });
+  document.getElementById('tbl').innerHTML = h + '</table>';
+}
+
+function build(mode) {
+  stage.innerHTML = ''; rows.length = 0;
+  // 배경과 창 안(기준 화면의 손님과 풍경을 잘라 넣음: 손님 그림이 아직 따로 없어서 임시)
+  img(G + '1A-shop-05.png', 0, 0, 1376, 768);
+  box(388, 168, 599, 330, { backgroundImage: `url(${G}0A-styleframe-03.png)`, backgroundSize: '1376px 774px', backgroundPosition: '-388px -150px' });
+
+  // 알림 띠(위쪽 가운데)와 이름표(창 안 왼쪽 위)
+  img(P + '1K-banner-info.png', 428, 12, 520, 56, null, '알림 띠(1K)', 10);
+  txt('내일은 자리세 납부일입니다', 520, 33, 13);
+  img(P + '1K-nametag.png', 400, 178, 150, 39, null, '이름표(1K)', 10);
+  txt('손님 12', 428, 192, 12);
+
+  // 말풍선(몸통 + 꼬리)
+  img(P + '1G-bubble-body.png', 610, 176, 300, 90, null, '말풍선(1G)', 16);
+  img(P + '1G-bubble-tail-left.png', 650, 258, 42, 38);
+  txt('고장 난 건 아닌데요, 요즘 자꾸', 630, 200, 14, 'dark');
+  txt('끊기는 것 같아서요.', 630, 224, 14, 'dark');
+
+  // 왼쪽 위 UI 패널 + 아이콘 4개
+  img(P + '1E-uipanel.png', 28, 17, 230, 112, null, 'UI 패널(1E)', 12);
+  const icons = ['calendar', 'house', 'coins', 'star'], labels = ['3일째', '자리세 40', '소지금 120', '평판 보통'];
+  icons.forEach((n, i) => {
+    img(P + '1F-icon-' + n + '.png', 40, 26 + i * 25, 18, 18, null, i == 0 ? '아이콘(1F)' : null, 16);
+    txt(labels[i], 66, 31 + i * 25, 12);
+  });
+
+  // 서랍장 6x4 (배치 C 좌표)
+  const first = ['empty', 'empty', 'selected', 'stocked', 'empty', 'empty'];
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) {
+    const st = r == 0 ? first[c] : 'locked';
+    img(P + '2D-drawer-' + st + '.png', 343 + c * 114, 606 + r * 32, 107, 34, null, r == 0 && c == 0 ? '서랍 칸(2D)' : null, 9);
+  }
+  img(P + '2D-count-badge.png', 343 + 3 * 114 + 74, 606 + 14, 28, 12, null, '개수 판(2D)', 8);
+  txt('3', 343 + 3 * 114 + 84, 606 + 15, 9);
+
+  // 버튼 3상태(오른쪽 아래 빈 곳)
+  [['normal', '다음 손님', 636], ['pressed', '누름', 680], ['disabled', '비활성', 724]].forEach(([s, t, y]) => {
+    img(P + '1H-button-' + s + '.png', 1090, y, 190, 41, null, s == 'normal' ? '버튼(1H)' : null, 11);
+    txt(t, 1090 + 95 - t.length * 6, y + 14, 13, s == 'disabled' ? 'dark' : '');
+  });
+
+  if (mode == 'work') {
+    box(0, 0, 1376, 768, { background: 'rgba(5,4,18,.55)' });
+    img(P + '1I-window.png', 338, 90, 700, 363, null, '작업 창(1I)', 10);
+    txt('대화 기록', 372, 118, 14);
+    const lines = [['customer', '손님: 고장 난 건 아닌데요, 요즘 자꾸 끊겨요.', false], ['player', '나: 언제부터 그랬는지 기억나세요?', true], ['customer', '손님: 지난주 공사 이후부터요.', false]];
+    lines.forEach(([k, t, pin], i) => {
+      img(P + '1J-log-' + k + '.png', 372, 160 + i * 74, 620, 70, null, i == 0 ? '기록 줄(1J)' : null, 13);
+      txt(t, 372 + 70, 160 + i * 74 + 28, 14);
+      if (pin) img(P + '1J-pin.png', 372 + 570, 160 + i * 74 + 6, 28, 34, null, '압정(1J)', 12);
+    });
+  }
+  if (mode == 'grid') {
+    for (let x = 0; x < 1376; x += 48) box(x, 0, 1, 768, { background: 'rgba(8,233,237,.22)' });
+    for (let y = 0; y < 768; y += 48) box(0, y, 1376, 1, { background: 'rgba(8,233,237,.22)' });
+  }
+  drawTable();
+}
+
+function fit() { const s = Math.min(1, innerWidth / 1376); const w = document.getElementById('wrap'); w.style.transform = 'scale(' + s + ')'; w.style.height = (768 * s) + 'px'; w.style.width = (1376 * s) + 'px'; }
+addEventListener('resize', fit); fit();
+
+const btns = { main: 'b-main', work: 'b-work', grid: 'b-grid' };
+Object.entries(btns).forEach(([m, id]) => document.getElementById(id).onclick = () => {
+  Object.values(btns).forEach(i => document.getElementById(i).classList.remove('on'));
+  document.getElementById(id).classList.add('on'); build(m);
+});
+build((new URLSearchParams(location.search)).get('m') || 'main');
+</script>
+</body>
+</html>

@@ -528,6 +528,35 @@ MOOD
 
 **받으면 확인할 것(Claude):** ① 배경 구조(창 위치와 크기, 카운터, 서랍)가 원본과 같은지 수치로 비교 ② 배치 B대로 물건이 놓였는지 ③ 점 크기가 배경과 같은지 ④ 손님이 떠 보이지 않는지(밝기 비교) ⑤ 글자와 워터마크가 없는지. 판정은 본인이 "괜찮다 / 별로다"로.
 
+**8-7 결과 (2026-11-17):** 3번 시도해 3번째를 **기준 화면으로 확정**했다(`generated/0A-styleframe-03.png`, 1672x941). 1번째는 서랍이 4칸, 2번째는 창 위치가 약 25px 어긋나고 네온 간판이 랙을 가렸다. 3번째는 요청문에서 **서랍 6칸, 창 크기와 위치 고정, 점 크기, 반짝이 금지, 사이버펑크 손님**을 덧붙였고 네온 간판(7번 항목)은 본인이 뺐다. 위 요청문의 1번(손님)은 3번째 시도에서 다음으로 바꿨다: `one customer ... Clearly cyberpunk, but a regular shop visitor, not a hero: a high-collar techwear jacket with a thin reflective cyan stripe on the sleeve, short asymmetrical hair with one pink dyed streak, a small glowing earpiece device on one ear, and a small port-like chrome plate at the neck. No large implants, no weapons, no mask.` 규격은 [art-spec.md](art-spec.md).
+
+### 8-8. UI 재료 (Gemini, 2026-11-17, 마젠타 배경, 새 대화에서 한 장씩)
+**공통:** 첨부는 ① `0A-styleframe-03.png` ② (틀 이후부터) `1E-uipanel-01.png`(점 크기와 테두리 기준) ③ `palette-neon-v1.png`. 문장 구조는 `ATTACHMENTS`(이 그림에서 무엇만 가져올지) → `DRAW`(그릴 것, 안은 비운다) → `STYLE`(굵은 점, 2~3단 음영, 글자와 반짝이 금지). **빈 틀만 뽑고 글자와 숫자는 코드가 쓴다.**
+
+| 파일 | 내용 | 고른 것 / 요점 |
+|---|---|---|
+| `1E-uipanel-01.png` | 왼쪽 위 UI 패널 틀(8:5, 모서리 깎음, 청록 한 줄 테두리, 4줄) | 2개 중 구분선 3개로 4칸이 고른 것 선택(02는 5칸이라 폐기) |
+| `1F-icons-01.png` | 아이콘 5개(달력 청록, 집 분홍, 동전 노랑, 별 청록, 경고 주황), 3x2 칸 중 6번째 비움 | 16px 이상으로 써야 읽힘(12px부터 달력과 집이 뭉개짐) |
+| `1G-bubble-01.png` | 말풍선 몸통(꼬리 없음)과 꼬리 2개(왼쪽 아래, 오른쪽 아래, 윗변이 열림) | 9분할로 늘려도 깨지지 않음. 꼬리는 몸통 아래 윤곽선 위로 겹쳐 붙인다 |
+| `1H-buttons-01.png` | 빈 버튼 3상태(평상=청록 테두리, 누름=분홍 테두리, 비활성=빛 없는 회보라) | 누름의 분홍(#F828E2)이 마젠타 키에 가까워 **임계값 22**로 따야 함. 비활성이 평상보다 밝아서 후처리에서 어둡게 한다 |
+| `1I-window-01.png` | 작업 창 틀(제목 띠 + 안쪽 빈 칸, 청록 테두리, 분홍 금지) | 9분할 자르는 값 L=R=B=60, T=140(1266x656 기준) |
+| `1J-log-01.png` | 대화 기록 줄 2개(손님=청록 줄, 나=노랑 줄, 같은 크기 1214x144)와 메모 꽂힘 압정(노랑) | 줄은 늘려서 쓰고 왼쪽 100px 칸은 말하는 사람 표시. 분홍을 쓰지 않음 |
+| `2D-drawer-01.png` | 서랍 칸 하나를 상태별로: 빈 열린 칸, 선택(청록 테두리), 잠김(자물쇠 덮개), 부품 있음(일반 더미 + 청록 칩), 개수 판(빈 칸) | 6칸 x 4줄(24칸)로 깔아 확인. 위 줄만 열고 아래 3줄은 잠김. 부품 아이콘은 3번 묶음에서 따로 뽑아 얹는다 |
+| `1K-tags-01.png` | 이름표(790x204, 청록 테두리, 위쪽 밝은 띠), 알림 띠 2개(청록=일반, 주황=경고, 같은 크기 1402x151) | 분홍을 쓰지 않음(마젠타 키와 가까워 처리가 어려움) |
+
+**요청문 (그대로 넣은 것):** 아이콘 시트는 `Canvas 1536x1024. A grid of 3 columns and 2 rows ... each icon must stay readable when shrunk to 10 pixels tall. ... 6. bottom right: leave EMPTY magenta.`, 말풍선은 `three separate pieces ... 1. TOP: an EMPTY speech bubble body ... NO tail ... all four straight edges are perfectly straight ... 2. BOTTOM LEFT: a tail alone, top edge flat and open (no outline on the top edge) ... 3. BOTTOM RIGHT: the same tail mirrored`, 버튼은 `Three EMPTY wide buttons stacked vertically ... EXACT same outer size ... 1. normal ... 2. pressed ... 3. disabled`, 창은 `An empty game UI window frame ... title bar ... inset content area with a 40px margin ... Do NOT use any pink or magenta on this window`. 전문은 이 대화 기록이 아니라 위 요점으로 다시 쓰면 된다(틀의 요점은 같다).
+
+**후처리:** [tools/cutout_ui.py](tools/cutout_ui.py) `python tools/cutout_ui.py generated processed`(시트 1E~1K 전부). 배경색이 그림 안에서 지역마다 달라서 거리 22와 "초록이 낮은 마젠타" 규칙을 함께 쓰고, 배경 근처의 분홍 잔여물을 지운다(누름 버튼만 분홍 테두리를 살림). 기존 `cutout.py`는 분홍 계열을 통째로 지워서 누름 버튼의 테두리가 날아가므로 쓰지 않는다. 결과는 `processed/1E-uipanel.png`, `1F-icon-*.png`(5), `1G-bubble-body/tail-left/tail-right.png`, `1H-button-normal/pressed/disabled.png`(같은 크기 칸에 가운데 맞춤), `1I-window.png`, `1J-log-customer/player.png`(같은 칸), `1J-pin.png`, `1K-nametag.png`, `1K-banner-info/alert.png`(같은 칸), `2D-drawer-empty/selected/locked/stocked.png`(아래 가장자리를 맞춘 같은 칸 632x200), `2D-count-badge.png`.
+
+### 8-9. 부품 아이콘 (Gemini, 2026-11-17 요청문 작성, **아직 못 뽑음: 생성 제한**)
+**순서:** 시트 1(기업) → 결과를 첨부해서 시트 2(뒷골목). 저장 이름 `generated/3B-parts-corp-01.png`, `3C-parts-alley-01.png`(3A는 수리 UI가 씀). 한 시트에 6종을 3x2 칸에 넣고, 같은 번호의 두 등급 아이콘은 윤곽과 크기가 같아야 서로 바꿔 끼울 수 있다. 분홍 금지(마젠타 키). 손은 한 변형만(가는 / 두꺼운 변형은 나중에).
+**첨부:** 시트 1은 `1F-icons-01.png`(아이콘 굵기와 윤곽), `0A-styleframe-03.png`, `palette-neon-v1.png`. 시트 2는 `3B-parts-corp-01.png`를 맨 앞에 추가.
+**공통 문장:** `Pixel art game item icon sheet on a perfectly flat solid magenta #FF00FF background ... Canvas 1536x1024, six icons in 3 columns and 2 rows, each icon centered in a 512x512 cell and about 300x300 large ... drawn on a coarse grid of about 24x24 pixel blocks, so it stays readable when shrunk to 16 pixels ... Do not use any pink or magenta in any icon.`
+**6종(칸 순서):** 1 렌즈(둥근 금속 고리에 유리 렌즈), 2 표시 모듈(얇은 사각 칩, 작은 빛나는 화면), 3 손(편 손, 손바닥이 정면), 4 관절 모터(원통에 톱니 2개), 5 외장 덮개(길게 살짝 굽은 껍질), 6 통신 모듈(짧은 상자에 안테나와 접점 핀 줄).
+**기업 등급 문장:** `sleek standard-issue casing in clean pale blue-white with a darker blue shade, a thin electric cyan light line or small glowing LED on each, neat and unscratched.`
+**뒷골목 등급 문장:** `the same shape as its corporate twin but cheap and worn: dull blue-teal and dark steel casing with scratched, chipped paint showing dark patches, one orange tape patch or one small visible bolt-on repair plate, a short exposed wire, and a dim lemon yellow or orange LED instead of the thin cyan line. Mismatched, a little crooked on the surface only; the overall silhouette stays the same as the twin.`
+**다음:** 12개가 확정되면 출처 불명 표시와 중고 마모 덧씌움 2단계(부품 위에 겹치는 투명 조각)를 작은 시트로 뽑는다. 받으면 확인: 쌍 아이콘의 윤곽 일치(겹쳐 측정), 16px로 줄여 구분되는지, 등급 구분, 분홍 없음.
+
 ## 9. 수리 장면 요청문 (제미나이, 2026-11-15, 아래 9-4가 실제로 쓴 최종본)
 
 수리 미니게임(코드 시연: `../prototype/repair-demo.html`)의 자리표시를 그림으로 바꾸기 위한 요청이다. 동작은 코드가 하고, 그림은 **고정된 물건 한 장씩**만 필요하다. 상세한 이유는 core 1-2-3과 HANDOFF 3절.
