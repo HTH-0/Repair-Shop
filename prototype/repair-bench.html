@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>수리 작업대 시연</title>
+<style>
+  /* 규칙은 repair-demo-art2.html의 원래 손동작을 그대로 쓰고, 화면은 작업대 한 장면이다. 소리는 쓰지 않는다. */
+  html,body { margin:0; background:#070c16; color:#d6e4f0; font-family:'Galmuri11','Malgun Gothic',sans-serif; }
+  #wrap { position:relative; width:min(100vw,1200px); margin:0 auto; }
+  #chips { display:flex; gap:6px; flex-wrap:wrap; padding:8px 4px; align-items:center; font-size:12px; color:#8aa0bf; }
+  #chips button { background:#131d33; color:#d6e4f0; border:1px solid #2a3a5c; padding:5px 11px; cursor:pointer; font:inherit; font-size:12px; }
+  #chips button.on { border-color:#e6f23a; color:#e6f23a; }
+  canvas { display:block; width:100%; height:auto; image-rendering:pixelated; cursor:default; touch-action:none; }
+  canvas.holding { cursor:crosshair; }
+  canvas.engaged { cursor:none; }
+  #bubble { position:absolute; left:2.5%; top:calc(3% + 38px); max-width:34%; padding:6px 10px; font-size:13px; line-height:1.5;
+    border:solid transparent; border-width:19px 16px 18px 16px; border-image:url(ui/3A-panel-01.png) 42 35 41 35 / 19px 16px 18px 16px stretch;
+    background:rgba(8,16,32,.9); background-clip:padding-box; }
+  #bubble small { display:block; margin-top:4px; color:#8aa0bf; }
+  #bubble .clue { color:#bfe9ff; } #bubble .ok { color:#5fe08a; } #bubble .part { color:#f0c24b; } #bubble .bad { color:#ff6b7a; }
+  #again { position:absolute; right:2.5%; bottom:3%; display:none; background:url(ui/3A-button-01.png) center/100% 100% no-repeat; border:0; color:#d6e4f0; padding:10px 22px; font:inherit; cursor:pointer; }
+  #again:active { transform:translateY(1px); filter:brightness(.8); }
+  #note { color:#6f86a8; font-size:12px; padding:8px 4px; line-height:1.6; }
+</style>
+</head>
+<body>
+<div id="chips"></div>
+<div id="wrap">
+  <canvas id="c" width="800" height="447"></canvas>
+  <div id="bubble"></div>
+  <button id="again">다음 의뢰</button>
+</div>
+<div id="note">
+  조작: <b>공구를 한 번 클릭하면 집고</b>, 부품을 <b>다시 클릭하며</b> 작업한다. 빈 곳을 클릭하면(또는 Esc, 우클릭) 공구를 내려놓는다.<br>
+  조이기 = 볼트를 클릭해 붙잡고 마우스를 둘레로 빙빙 돌리기(한 바퀴) · 윤활 = 누르고 있다가 초록 구간에서 놓기 · 미세 조정 = 다이얼 원 안을 클릭해 붙잡고(마우스가 사라짐) 돌려 파형을 맞춘 뒤 다시 클릭(마우스가 나타남), [고정](Enter) · 핀 정렬 = 확대한 커넥터에서 휜 핀을 집어 곧게 펴기(20초) · 납땜 = 끊긴 배선을 인두로 일정한 속도로 따라 잇기. 소리는 쓰지 않는다.
+</div>
+<script>
+(() => {
+  const W = 800, H = 447, cv = document.getElementById('c'), ctx = cv.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  const $ = id => document.getElementById(id);
+  const load = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = src; });
+  const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
+  const josa = (w, withJong, noJong) => { const c = w.charCodeAt(w.length - 1) - 0xAC00; return (c >= 0 && c % 28 !== 0) ? withJong : noJong; };
+  const names = ['2C-workbench-03', '2A-elbow-01', '2A-finger-02', '2A-iris-01', '2A-neuralport-01',
+                 '2B-screwdriver-01', '2B-oilcan-01', '2B-dialtool-02', '2B-tweezers-01', '2B-solder-01', '3A-gauge-01', '3A-panel-01', '3A-button-01'];
+
+  // ---- 공구 (tip = 일하는 끝, 그림 비율)
+  const TOOLS = [
+    { id: 'screw', name: '드라이버', img: '2B-screwdriver-01', tip: [.04, .96], home: 70 },
+    { id: 'oil',   name: '기름통', img: '2B-oilcan-01', tip: [.93, .12], home: 190 },
+    { id: 'dial',  name: '다이얼 조정기', img: '2B-dialtool-02', tip: [.5, .28], home: 330 },
+    { id: 'pin',   name: '핀셋', img: '2B-tweezers-01', tip: [.93, .08], home: 440 },
+    { id: 'wire',  name: '납땜 인두', img: '2B-solder-01', tip: [.93, .08], home: 580 }
+  ];
+  const TH = 80, HOME_Y = 428;
+
+  // ---- 부위: 손님의 말과 원인별 글 단서는 repair-demo-art2.html의 것 그대로. 좌표는 그림에서 격자로 실측.
+  const PARTS = {
+    elbow: { name: '관절 모터', img: '2A-elbow-01', w: 560, h: 560, s: .5, say: '삐걱거리고 움직임이 느려요.',
+      bolts: [[181, 191], [341, 191], [183, 362], [342, 359]], oil: [[232, 262], [338, 318]],
+      causes: { screw: '모터 둘레 볼트가 헐겁다. 흔들면 떨림이 손에 전해진다.', oil: '볼트는 단단하다. 움직일 때마다 마른 마찰음이 난다.', pin: '평소엔 멀쩡한데 가끔 멈춘다. 접점 쪽이 의심된다.' } },
+    finger: { name: '손가락 관절', img: '2A-finger-02', w: 712, h: 560, s: .45, say: '손가락 하나만 안 굽혀져요.', oil: [[350, 248], [470, 226]],
+      causes: { oil: '관절에서 마른 긁는 소리가 난다. 손으로 구부리면 뻑뻑하다.', pin: '손으로 구부리면 부드럽다. 가끔 신호가 끊겨 반응이 없다. 핀이 의심된다.' } },
+    iris: { name: '조리개', img: '2A-iris-01', w: 569, h: 560, s: .5, say: '밝기 조절이 안 돼요. 낮에도 눈이 부셔요.', center: [280, 285], oil: [[190, 170], [385, 335]],
+      causes: { dial: '날은 잘 움직이는데 열리는 크기가 어긋난다. 한쪽만 닫힌다.', oil: '날이 뻑뻑하게 걸리며 끽 소리가 난다.' } },
+    neural: { name: '신경 접속부', img: '2A-neuralport-01', w: 1104, h: 560, s: .42, say: '가끔 끊겨요. 통신 문제 같아요.',
+      pins: { xs: [395, 485, 567, 655], y0: 140, h: 170, half: 30 }, wire: [905, 305],
+      causes: { pin: '핀 끝이 한쪽으로 쏠려 소켓과 어긋나 있다.', wire: '핀은 가지런한데 접점 하나가 검게 그을려 끊어져 있다.' } }
+  };
+  // 누르고 있는 게이지의 규칙(속도, 초록 구간 폭, 문구)은 원래 시연과 같다
+  const GAUGE = {
+    screw: { speed: 45, width: 16, msg: { ok: '단단히 조였다. 소리가 사라졌다.', low: '아직 헐겁다.', lowPart: '거의 됐다. 조금 헐겁다.', highPart: '조금 세게 조였다. 쓸 만하다.', high: '너무 조였다. 나사산이 상했다.', broke: '나사가 나갔다!' } },
+    oil:   { speed: 38, width: 18, msg: { ok: '관절이 부드럽게 움직인다.', low: '기름이 모자라 아직 뻑뻑하다.', lowPart: '조금 모자란다.', highPart: '조금 넘쳤다. 닦으면 된다.', high: '기름이 넘쳐 번졌다.', broke: '기름이 흘러넘쳤다!' } }
+  };
+  const SCOPE = { x: 566, y: 118, w: 214, h: 150 }, LOCK = { x: 612, y: 232, w: 122, h: 32 }, INSET = { x: 516, y: 96, w: 272, h: 196 };   // 접속부를 확대해 보여 주는 창
+
+  let I = {}, J = null, S = null, held = null, ptr = { x: 0, y: 0, down: false }, parts = [], floats = [], shake = 0, flash = 0;
+
+  // ---- 의뢰(job) 만들기
+  function start(partKey, causeKey) {
+    const P = PARTS[partKey], ck = causeKey || pick(Object.keys(P.causes)), cx = 400, cy = 232;
+    const pw = P.w * P.s, ph = P.h * P.s, ox = cx - pw / 2, oy = cy - ph / 2;
+    const L = (x, y) => ({ x: ox + x * P.s, y: oy + y * P.s, lx: (x - P.w / 2) * P.s, ly: (y - P.h / 2) * P.s, sx: x, sy: y });
+    J = { key: partKey, P, cause: ck, tool: ck, ox, oy, pw, ph, spots: [], bolts: [], pins: [], dial: null, contact: null };
+    if (P.bolts) { const loose = Math.floor(Math.random() * P.bolts.length); J.bolts = P.bolts.map(([x, y], i) => ({ ...L(x, y), rot: 0, tight: !(ck === 'screw' && i === loose), tightAt: -1e9, loose: ck === 'screw' && i === loose })); }
+    if (ck === 'oil') J.spots = P.oil.map(([x, y]) => ({ ...L(x, y), r: 30, done: false, doneAt: 0 }));
+    if (ck === 'wire' && P.wire) J.contact = { ...L(P.wire[0], P.wire[1]), r: 28, done: false, doneAt: 0 };
+    if (ck === 'dial') { const ang = rnd(0, 360), sign = Math.random() < .5 ? -1 : 1; J.dial = { c: L(P.center[0], P.center[1]), ang, tgt: (ang + rnd(70, 290)) % 360, sign, anchor: null, drag: false, q: 0, locked: false }; }
+    if (ck === 'pin') makePins();
+    S = { engaged: null, state: 'ready', examined: true, wrong: 0, G: null, inset: null, doneAt: 0, grade: null,
+          tools: TOOLS.map(t => { const im = I[t.img], w = TH * im.width / im.height; return { ...t, w, h: TH, x: t.home, y: HOME_Y, back: false, lift: 0 }; }) };
+    held = null; parts = []; floats = []; shake = 0; flash = 0; cv.classList.remove('holding');
+    $('again').style.display = 'none'; say('공구를 한 번 클릭해 집고, 부품을 다시 클릭해 쓴다.');
+    document.querySelectorAll('#chips button[data-k]').forEach(b => b.classList.toggle('on', b.dataset.k === partKey));
+  }
+  function say(small, cls) {
+    $('bubble').innerHTML = '"' + J.P.say + '"' + '<small class="clue">단서: ' + J.P.causes[J.cause] + '</small>' + (small ? '<small class="' + (cls || '') + '">' + small + '</small>' : '');
+  }
+  const wpos = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; };
+  const inPart = (x, y) => x > J.ox && x < J.ox + J.pw && y > J.oy && y < J.oy + J.ph;
+  const inRect = (x, y, r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+  function spark(x, y, color, n = 10) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = 40 + Math.random() * 90; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, life: .5 + Math.random() * .3, c: color }); } }
+  function float(text, x, y, color) { floats.push({ text, x, y, life: 1.4, color }); }
+  function giveBack() { if (!held) return; S.engaged = null; if (held.id === 'dial' && J.dial && !J.dial.locked) { J.dial.anchor = null; J.dial.drag = false; J.dial.scope = false; } held.back = true; held = null; cv.classList.remove('holding'); }
+
+  // ---- 입력: 공구를 클릭해 집고, 부품을 다시 클릭하며 쓴다
+  cv.addEventListener('pointerdown', e => {
+    if (!S || S.state === 'done') return;
+    if (e.button === 2) return;
+    cv.setPointerCapture(e.pointerId); ptr = { ...wpos(e), down: true };
+    if (S.engaged) { S.engaged = null; ptr.down = false; return; }   // 클릭하면 놓고 마우스가 다시 보인다
+    if (J.dial && J.dial.anchor && !J.dial.locked && inRect(ptr.x, ptr.y, LOCK)) return lockDial();
+    if (held && held.id === 'dial' && J.dial && J.dial.anchor && !J.dial.locked && Math.hypot(ptr.x - J.dial.anchor.x, ptr.y - J.dial.anchor.y) < 70) { S.engaged = { type: 'dial' }; J.dial.lastA = null; return; }
+    const hitTool = () => { for (let i = S.tools.length - 1; i >= 0; i--) { const t = S.tools[i]; if (t !== held && ptr.x >= t.home && ptr.x <= t.home + t.w && ptr.y >= HOME_Y - t.h && ptr.y <= HOME_Y && !t.away) return t; } return null; };
+    if (!held) {
+      const t = hitTool(); if (t) { held = t; t.lift = 1; t.back = false; cv.classList.add('holding'); return; }
+      return;
+    }
+    const other = hitTool(); if (other) { giveBack(); held = other; other.lift = 1; other.back = false; cv.classList.add('holding'); return; }
+    if (S.inset && insetDown()) return;
+    if (inPart(ptr.x, ptr.y)) return useOnPart();
+    giveBack();
+  });
+  cv.addEventListener('pointermove', e => { ptr = { ...ptr, ...wpos(e) }; });
+  const up = () => { ptr.down = false; if (!S) return; if (S.G && S.G.on) judgeGauge(false); };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('contextmenu', e => { e.preventDefault(); giveBack(); });
+  window.addEventListener('keydown', e => { if (e.key === 'Escape') giveBack(); if ((e.key === 'Enter' || e.key === ' ') && J && J.dial && J.dial.anchor && !J.dial.locked && S.state !== 'done') { e.preventDefault(); lockDial(); } });
+  $('again').onclick = () => start(pick(Object.keys(PARTS)));
+
+  function useOnPart() {
+    if (held.id !== J.tool) {
+      S.wrong++; shake = .35; flash = .25; spark(ptr.x, ptr.y, '#ff6b7a', 10);
+      return say(held.name + josa(held.name, '으로', '로') + ' 손을 대 봤지만 증상은 그대로다. 시간만 썼다. (실수 ' + S.wrong + '회)', 'bad');
+    }
+    S.state = 'work';
+    if (J.cause === 'screw') return engageScrew();
+    if (J.cause === 'oil') return startGauge();
+    if (J.cause === 'dial') return dialDown();
+    if (J.cause === 'pin' || J.cause === 'wire') return openInset();
+  }
+
+  // ---- 조이기: 풀린 볼트를 클릭해 드라이버를 대면 붙잡힌다. 마우스를 볼트 둘레로 빙빙 돌리면 조여지고, 한 바퀴면 끝. 다시 클릭하면 놓는다.
+  function engageScrew() {
+    const bolt = J.bolts.find(b => b.loose && !b.tight && Math.hypot(b.x - ptr.x, b.y - ptr.y) < 30);
+    if (!bolt) return say('풀린 곳은 볼트다. 볼트를 클릭해 드라이버를 댄다.', 'part');
+    S.engaged = { type: 'screw', bolt, lastA: null }; say('마우스를 볼트 둘레로 빙빙 돌린다. 한 바퀴를 돌리면 조여진다. 다시 클릭하면 멈춘다.', '');
+  }
+  function screwSpin() {
+    const E = S.engaged, b = E.bolt, dx = ptr.x - b.x, dy = ptr.y - b.y, dist = Math.hypot(dx, dy);
+    if (dist < 5 || dist > 40) { E.lastA = null; return; }
+    const a = Math.atan2(dy, dx);
+    if (E.lastA !== null) {
+      let d = a - E.lastA; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+      if (Math.abs(d) < 1.3) { b.rot += d; b.prog = (b.prog || 0) + Math.abs(d) / (2 * Math.PI); if (Math.abs(d) > .05 && Math.random() < .25) spark(b.x, b.y, '#e6f23a', 1); }
+    }
+    E.lastA = a;
+    if (b.prog >= 1) { b.tight = true; b.tightAt = performance.now(); spark(b.x, b.y, '#e6f23a', 14); S.engaged = null; finishRepair('ok', GAUGE.screw.msg.ok); }
+  }
+  // ---- 누르고 있는 게이지 (윤활): 원래 시연과 같은 규칙
+  function startGauge() {
+    const kind = J.cause, g = GAUGE[kind];
+    let target = null;
+    if (kind === 'screw') target = J.bolts.find(b => b.loose && Math.hypot(b.x - ptr.x, b.y - ptr.y) < 28);
+    else target = J.spots.find(sp => Math.hypot(sp.x - ptr.x, sp.y - ptr.y) < 34);
+    if (!target) return say(kind === 'screw' ? '풀린 곳은 볼트다. 볼트 위에 대 본다.' : '마른 곳 위에 대 본다.', 'part');
+    const c = rnd(40, 80); S.G = { kind, on: true, val: 0, t0: c - g.width / 2, t1: c + g.width / 2, g, target };
+    say('누르고 있다가 초록 구간에서 놓는다.', '');
+  }
+  function judgeGauge(broke) {
+    const G = S.G; if (!G || !G.on) return; G.on = false; const m = G.g.msg, v = G.val;
+    const bad = text => { say(text + ' 다시 해 본다.', 'bad'); flash = .2; shake = .25; S.G = null; if (G.kind === 'screw') G.target.rot = 0; };
+    if (broke) return bad(m.broke);
+    if (v >= G.t0 && v <= G.t1) return finishRepair('ok', m.ok);
+    if (v < G.t0 - 10) return bad(m.low);
+    if (v < G.t0) return finishRepair('part', m.lowPart);
+    if (v <= G.t1 + 10) return finishRepair('part', m.highPart);
+    bad(m.high);
+  }
+  // ---- 다이얼 (미세 조정): 끌어서 숨은 각도를 찾고 [고정]
+  const diff = () => { const d = Math.abs(J.dial.ang - J.dial.tgt) % 360; return d > 180 ? 360 - d : d; };
+  // 누를 필요 없이, 다이얼 둘레(고리 안)에서 마우스를 빙빙 돌리면 돌아간다. 휠로도 돌릴 수 있다(트랙패드는 두 손가락 스크롤).
+  function dialDown() {
+    const D = J.dial; if (D.anchor) return;
+    D.anchor = { x: ptr.x, y: ptr.y }; D.scope = true; D.lastA = null;
+    say('다이얼 원 안을 클릭하면 돌릴 수 있다(마우스가 사라진다). 마우스를 빙빙 돌리거나 휠로 파형이 깨끗해지는 각도를 맞추고, 다시 클릭하면 마우스가 나타난다. 그다음 [고정](Enter).', '');
+  }
+  function spinDial() {
+    const D = J.dial; if (!D.anchor || D.locked || !S.engaged || S.engaged.type !== 'dial') return; const dx = ptr.x - D.anchor.x, dy = ptr.y - D.anchor.y, dist = Math.hypot(dx, dy);
+    if (dist < 18 || dist > 110) { D.lastA = null; return; }
+    const a = Math.atan2(dy, dx); if (D.lastA !== null) { let d = a - D.lastA; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; D.ang = (D.ang + d * 180 / Math.PI * 1.2 + 360) % 360; } D.lastA = a;
+  }
+  cv.addEventListener('wheel', e => { if (!J || !J.dial || !J.dial.anchor || J.dial.locked) return; e.preventDefault(); J.dial.ang = (J.dial.ang + e.deltaY * .25 + 360) % 360; }, { passive: false });
+  function lockDial() {
+    const D = J.dial; D.locked = true; const d = diff();
+    if (d <= 6) finishRepair('ok', '맞췄다. 신호가 선명하다. (오차 ' + d.toFixed(0) + '°)');
+    else if (d <= 18) finishRepair('part', '거의 맞다. 약간 흐리다. (오차 ' + d.toFixed(0) + '°)');
+    else { D.locked = false; D.ang = rnd(0, 360); D.tgt = (D.ang + rnd(70, 290)) % 360; say('어긋났다. 아직 흐리다. (오차 ' + d.toFixed(0) + '°) 다시 해 본다.', 'bad'); flash = .2; shake = .25; }
+  }
+  // ---- 핀 정렬(핀셋)과 납땜(인두): 부품 옆에 접속부를 확대해 보여 주고 거기서 작업한다
+  const PSC = .62, PYC = INSET.y + 104, pinX = i => INSET.x + INSET.w / 2 + (i - 1.5) * 58;
+  function makePins() {
+    const n = 2 + (Math.random() < .5 ? 1 : 0), bad = [0, 1, 2, 3].sort(() => Math.random() - .5).slice(0, n);
+    J.pins = [0, 1, 2, 3].map(i => { const b = bad.includes(i) ? (Math.random() < .5 ? -1 : 1) * rnd(.4, .95) : 0; return { i, b, set: b === 0, bent: b !== 0 }; });
+  }
+  function openInset() {
+    if (S.inset) return; flash = .25;
+    if (J.cause === 'pin') { S.inset = { kind: 'pin', left: 20, started: false, over: false, carry: null }; say('커넥터를 열었다. 휜 핀을 클릭해 집고, 곧게 서는 자리로 당겨 클릭해 놓는다. (20초)', ''); }
+    else { buildSolder(); say('끊긴 배선의 왼쪽 패드를 클릭해 시작하고, 인두를 선을 따라 일정한 속도로 움직여 오른쪽 패드까지 잇는다. 선에서 벗어나면 쇼트, 중간에 클릭하면 취소.', ''); }
+  }
+  function insetDown() {
+    const W2 = S.inset; if (W2.over) return false;
+    if (W2.kind === 'solder') return solderDown();
+    if (!inRect(ptr.x, ptr.y, INSET)) return false;
+    if (W2.carry === null) {
+      let pk = -1, best = 24; J.pins.forEach((p, i) => { if (p.set) return; const d = Math.hypot(pinX(i) + p.b * 28 - ptr.x, PYC - ptr.y); if (d < best) { best = d; pk = i; } });
+      if (pk >= 0) { W2.carry = pk; W2.started = true; spark(ptr.x, ptr.y, '#8ff3ff', 4); }
+    } else {
+      const i = W2.carry, p = J.pins[i]; W2.carry = null;
+      if (Math.abs(p.b) < .12) { p.b = 0; p.set = true; spark(pinX(i), PYC, '#8ff3ff', 9); if (J.pins.every(q => q.set)) endPins(); }
+    }
+    return true;
+  }
+  function endPins() {
+    const W2 = S.inset; if (W2.over) return; W2.over = true; const bent = J.pins.filter(p => p.bent), n = bent.filter(p => p.set).length;
+    if (n === bent.length) finishRepair('ok', '핀이 모두 곧게 섰다. 접촉이 안정됐다.');
+    else if (n >= Math.ceil(bent.length / 2)) finishRepair('part', '절반쯤 폈다. 아직 가끔 끊길 것이다.');
+    else { say('시간 초과. 대부분 못 폈다. 다시 해 본다.', 'bad'); flash = .2; S.inset = null; makePins(); openInset(); }
+  }
+  // 납땜: 끊긴 배선의 틈을 인두로 따라 잇는다. 속도를 일정하게 유지한다(빠르면 덜 붙고, 느리면 눌어붙는다).
+  function buildSolder() {
+    const A = { x: INSET.x + 34, y: INSET.y + 134 }, B = { x: INSET.x + INSET.w - 34, y: INSET.y + 78 }, c1 = { x: A.x + 80, y: A.y - 78 }, c2 = { x: B.x - 80, y: B.y + 78 }, N = 70, pts = [];
+    for (let k = 0; k <= N; k++) { const q = k / N, u = 1 - q; pts.push({ x: u * u * u * A.x + 3 * u * u * q * c1.x + 3 * u * q * q * c2.x + q * q * q * B.x, y: u * u * u * A.y + 3 * u * u * q * c1.y + 3 * u * q * q * c2.y + q * q * q * B.y }); }
+    let len = 0; pts.forEach((p, k) => { if (k) len += Math.hypot(p.x - pts[k - 1].x, p.y - pts[k - 1].y); p.s = len; p.q = ''; });
+    S.inset = { kind: 'solder', pts, A, B, len, active: false, idx: 0, speed: 0, idle: 0, over: false };
+  }
+  function solderReset(msg, cls) { const W2 = S.inset; W2.active = false; W2.idx = 0; W2.speed = 0; W2.idle = 0; W2.last = null; W2.pts.forEach(p => { p.q = ''; }); if (msg) say(msg, cls || 'bad'); }
+  function solderDown() {
+    const W2 = S.inset;
+    if (W2.active) { solderReset('중간에 놓았다. 처음부터 다시 시작한다.', 'part'); return true; }
+    if (Math.hypot(ptr.x - W2.A.x, ptr.y - W2.A.y) < 20) { W2.active = true; spark(W2.A.x, W2.A.y, '#ffb347', 6); return true; }
+    return inRect(ptr.x, ptr.y, INSET);
+  }
+  function solderUpdate(dt) {
+    const W2 = S.inset, P = W2.pts; let bi = W2.idx, bd = 1e9;
+    for (let k = W2.idx; k <= Math.min(P.length - 1, W2.idx + 6); k++) { const d = Math.hypot(P[k].x - ptr.x, P[k].y - ptr.y); if (d < bd) { bd = d; bi = k; } }
+    if (bd > 14) { shake = .3; flash = .25; spark(ptr.x, ptr.y, '#ff6b7a', 10); S.wrong++; return solderReset('선에서 벗어나 쇼트가 났다. 처음부터 다시 한다.'); }
+    const mvd = W2.last ? Math.hypot(ptr.x - W2.last.x, ptr.y - W2.last.y) / Math.max(dt, .001) : 0; W2.last = { x: ptr.x, y: ptr.y }; W2.speed = W2.speed * .85 + mvd * .15;
+    if (bi > W2.idx) {
+      W2.idle = 0;
+      for (let k = W2.idx + 1; k <= bi; k++) P[k].q = k < 6 ? 'good' : (W2.speed > 260 ? 'cold' : W2.speed < 30 ? 'burn' : 'good');
+      W2.idx = bi; if (Math.random() < .5) spark(ptr.x, ptr.y, '#ffb347', 1);
+    } else { W2.idle += dt; if (W2.idle > .6 && W2.idx > 0) { P[W2.idx].q = 'burn'; W2.idle = 0; spark(ptr.x, ptr.y, '#3a2a22', 3); } }
+    if (W2.idx >= P.length - 2 && Math.hypot(ptr.x - W2.B.x, ptr.y - W2.B.y) < 18) {
+      W2.over = true; const laid = P.slice(1), bad = laid.filter(p => p.q !== 'good').length, f = bad / laid.length;
+      if (f < .12) finishRepair('ok', '배선을 이었다. 신호가 돌아왔다.');
+      else if (f < .35) finishRepair('part', '이었지만 군데군데 덜 붙었다. 가끔 끊길 것이다.');
+      else { W2.over = false; solderReset('접합이 엉망이다(빠르거나 느렸다). 처음부터 다시 한다.'); flash = .2; }
+    }
+  }
+  // ---- 끝
+  function finishRepair(grade, text) {
+    S.state = 'done'; S.grade = grade; S.doneAt = performance.now(); S.G = null; held && giveBack(); S.tools.forEach(t => { if (t.back === undefined) t.back = true; });
+    J.bolts.forEach(b => { if (b.loose) { b.tight = true; b.tightAt = performance.now(); } }); J.spots.forEach(sp => { sp.done = true; sp.doneAt = performance.now(); });
+    if (J.contact) { J.contact.done = true; J.contact.doneAt = performance.now(); }
+    J.pins.forEach(p => { p.b = 0; p.set = true; });
+    if (S.inset && S.inset.kind === 'solder') { S.inset.over = true; S.inset.active = false; S.inset.pts.forEach((p, k) => { if (k && !p.q) p.q = 'good'; }); S.inset.idx = S.inset.pts.length - 1; }
+    say(text + (grade === 'ok' ? ' 수리 완료. 증상이 사라졌다.' : ' 대충 고쳤다. 완벽하진 않다.'), grade);
+    flash = .5; float(grade === 'ok' ? '+20' : '+12', J.ox + J.pw / 2, J.oy + 10, grade === 'ok' ? '#5fe08a' : '#f0c24b');
+    setTimeout(() => { $('again').style.display = 'block'; }, 1300);
+  }
+
+  // ---- 갱신
+  function update(dt) {
+    if (!S) return;
+    S.tools.forEach(t => {
+      const anchored = t === held && t.id === 'dial' && J.dial && J.dial.anchor;
+      if (t === held) { if (anchored) { t.x = J.dial.anchor.x; t.y = J.dial.anchor.y; } else { t.x = ptr.x; t.y = ptr.y; } }
+      else if (t.back) { t.x += (t.home - t.x) * Math.min(1, dt * 9); t.y += (HOME_Y - t.y) * Math.min(1, dt * 9); if (Math.abs(t.x - t.home) < .6 && Math.abs(t.y - HOME_Y) < .6) { t.x = t.home; t.y = HOME_Y; t.back = false; } }
+      t.lift = held === t ? Math.min(1, t.lift + dt * 10) : Math.max(0, t.lift - dt * 8);
+    });
+    const G = S.G;
+    if (G && G.on) {
+      G.val += G.g.speed * dt;
+      if (G.kind === 'screw') G.target.rot = G.val * 7 * Math.PI / 180;
+      else if (Math.random() < dt * 14) parts.push({ x: ptr.x + rnd(-2, 2), y: ptr.y + 6, vx: 0, vy: 40, g: 400, life: .35, c: '#e6f23a', drop: 1 });
+      if (G.kind === 'screw' && Math.random() < dt * 8) spark(G.target.x, G.target.y, '#e6f23a', 1);
+      if (G.val >= 100) { G.val = 100; judgeGauge(true); }
+    }
+    if (S.engaged && S.engaged.type === 'screw') screwSpin();
+    cv.classList.toggle('engaged', !!S.engaged);
+    const D = J.dial; if (D) { spinDial(); D.q = 1 - diff() / 180; }
+    const W2 = S.inset;
+    if (W2 && W2.kind === 'pin' && !W2.over) {
+      if (W2.carry !== null) J.pins[W2.carry].b = Math.max(-1.3, Math.min(1.3, (ptr.x - pinX(W2.carry)) / 28));
+      if (W2.started && S.state === 'work') { W2.left -= dt; if (W2.left <= 0) { W2.left = 0; endPins(); } }
+    }
+    if (W2 && W2.kind === 'solder' && W2.active && !W2.over) solderUpdate(dt);
+    parts.forEach(p => { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += (p.g === undefined ? 220 : p.g) * dt; }); parts = parts.filter(p => p.life > 0);
+    floats.forEach(f => { f.life -= dt; f.y -= 22 * dt; }); floats = floats.filter(f => f.life > 0);
+    shake = Math.max(0, shake - dt); flash = Math.max(0, flash - dt);
+  }
+
+  // ---- 준비
+  function mk(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; return [c, x]; }
+  function red(b) { const [r, rx] = mk(b.width, b.height); rx.drawImage(b, 0, 0); rx.globalCompositeOperation = 'source-atop'; rx.fillStyle = 'rgba(255,60,80,.28)'; rx.fillRect(0, 0, b.width, b.height); return r; }
+  const BOLT_R = 23;
+  function prepare() {
+    const el = I['2A-elbow-01'], [eb, ebx] = mk(560, 560); ebx.drawImage(el, 0, 0); I.crops = [];
+    PARTS.elbow.bolts.forEach(([cx, cy]) => {
+      const [c, x] = mk(BOLT_R * 2, BOLT_R * 2); x.save(); x.beginPath(); x.arc(BOLT_R, BOLT_R, BOLT_R, 0, 6.283); x.clip();
+      x.drawImage(el, cx - BOLT_R, cy - BOLT_R, BOLT_R * 2, BOLT_R * 2, 0, 0, BOLT_R * 2, BOLT_R * 2); x.restore(); I.crops.push(c);
+      ebx.fillStyle = '#0e1a28'; ebx.beginPath(); ebx.arc(cx, cy, BOLT_R + 1, 0, 6.283); ebx.fill();
+      ebx.strokeStyle = 'rgba(0,0,0,.55)'; ebx.lineWidth = 5; ebx.beginPath(); ebx.arc(cx, cy, BOLT_R - 2, 0, 6.283); ebx.stroke();
+    });
+    I.base_elbow = eb;
+    const nu = I['2A-neuralport-01'], pp = PARTS.neural.pins, [nb, nbx] = mk(1104, 560); nbx.drawImage(nu, 0, 0); I.pinCrops = [];
+    pp.xs.forEach(x => {
+      const [c, cx2] = mk(pp.half * 2, pp.h); cx2.drawImage(nu, x - pp.half, pp.y0, pp.half * 2, pp.h, 0, 0, pp.half * 2, pp.h); I.pinCrops.push(c);
+      nbx.fillStyle = 'rgba(6,6,22,.72)'; nbx.fillRect(x - pp.half, pp.y0, pp.half * 2, pp.h);
+      nbx.strokeStyle = 'rgba(55,214,224,.45)'; nbx.lineWidth = 2; nbx.strokeRect(x - pp.half + 1, pp.y0 + 1, pp.half * 2 - 2, pp.h - 2);
+    });
+    I.base_neural = nb; I.base_neuralw = nu;
+    Object.keys(PARTS).forEach(k => { if (!I['base_' + k]) I['base_' + k] = I[PARTS[k].img]; I['red_' + k] = red(I['base_' + k]); });
+    I.red_neuralw = red(nu);
+  }
+  // 9분할로 패널 틀을 늘려 그린다(테두리 두께는 그림 기준 좌35 상42 우35 하41)
+  function panel(x, y, w, h, sc = .5) {
+    const im = I['3A-panel-01'], sw = im.width, sh = im.height, l = 35, t = 42, r = 35, b = 41, dl = l * sc, dt = t * sc, dr = r * sc, db = b * sc;
+    ctx.fillStyle = 'rgba(8,16,32,.93)'; ctx.fillRect(x + dl, y + dt, w - dl - dr, h - dt - db);
+    const d = (sx, sy, sw2, sh2, dx, dy, dw, dh) => ctx.drawImage(im, sx, sy, sw2, sh2, dx, dy, dw, dh);
+    d(0, 0, l, t, x, y, dl, dt); d(sw - r, 0, r, t, x + w - dr, y, dr, dt); d(0, sh - b, l, b, x, y + h - db, dl, db); d(sw - r, sh - b, r, b, x + w - dr, y + h - db, dr, db);
+    d(l, 0, sw - l - r, t, x + dl, y, w - dl - dr, dt); d(l, sh - b, sw - l - r, b, x + dl, y + h - db, w - dl - dr, db);
+    d(0, t, l, sh - t - b, x, y + dt, dl, h - dt - db); d(sw - r, t, r, sh - t - b, x + w - dr, y + dt, dr, h - dt - db);
+  }
+
+  // ---- 그리기 (부품과 같은 좌표계 안에서 그려서 부품이 움직여도 어긋나지 않는다)
+  function drawBolt(b, now, idx) {
+    const sz = BOLT_R * 2 * J.P.s, looseNow = b.loose && !b.tight, G = S.engaged && S.engaged.bolt === b ? S.engaged : null;
+    let ox = 0, oy = 0, lift = 0;
+    if (looseNow) { const k = G ? 0 : 1; ox = Math.round(Math.sin(now / 45 + idx * 2) * 1.5 * k); oy = Math.round(Math.cos(now / 38 + idx) * 1.2 * k); lift = Math.round(3 * (G ? .6 : 1)); }
+    else if (b.loose) { const e = Math.max(0, 1 - (now - b.tightAt) / 220); lift = Math.round(3 * e); }
+    const x = Math.round(b.lx + ox), y = Math.round(b.ly + oy - lift);
+    ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.beginPath(); ctx.ellipse(x, Math.round(b.ly + 2), sz * .45, sz * .2, 0, 0, 6.28); ctx.fill();
+    if (b.tight) ctx.filter = 'brightness(.55) saturate(.7)';
+    ctx.drawImage(I.crops[idx], x - sz / 2, y - sz / 2, sz, sz); ctx.filter = 'none';
+    const q = Math.PI / 12, ang = Math.round(b.rot / q) * q;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.fillStyle = 'rgba(30,45,10,.9)'; ctx.fillRect(-6, -1, 12, 2); ctx.fillStyle = 'rgba(230,242,58,.55)'; ctx.fillRect(-6, 1, 12, 1); ctx.restore();
+    if (looseNow && (b.prog || 0) > 0) { ctx.strokeStyle = '#37d6e0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(b.lx, b.ly, 17, -Math.PI / 2, -Math.PI / 2 + Math.min(1, b.prog) * 6.283); ctx.stroke(); }
+    else if (looseNow && held && held.id === 'screw' && Math.hypot(ptr.x - b.x, ptr.y - b.y) < 40) { ctx.strokeStyle = 'rgba(55,214,224,.55)'; ctx.setLineDash([4, 5]); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(b.lx, b.ly, 17, 0, 6.283); ctx.stroke(); ctx.setLineDash([]); }
+  }
+  function drawSpot(sp, now, i) {
+    const r = sp.r * J.P.s * 1.1, G = S.G && S.G.kind === 'oil' ? S.G : null;
+    if (!sp.done) {
+      const k = G ? Math.min(1, G.val / 100) : 0;
+      ctx.fillStyle = 'rgba(120,84,46,' + (.55 - .3 * k) + ')'; ctx.beginPath(); ctx.ellipse(sp.lx, sp.ly, r, r * .8, 0, 0, 6.28); ctx.fill();
+      ctx.strokeStyle = 'rgba(70,46,24,.9)'; ctx.lineWidth = 2;
+      for (let j = 0; j < 4; j++) { const a = j * 1.6 + i; ctx.beginPath(); ctx.moveTo(sp.lx + Math.cos(a) * r * .2, sp.ly + Math.sin(a) * r * .2); ctx.lineTo(sp.lx + Math.cos(a) * r * .85, sp.ly + Math.sin(a) * r * .7); ctx.stroke(); }
+      const t = (now / 900 + i * .37) % 1; ctx.fillStyle = 'rgba(190,190,180,' + (.5 * (1 - t)) + ')'; ctx.fillRect(Math.round(sp.lx + Math.sin(now / 300 + i) * 4), Math.round(sp.ly - t * 14), 3, 3);
+      if (k > 0) { ctx.fillStyle = 'rgba(255,230,90,' + (.35 * k) + ')'; ctx.beginPath(); ctx.ellipse(sp.lx, sp.ly, r * k, r * .8 * k, 0, 0, 6.28); ctx.fill(); }
+    } else { const e = Math.max(0, 1 - (now - sp.doneAt) / 900); ctx.fillStyle = 'rgba(255,230,90,' + (.14 + .4 * e) + ')'; ctx.beginPath(); ctx.ellipse(sp.lx, sp.ly, r, r * .8, 0, 0, 6.28); ctx.fill(); }
+  }
+  function drawContact(c, now) {
+    const r = c.r * J.P.s * 1.1;
+    if (!c.done) { ctx.fillStyle = 'rgba(8,4,6,.62)'; ctx.beginPath(); ctx.ellipse(c.lx, c.ly, r, r * .8, 0, 0, 6.28); ctx.fill(); if (Math.sin(now / 90) > .93) { ctx.fillStyle = '#9fe8ff'; ctx.fillRect(Math.round(c.lx + Math.cos(now / 50) * r * .7), Math.round(c.ly + Math.sin(now / 70) * r * .6), 2, 2); } }
+    else { const e = Math.max(0, 1 - (now - c.doneAt) / 900); ctx.fillStyle = 'rgba(220,250,255,' + (.18 + .5 * e) + ')'; ctx.beginPath(); ctx.ellipse(c.lx, c.ly, r, r * .8, 0, 0, 6.28); ctx.fill(); }
+  }
+  function drawAperture() {
+    const D = J.dial, s = J.P.s, c = D.c, rt = 85, rw = rt + D.sign * 48, q = S.state === 'done' ? 1 : D.q, r = (rw + (rt - rw) * q) * s;
+    ctx.fillStyle = '#0a0a18'; ctx.beginPath(); ctx.arc(c.lx, c.ly, r, 0, 6.283); ctx.fill();
+    ctx.strokeStyle = 'rgba(120,170,180,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(c.lx, c.ly, r, 0, 6.283); ctx.stroke();
+  }
+  function drawPinsSprite() {
+    const pp = J.P.pins, s = J.P.s;
+    J.pins.forEach((p, i) => {
+      const b = S.state === 'done' ? 0 : p.b, lx = (pp.xs[i] + b * 45 - J.P.w / 2) * s, ly = (pp.y0 + pp.h / 2 - J.P.h / 2) * s;
+      ctx.save(); ctx.translate(Math.round(lx), Math.round(ly)); ctx.rotate(b * .35);
+      ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(-pp.half * s + 2, -pp.h * s / 2 + 3, pp.half * 2 * s, pp.h * s);
+      ctx.drawImage(I.pinCrops[i], -pp.half * s, -pp.h * s / 2, pp.half * 2 * s, pp.h * s); ctx.restore();
+    });
+  }
+  function drawTool(t, now) {
+    const im = I[t.img], w = t.w, h = t.h;
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(t.home + w * .4, HOME_Y + 4, w * .38, 6, 0, 0, 6.28); ctx.fill();
+    if (t === held) {
+      ctx.translate(t.x, t.y); const s = 1 + .08 * t.lift; ctx.scale(s, s);
+      if (S.engaged && S.engaged.type === 'screw' && t.id === 'screw') ctx.rotate(Math.sin(now / 70) * .09);
+      if (S.G && S.G.on && t.id === 'oil') ctx.rotate(.5);
+      ctx.drawImage(im, -t.tip[0] * w, -t.tip[1] * h, w, h);
+      if (t.id === 'dial' && J.dial && J.dial.anchor) {   // 다이얼의 바늘이 내 각도를 따라 돈다
+        const a = (J.dial.ang - 90) * Math.PI / 180; ctx.strokeStyle = '#1b2433'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * 20, Math.sin(a) * 20); ctx.stroke();
+      }
+    } else ctx.drawImage(im, t.x, t.y - h, w, h);
+    ctx.restore();
+  }
+  function drawGauge() {
+    const G = S.G; if (!G) return; const gx = 210, gy = 8, gw = 380, gh = 30, ix = gx + gw * .0329, iy = gy + gh * .217, iw = gw * (1 - .0329 - .0342), ih = gh * (1 - .217 - .35);
+    ctx.fillStyle = '#050c18'; ctx.fillRect(ix, iy, iw, ih);
+    ctx.fillStyle = 'rgba(95,224,138,.5)'; ctx.fillRect(ix + iw * G.t0 / 100, iy, iw * (G.t1 - G.t0) / 100, ih);
+    ctx.fillStyle = '#37d6e0'; ctx.fillRect(ix, iy, iw * G.val / 100, ih);
+    ctx.drawImage(I['3A-gauge-01'], gx, gy, gw, gh);
+  }
+  function drawScope(now) {
+    const D = J.dial; if (!D || !D.scope) return;
+    panel(SCOPE.x, SCOPE.y, SCOPE.w, SCOPE.h);
+    const ix = SCOPE.x + 18, iy = SCOPE.y + 22, iw = SCOPE.w - 36, ih = 62, q = D.q, noise = (1 - q) * 22;
+    ctx.fillStyle = '#050c18'; ctx.fillRect(ix, iy, iw, ih);
+    ctx.strokeStyle = q > .95 ? '#5fe08a' : '#37d6e0'; ctx.lineWidth = 2; ctx.beginPath();
+    for (let x = 0; x < iw; x += 2) { const y = iy + ih / 2 + Math.sin(x / 10 + now / 250) * 18 + (Math.sin(x * 1.9 + now / 40) + Math.sin(x * .7 - now / 60)) * noise * .5; x ? ctx.lineTo(ix + x, y) : ctx.moveTo(ix + x, y); }
+    ctx.stroke();
+    ctx.fillStyle = '#d6e4f0'; ctx.font = '12px Galmuri11, Malgun Gothic, sans-serif'; ctx.textAlign = 'left'; ctx.fillText('신호 ' + Math.round(q * 100) + '%', ix + 2, iy + ih + 14);
+    ctx.drawImage(I['3A-button-01'], LOCK.x, LOCK.y, LOCK.w, LOCK.h); ctx.textAlign = 'center'; ctx.fillStyle = '#d6e4f0'; ctx.fillText('고정', LOCK.x + LOCK.w / 2, LOCK.y + 21); ctx.textAlign = 'left';
+  }
+  function drawInset(now) {
+    const W2 = S.inset; if (!W2) return; panel(INSET.x, INSET.y, INSET.w, INSET.h);
+    ctx.font = '12px Galmuri11, Malgun Gothic, sans-serif'; ctx.textAlign = 'left';
+    if (W2.kind === 'pin') {
+      const pp = PARTS.neural.pins;   // 어느 부위든 같은 커넥터 그림을 확대해 쓴다
+      ctx.strokeStyle = 'rgba(55,214,224,.5)'; ctx.lineWidth = 2; ctx.strokeRect(INSET.x + 24, PYC - 62, INSET.w - 48, 124);
+      for (let i = 0; i < 4; i++) { ctx.fillStyle = 'rgba(6,6,22,.9)'; ctx.fillRect(pinX(i) - 19, PYC - 58, 38, 116); }
+      J.pins.forEach((p, i) => {
+        const carried = W2.carry === i, ok = Math.abs(p.b) < .12;
+        ctx.save(); ctx.translate(Math.round(pinX(i) + p.b * 28), PYC); ctx.rotate(p.b * .35);
+        if (carried) { ctx.shadowColor = ok ? 'rgba(95,224,138,.95)' : 'rgba(230,242,58,.8)'; ctx.shadowBlur = 10; }
+        ctx.drawImage(I.pinCrops[i], -pp.half * PSC, -pp.h * PSC / 2, pp.half * 2 * PSC, pp.h * PSC); ctx.restore();
+        if (p.set) { ctx.fillStyle = '#5fe08a'; ctx.fillRect(pinX(i) - 4, PYC + 66, 8, 4); }
+      });
+      ctx.fillStyle = W2.left < 6 ? '#ff6b7a' : '#d6e4f0'; ctx.fillText('남은 시간 ' + Math.ceil(W2.left) + '초', INSET.x + 18, INSET.y + INSET.h - 12);
+    } else {
+      const P = W2.pts, N = P.length - 1;
+      ctx.fillStyle = '#050c18'; ctx.fillRect(INSET.x + 14, INSET.y + 22, INSET.w - 28, INSET.h - 44);
+      ctx.strokeStyle = 'rgba(55,214,224,.8)'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+      [[0, Math.floor(N * .12)], [Math.ceil(N * .88), N]].forEach(([a, b]) => { ctx.beginPath(); for (let k = a; k <= b; k++) k === a ? ctx.moveTo(P[k].x, P[k].y) : ctx.lineTo(P[k].x, P[k].y); ctx.stroke(); });
+      ctx.strokeStyle = 'rgba(255,255,255,.2)'; ctx.setLineDash([3, 6]); ctx.lineWidth = 2; ctx.beginPath(); P.forEach((q, k) => k ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.stroke(); ctx.setLineDash([]);
+      [W2.A, W2.B].forEach(d => { ctx.fillStyle = '#c98a4b'; ctx.beginPath(); ctx.arc(d.x, d.y, 9, 0, 6.283); ctx.fill(); ctx.strokeStyle = '#2b1a0a'; ctx.lineWidth = 2; ctx.stroke(); });
+      const col = { good: '#e3eaf0', cold: '#7d8794', burn: '#3a2a22' }; ctx.lineWidth = 5;
+      for (let k = 1; k <= N; k++) if (P[k].q) { ctx.strokeStyle = col[P[k].q]; ctx.beginPath(); ctx.moveTo(P[k - 1].x, P[k - 1].y); ctx.lineTo(P[k].x, P[k].y); ctx.stroke(); }
+      ctx.lineCap = 'butt';
+      if (W2.active) { const g = ctx.createRadialGradient(ptr.x, ptr.y, 2, ptr.x, ptr.y, 20); g.addColorStop(0, 'rgba(255,170,60,.7)'); g.addColorStop(1, 'rgba(255,170,60,0)'); ctx.fillStyle = g; ctx.fillRect(ptr.x - 20, ptr.y - 20, 40, 40); }
+      ctx.fillStyle = '#d6e4f0'; ctx.fillText(W2.active ? '속도를 일정하게' : '왼쪽 패드를 클릭해 시작', INSET.x + 18, INSET.y + INSET.h - 12);
+    }
+  }
+  function draw(now) {
+    const sh = shake > 0 ? (Math.random() - .5) * 8 * (shake / .35) : 0;
+    ctx.save(); ctx.translate(sh, sh * .6);
+    ctx.drawImage(I['2C-workbench-03'], 0, 0, W, H);
+    let rot = 0; if (S.state === 'done') { const dt = (now - S.doneAt) / 1000; rot = dt < 1.4 ? Math.sin(dt * 7) * .1 * (1 - dt / 1.4) : 0; }
+    ctx.save(); ctx.translate(J.ox + J.pw / 2, J.oy + J.ph / 2); ctx.rotate(rot);
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(0, J.ph / 2 - 6, J.pw * .38, 14, 0, 0, 6.28); ctx.fill();
+    const bk = J.key === 'neural' && J.cause !== 'pin' ? 'neuralw' : J.key;
+    ctx.drawImage(I['base_' + bk], -J.pw / 2, -J.ph / 2, J.pw, J.ph);
+    if (J.dial) drawAperture();
+    J.spots.forEach((sp, i) => drawSpot(sp, now, i)); if (J.contact) drawContact(J.contact, now);
+    J.bolts.forEach((b, i) => drawBolt(b, now, i));
+    if (J.pins.length && J.key === 'neural') drawPinsSprite();   // 신경 접속부 본체 그림에서만 핀이 보인다
+    // 접점이 가끔 끊기는 원인(핀 정렬)은 부품이 가끔 어두워진다
+    if (J.cause === 'pin' && J.key !== 'neural' && S.state !== 'done' && Math.sin(now / 260) > .88) { ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(-J.pw / 2, -J.ph / 2, J.pw, J.ph); }
+    ctx.restore();
+    if (J.dial && J.dial.anchor && !J.dial.locked && S.state !== 'done') { const eg = S.engaged && S.engaged.type === 'dial'; ctx.strokeStyle = eg ? 'rgba(55,214,224,.9)' : 'rgba(55,214,224,.4)'; ctx.setLineDash(eg ? [] : [3, 5]); ctx.lineWidth = eg ? 2 : 1; ctx.beginPath(); ctx.arc(J.dial.anchor.x, J.dial.anchor.y, 64, 0, 6.283); ctx.stroke(); ctx.setLineDash([]); if (eg) { ctx.fillStyle = '#37d6e0'; ctx.beginPath(); ctx.arc(ptr.x, ptr.y, 3, 0, 6.283); ctx.fill(); } }   // 마우스가 숨겨져 있어도 위치를 작은 점으로 보여 준다
+    if (J.dial && J.dial.anchor && J.dial.q > 0 && S.state !== 'done') { ctx.fillStyle = 'rgba(55,214,224,' + (J.dial.q * J.dial.q * .22) + ')'; ctx.fillRect(J.ox, J.oy, J.pw, J.ph); }   // 맞아 갈수록 부위가 빛난다
+    drawGauge(); drawScope(now); drawInset(now);
+    S.tools.forEach(t => { if (t !== held) drawTool(t, now); }); if (held) drawTool(held, now);
+    ctx.fillStyle = '#8aa0bf'; ctx.font = '12px Galmuri11, Malgun Gothic, sans-serif'; ctx.textAlign = 'right'; ctx.fillText('실수 ' + S.wrong + '회', 786, 20); ctx.textAlign = 'left';
+    parts.forEach(p => { ctx.fillStyle = p.c; ctx.globalAlpha = Math.max(0, p.life * 1.6); if (p.drop) ctx.fillRect(Math.round(p.x), Math.round(p.y), 3, 5); else ctx.fillRect(Math.round(p.x), Math.round(p.y), 3, 3); }); ctx.globalAlpha = 1;
+    floats.forEach(f => { ctx.globalAlpha = Math.min(1, f.life); ctx.fillStyle = f.color; ctx.font = 'bold 22px Galmuri11, Malgun Gothic, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(f.text, f.x, f.y); }); ctx.globalAlpha = 1; ctx.textAlign = 'left';
+    if (flash > 0) { ctx.fillStyle = (S.state !== 'done' && S.wrong > 0 && flash > 0 && shake > 0) ? 'rgba(255,80,100,' + flash * .35 + ')' : 'rgba(55,214,224,' + flash * .35 + ')'; ctx.fillRect(0, 0, W, H); }
+    ctx.restore();
+  }
+
+  let last = performance.now();
+  function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; update(dt); draw(now); requestAnimationFrame(loop); }
+
+  const chips = $('chips'); chips.appendChild(document.createTextNode('부위: '));
+  Object.keys(PARTS).forEach(k => { const b = document.createElement('button'); b.textContent = PARTS[k].name; b.dataset.k = k; b.onclick = () => start(k); chips.appendChild(b); });
+  const rb = document.createElement('button'); rb.textContent = '무작위 의뢰'; rb.onclick = () => start(pick(Object.keys(PARTS))); chips.appendChild(rb);
+  chips.appendChild(document.createTextNode(' 원인은 매번 바뀐다. 단서는 손님의 말과 부품 상태에 있다.'));
+
+  Promise.all(names.map(n => load('ui/' + n + '.png').then(i => (I[n] = i)))).then(() => {
+    prepare(); start('elbow', 'screw'); requestAnimationFrame(loop);
+    window.__bench = { get S() { return S; }, get J() { return J; }, get held() { return held; }, ptr: () => ptr, start, pinX, INSET, step: dt => { update(dt); draw(performance.now()); } /* 시험용: 프레임을 직접 돌린다 */ };
+  });
+})();
+</script>
+</body>
+</html>

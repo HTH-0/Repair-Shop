@@ -231,7 +231,7 @@ function newCase(i) {
 }
 function renderInfo(msg, cls) {
   const P = S.P;
-  $('info').innerHTML = '<p><b class="t">' + P.name + '</b> <span class="dim">· 헛수고 ' + S.wrong + '회</span></p>' +
+  $('info').innerHTML = '<p><b class="t">' + P.name + '</b> <span class="dim">· 실수 ' + S.wrong + '회</span></p>' +
     '<p>손님: "' + P.say + '"</p>' +
     (S.examined ? '<p id="clue">살펴본 결과: ' + P.causes[S.cause] + '</p>' : '<p><button class="btn" id="exam">살펴보기</button></p>') +
     '<p id="msg" class="' + (cls || '') + '">' + (msg || (S.examined ? '' : '먼저 살펴본 뒤, 트레이에서 원인에 맞는 도구를 고르세요.')) + '</p>' +
