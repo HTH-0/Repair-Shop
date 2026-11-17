@@ -448,7 +448,7 @@ Do not change anything else.
 - **투명 배경 시험(아직 안 해 봄, ChatGPT만):** 위 틀의 `Canvas` 문장을 `Output a PNG with a REAL transparent background (true alpha channel). Do not draw any background color, no magenta, no checkerboard pattern, no shadow, no glow.`로 바꿔 본다. 제미나이에 투명을 요청하면 체크무늬를 그려 넣으니 쓰지 않는다.
 ---
 
-### 8-5. 얼굴별 상반신 세트 시트 (ChatGPT, 2026-11-17 방향 변경: 머리와 몸통을 따로 뽑지 않고 한 장에)
+### 8-5. (대안, 보류) 얼굴별 상반신 세트 시트 (ChatGPT)
 
 **왜:** 머리 시트와 몸통 시트를 따로 뽑아 합치니 목이 칼라에 안 가려지고 점 크기가 달라 이질감이 났다(합성 시험 결과). 그래서 **얼굴 하나에 어울리는 옷 3벌을 상반신 한 장으로 같이** 뽑는다. 파츠와 소품(안경, 마스크, 모자 등)은 지금 시트를 그대로 얹는다(얼굴별 허용 목록).
 **첨부:** ① `palette-neon-v1.png` ② `generated/4A-heads-01.png`(얼굴과 머리 모양과 피부색 참고용)
