@@ -1,7 +1,7 @@
 // 임시 값 모음. 핵심 문서 3-1에서 확정되기 전까지 전부 가칭이다. 한 곳에서만 고친다.
 window.CONFIG = {
   startMoney: 100,
-  slots: 4,                 // 보관함 칸 수 (임의)
+  slots: 8,                 // 보관함 시작 칸 수 (가칭, 11-17: 4 → 8, 24칸까지 확장 예정)
   customersPerDay: 3,       // 하루 손님 수 (임의)
   merchantEvery: 2,         // 상인은 2일마다 (확정)
   rentEvery: 7,             // 7일마다 납부 (확정)
