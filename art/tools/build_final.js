@@ -9,6 +9,7 @@ const OUT = path.join(__dirname, '..', 'final', 'native');
 fs.mkdirSync(OUT, { recursive: true });
 for (const f of fs.readdirSync(OUT)) fs.unlinkSync(path.join(OUT, f));
 const U = A.U;
+const MAN = JSON.parse(fs.readFileSync(path.join(RAW, 'manifest.json'), 'utf8'));
 const ld = n => PNG.sync.read(fs.readFileSync(path.join(RAW, n + '.png')));
 const clone = p => { const q = new PNG({ width: p.width, height: p.height }); p.data.copy(q.data); return q; };
 const px = (p, x, y) => (y * p.width + x) * 4;
@@ -141,11 +142,11 @@ Object.keys(A.heads).forEach((n, idx) => {
 
 // ---------- 몸통 ----------
 Object.keys(A.torsos).forEach(n => {
-  const a = A.torsos[n]; if (SUF && (!(a.ages || 'ymo').includes('o') || a.bare)) return; const raw = ld(n);
+  const a = A.torsos[n]; if (a.auto) a.collar = [256 - MAN[n].ox, 60 - MAN[n].oy]; if (SUF && (!(a.ages || 'ymo').includes('o') || a.bare)) return; const raw = ld(n);
   const { res, dim } = convert(n, raw, 1);
   const base = res;
   const m = p => mapPt(res, p[0], p[1]);
-  const t = { w: dim.w, h: dim.h, collar: m(a.collar), drop: a.drop === undefined ? 0 : a.drop, g: a.g || 'MFN', ages: a.ages || 'ymo' };
+  const t = { w: dim.w, h: dim.h, collar: m(a.collar), drop: a.drop === undefined ? (a.auto ? (n === 'torso-c06' || n === 'torso-d04' ? 1 : 2) : 0) : a.drop, g: a.g || 'MFN', ages: a.ages || 'ymo' };
   if (a.bare) {
     t.bare = { kind: a.bare.kind, noReplace: !!a.bare.noReplace, shoulderL: m(a.bare.shoulderL), shoulderR: m(a.bare.shoulderR), variants: {} };
     const tSkin = medianSkin(raw, [a.bare.armBox.L, a.bare.armBox.R]);

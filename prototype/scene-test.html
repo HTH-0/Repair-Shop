@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>손님 장면 시험</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0;background:#111;color:#cbd;font:14px system-ui}header{padding:8px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+button,select{background:#3a2d6b;color:#fff;border:1px solid #6a5bd0;padding:5px 12px;font:inherit}canvas{display:block;image-rendering:pixelated;margin:0 auto;max-width:100%}</style></head><body>
+<header><button id="re">다른 손님</button><label>손님 배율 <select id="sc"><option>2</option><option>3</option><option selected>4</option><option>5</option></select></label><label>세로 위치 <input type="range" id="yy" min="-60" max="60" value="0"></label><span id="cap"></span></header>
+<canvas id="c" width="1376" height="768"></canvas>
+<script src="customer-data.js"></script><script src="customer-lib.js"></script>
+<script>
+const SC = '../art/final/scene/', cv = document.getElementById('c'), x = cv.getContext('2d');
+const load = f => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = SC + f; });
+const WIN = { x0: 380, x1: 1015, y0: 213, y1: 470 }; // 가게 그림(절반 크기)의 창 구멍
+let seed = +(new URLSearchParams(location.search).get('seed')) || Math.floor(Math.random() * 1e6);
+async function go() {
+  const [view, shop, ledge] = await Promise.all([load('view.png'), load('shop.png'), load('ledge.png')]);
+  const r = rng(seed), c = makeCustomer(r, { parts: true, accs: true, arms: true });
+  const off = document.createElement('canvas'); off.width = FW; off.height = FH; S = 1; await draw(off, c);
+  const N = +document.getElementById('sc').value, dy = +document.getElementById('yy').value;
+  x.imageSmoothingEnabled = true; x.clearRect(0, 0, cv.width, cv.height); x.drawImage(view, 0, 0);
+  x.imageSmoothingEnabled = false;
+  const T = D.torsos[c.old ? c.torso + '.o' : c.torso]; // 하단이 창 아래 선에 오도록
+  const cx = (WIN.x0 + WIN.x1) / 2, bottom = WIN.y1 + 30 + dy;
+  const ty0 = 44 + (c.old ? D.torsos[c.torso].h - T.h : 0);
+  x.drawImage(off, Math.round(cx - FW * N / 2), Math.round(bottom - (ty0 + T.h) * N), FW * N, FH * N);
+  x.imageSmoothingEnabled = true; x.drawImage(shop, 0, 0);
+  const lw = 740, lh = ledge.height * lw / ledge.width; x.drawImage(ledge, cx - lw / 2, WIN.y1 - 8, lw, lh);
+  document.getElementById('cap').textContent = 'seed ' + seed + '  ' + c.head + ' / ' + c.torso + ' ' + [...c.parts, ...c.accs].join(' ');
+}
+document.getElementById('re').onclick = () => { seed = Math.floor(Math.random() * 1e6); go(); };
+['sc', 'yy'].forEach(i => document.getElementById(i).oninput = go);
+go().then(() => document.title = 'done');
+</script></body></html>

@@ -8,6 +8,8 @@ const SHEETS = [
   { file: '4A-heads-01.png',  kind: 'head',  cols: 4, rows: 2 },
   { file: '4B-torsos-01.png', kind: 'torso', cols: 3, rows: 2, prefix: 'a' },
   { file: '4B-torsos-02.png', kind: 'torso', cols: 3, rows: 2, prefix: 'b' },
+  { file: '4B-torsos-03.png', kind: 'torso', cols: 3, rows: 2, prefix: 'c' },
+  { file: '4B-torsos-04.png', kind: 'torso', cols: 3, rows: 2, prefix: 'd' },
   { file: '4C-parts-01.png',  kind: 'part',  cols: 6, rows: 2 },
   { file: '4D-accessories-01.png', kind: 'acc', cols: 6, rows: 2 },
   { file: '4E-arms-01.png',   kind: 'arm',   cols: 6, rows: 2 },
@@ -72,7 +74,7 @@ for (const s of SHEETS) {
     const name = s.kind + '-' + (s.prefix || '') + String(n).padStart(2, '0');
     if (!res) { console.log('빈 칸', name); continue; }
     fs.writeFileSync(path.join(OUT, name + '.png'), PNG.sync.write(res.png));
-    manifest[name] = { w: res.png.width, h: res.png.height, kind: s.kind, sheet: s.file };
+    manifest[name] = { ox: res.ox, oy: res.oy, w: res.png.width, h: res.png.height, kind: s.kind, sheet: s.file };
   }
 }
 fs.writeFileSync(path.join(OUT, 'manifest.json'), JSON.stringify(manifest, null, 1));
