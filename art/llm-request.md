@@ -609,6 +609,35 @@ no text, no numbers, no logo, no watermark, no sparkle mark.
 
 **받으면 확인:** 화면 부분이 고르게 어둡고 비어 있는지(코드가 호박색 글자를 얹음), 네온 테두리가 없는지, 점 크기(시안 화면에 얹어 배경과 비교), 분홍 없음. 누끼는 `tools/cutout_ui.py` 방식(거리 22)으로 하고, 화면 영역의 좌표를 재서 `ui-mockups.html`의 장부 단말기 자리표시를 교체한다.
 
+### 8-11. 카운터 물건 ①: CRT 단말기 (Gemini, 2026-11-18 요청문 작성, 아직 안 뽑음)
+
+**왜:** 본게임은 실제 배경 1A 위에 물건을 하나씩 입힌다(0A는 기준만, 재료 아님). CRT는 카운터 왼쪽 끝, 패킷 분석을 여는 물건이다. 자리는 배치 C (18,400)~(168,518) → 월드 (6,140) 52x41.
+**방식:** 8-10(단말기)과 같다. 새 대화에서 한 장, 마젠타 배경, 색 견본은 넣지 않는다(시안 C: 가게 안은 옛 기계 빛, 네온은 창밖에만). 저장 `generated/4F-crt-01.png`.
+**첨부:** ① `1A-shop-05.png`(재질, 색, 점 크기) ② `0A-styleframe-03.png`(카운터 왼쪽 CRT의 생김새 참고) ③ `1L-terminal-01.png`(같은 가게 물건으로 맞출 질감과 마감).
+**점 크기:** 월드에서 폭 약 52px. 약 620px 폭으로 받으면 점 하나가 약 12px.
+**화면은 비운다:** 화면 안의 글자와 파형은 코드가 그린다(대기 중 깜빡임, 분석 중 표시).
+
+```
+Pixel art game sprite on a perfectly flat solid magenta #FF00FF background (no vignette, no gradient).
+ATTACHMENTS: the first image is the shop. Use it ONLY for the material, the colors and the pixel size. Do not draw the shop.
+The second image is a mockup of the finished game screen; look only at the old CRT terminal on the left end of the counter, as a reference for its shape.
+The third image is a wall terminal from the same shop; match its worn steel finish, bolts and level of detail.
+DRAW ONE object, seen straight from the front with the top surface slightly visible, centered, with a wide margin of magenta around it:
+an old boxy CRT computer terminal standing on a flat base unit, used by a network technician to read line records.
+- Monitor: a deep, chunky box of dull dark blue-gray plastic and steel, worn, with scratches and a few chipped corners,
+  a small vent grille on the side, and a short bundle of dark cables coming out of the back.
+- Screen: one rounded-rectangle glass screen taking most of the monitor front, set in a thick dark bezel.
+  The screen is one evenly dark, flat, empty green-black glass area with a very faint green glow at its edges.
+- Base unit: a low flat box under the monitor, a little wider than the monitor, with one horizontal disk slot,
+  two small square buttons, and two tiny status lights (one amber, one red).
+- Overall about 1.25 times wider than tall.
+Canvas 1536x1024. The terminal (monitor and base together) is about 620 pixels wide.
+Style: drawn on a coarse grid of about 12x12 pixel blocks, 2-3 flat shade steps, no gradients, no blur,
+no text, no numbers, no logo, no watermark, no sparkle mark.
+```
+
+**받으면 확인:** 화면이 고르게 어둡고 비어 있는지, 네온 테두리와 분홍이 없는지, 단말기(1L)와 같은 가게 물건으로 보이는지, 점 크기. 처리: `cutout_ui.py`에 시트 추가 → `build_world.py`에 `crt.png` 추가(폭 52px) → `stage.js`의 CRT 점선 자리를 그림으로 바꾼다.
+
 ## 9. 수리 장면 요청문 (제미나이, 2026-11-15, 아래 9-4가 실제로 쓴 최종본)
 
 수리 미니게임(코드 시연: `../prototype/repair-demo.html`)의 자리표시를 그림으로 바꾸기 위한 요청이다. 동작은 코드가 하고, 그림은 **고정된 물건 한 장씩**만 필요하다. 상세한 이유는 core 1-2-3과 HANDOFF 3절.
