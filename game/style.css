@@ -50,7 +50,7 @@ body { color: var(--ink); -webkit-font-smoothing: none; font-smooth: never; }
 
 /* 벽 단말기 화면: 호박색 글자(Galmuri7, 8px) + 약한 주사선 */
 #terminal { left: 5px; top: 3px; z-index: 3; }
-#hud { position: absolute; left: 12px; top: 20px; width: 91px; height: 30px; z-index: 3; overflow: hidden;
+#hud { position: absolute; left: 16px; top: 21px; width: 83px; height: 28px; z-index: 3; overflow: hidden;
        font: calc(10px * var(--t)) / calc(14px * var(--t)) 'Galmuri9'; color: #f4a640; text-shadow: 0 0 2px rgba(244, 140, 40, .5); padding: 1px 0 0 3px; }
 #hud::after { content: ''; position: absolute; inset: 0;
        background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .25) 0 1px, transparent 1px 2px); }
@@ -61,7 +61,7 @@ body { color: var(--ink); -webkit-font-smoothing: none; font-smooth: never; }
 @keyframes hb { 50% { color: #ffd9a0; } }
 
 /* 감열지: 단말기 아래 틈에서 밀려 나온다. 누르면 찢어 간다. */
-#slipclip { position: absolute; left: 34px; top: 54px; width: 47px; height: 52px; overflow: hidden; z-index: 4; pointer-events: none; }
+#slipclip { position: absolute; left: 34px; top: 56px; width: 47px; height: 52px; overflow: hidden; z-index: 4; pointer-events: none; }
 #slip { position: absolute; inset: 0; transform: translateY(-100%); transition: transform .9s steps(9); pointer-events: auto; cursor: pointer; }
 #slip.out { transform: translateY(0); }
 #slip img { left: 0; top: 0; }

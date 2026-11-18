@@ -9,7 +9,7 @@
                 기준 화면 0A는 목표 그림이라 재료로 쓰지 않는다(art-spec). 카운터 물건, 서랍장, 손님은 따로 뽑아 얹는다.
 - view.png      창밖 풍경 1C(전체를 깔고 가게 그림의 창 구멍으로 보인다).
 - ledge.png     창 바닥 선반 1D.
-- terminal.png  벽 단말기(1L).   slip.png  감열지(1M-slip-short).   crt.png  CRT 단말기(4F).
+- terminal.png  벽 단말기(1L-terminal-03).   slip.png  감열지(1M-slip-short).   crt.png  CRT 단말기(4F).
 좌표는 game/js/stage.js의 W 상수와 맞춘다.
 """
 from pathlib import Path
@@ -90,8 +90,8 @@ if __name__ == '__main__':
         'shop.png': shop(),
         'view.png': view(),
         'ledge.png': ledge(),
-        # 단말기 그림의 점은 약 10.5px → 1/10.5배면 월드 점 1px. 폭 105px.
-        'terminal.png': sprite(ART / 'processed/1L-terminal.png', 105 / 1150),
+        # 벽 단말기 3차(11-18 채택, 색 판정 통과). 폭 105px(배치 C의 자리).
+        'terminal.png': sprite(ART / 'processed/1L-terminal-03.png', 105 / 1007),
         # 감열지 그림의 점은 약 8px → 폭 47px(점 약 1.1px).
         'slip.png': sprite(ART / 'processed/1M-slip-short.png', 47 / 336),
         # 카운터 물건. 크기는 기준 화면 0A의 같은 물건 비율(CRT 약 68px 폭), 색은 방의 빛 쪽으로 보정.

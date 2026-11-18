@@ -79,7 +79,7 @@ SHEETS = {
     '1J-log-01.png': ['1J-log-customer', '1J-log-player', '1J-pin'],
     '1K-tags-01.png': ['1K-nametag', '1K-banner-info', '1K-banner-alert'],
     '2D-drawer-01.png': ['2D-drawer-empty', '2D-drawer-selected', '2D-drawer-locked', '2D-drawer-stocked', '2D-count-badge'],
-    '1L-terminal-01.png': ['1L-terminal'],                                   # 시안 C 벽 단말기(11-18)
+    '1L-terminal-03.png': ['1L-terminal-03'],                                # 시안 C 벽 단말기 3차(11-18 채택)
     '1M-slip-02.png': ['1M-slip-short', '1M-slip-medium', '1M-slip-long'],  # 시안 C 감열지(11-18)
     '4F-crt-01.png': ['4F-crt'],                                             # 카운터 물건 CRT(11-18)
 }
