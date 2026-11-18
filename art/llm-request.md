@@ -557,6 +557,56 @@ MOOD
 **뒷골목 등급 문장:** `the same shape as its corporate twin but cheap and worn: dull blue-teal and dark steel casing with scratched, chipped paint showing dark patches, one orange tape patch or one small visible bolt-on repair plate, a short exposed wire, and a dim lemon yellow or orange LED instead of the thin cyan line. Mismatched, a little crooked on the surface only; the overall silhouette stays the same as the twin.`
 **다음:** 12개가 확정되면 출처 불명 표시와 중고 마모 덧씌움 2단계(부품 위에 겹치는 투명 조각)를 작은 시트로 뽑는다. 받으면 확인: 쌍 아이콘의 윤곽 일치(겹쳐 측정), 16px로 줄여 구분되는지, 등급 구분, 분홍 없음.
 
+### 8-10. UI 시안 C의 물건 그림: 벽 단말기, 감열지 (Gemini, 2026-11-18 요청문 작성, 아직 안 뽑음)
+
+**왜:** UI를 시안 C로 정했다(core 1-6 "UI 시안 C", `art-spec.md` 3절). UI 틀은 코드가 그리고, 그림은 **가게 안 물건**만 뽑는다. 시안 화면 `../prototype/ui-mockups.html`(4번 키)에서 코드로 그려 둔 자리표시를 이 그림으로 바꾼다. 감열지는 단말기 아래 틈에서 나오므로 **출력기를 따로 그리지 않고 단말기에 출구를 넣는다.** 그래서 뽑을 것은 단말기 하나와 종이 시트 하나다.
+
+**순서:** ① 단말기 → 마음에 들면 ② 감열지(단말기 결과를 첨부) → (선택) ③ 녹취록 종이. 새 대화에서 한 장씩. 저장 이름 `generated/1L-terminal-01.png`, `1M-slip-01.png`, `1N-transcript-01.png`.
+
+**첨부:** ① `1A-shop-05.png`(재질, 색, 점 크기의 기준. 가장 중요) ② `0A-styleframe-03.png`(카운터 위 낡은 기계들의 생김새 참고). 색 견본(`palette-neon-v1.png`)은 **넣지 않는다**(네온을 끌어온다). ②번부터는 단말기 결과도 첨부.
+
+**피할 것(문장에 쓰지 않고, 받은 뒤 확인만):** 청록·분홍 네온 테두리, 깎은 모서리, 위쪽 밝은 띠, 화면 안의 글자나 무늬. 지난번처럼 "그리지 마라"로 쓴 단어는 오히려 그려 버리므로 **있어야 할 것만 쓴다.** 분홍은 마젠타 키와 겹치므로 물건에 쓰지 않는다.
+
+**점 크기 계산:** 배경의 점은 원본(2752폭)에서 약 6px다. 단말기는 원본 기준 약 600x276px로 놓이므로, 약 1400px 폭으로 받으면 2.3배 → 점 하나가 약 14px이어야 한다. 감열지는 원본 기준 약 336px 폭이고 약 1000px 폭으로 받으면 3배 → 약 18px.
+
+#### ① 벽 단말기 (`1L-terminal-01.png`)
+```
+Pixel art game sprite on a perfectly flat solid magenta #FF00FF background (no vignette, no gradient).
+ATTACHMENTS: the first image is the shop. Use it ONLY for the material, the colors and the pixel size. Do not draw the shop.
+The second image shows old machines on the shop counter; use it only as a reference for how old devices look.
+DRAW ONE object, seen straight from the front, centered, with a wide margin of magenta around it:
+an old wall-mounted ledger terminal, a wide flat metal box bolted to a wall, about 2.2 times wider than tall.
+- Body: dull dark teal-gray steel, worn and slightly dented, a few rust spots and scratches, four bolts in the corners,
+  a short bundle of dark cables coming out of the top right corner.
+- Front: one large wide screen taking most of the front. The screen is one evenly dark, flat, empty brown-black glass area
+  with a very faint warm amber glow at its edges, set back inside a thick dark rim.
+- Below the screen: a narrow horizontal paper slot across the lower edge of the body, a dark thin gap.
+- One small amber status light at the right end, beside the slot.
+Canvas 1536x768. The terminal is about 1400 pixels wide.
+Style: drawn on a coarse grid of about 14x14 pixel blocks, 2-3 flat shade steps, no gradients, no blur,
+no text, no numbers, no logo, no watermark, no sparkle mark.
+```
+
+#### ② 감열지 조각 (`1M-slip-01.png`, 단말기 결과를 첨부)
+```
+Pixel art game sprite sheet on a perfectly flat solid magenta #FF00FF background (no vignette, no gradient).
+ATTACHMENTS: the first image is the shop (material, colors, pixel size only). The second image is the wall terminal;
+these paper slips come out of its paper slot.
+DRAW three separate blank receipt-paper slips side by side, each centered in its own third of the canvas, with magenta between them:
+1. a short slip, 2. a medium slip, 3. a long slip that curls slightly at the bottom.
+- All three have the same width. The top edge is straight; the bottom edge is a small zigzag tear.
+- The paper is a dull, slightly yellowed off-white, as if seen in a dark room: muted warm gray-beige, never bright white.
+- A few faint creases and one slightly darker smudge. The paper surface is plain and empty.
+Canvas 1536x1024. Each slip is about 360 pixels wide.
+Style: drawn on a coarse grid of about 18x18 pixel blocks, 2-3 flat shade steps, no gradients, no blur,
+no text, no numbers, no logo, no watermark, no sparkle mark.
+```
+
+#### ③ (선택) 녹취록 종이 (`1N-transcript-01.png`)
+지금은 코드로 그린 종이(`#9F9880`)로 충분하다. 단말기와 감열지를 넣어 본 뒤 종이가 떠 보이면 뽑는다. ②의 문장에서 대상만 바꾼다: `one blank sheet of printed transcript paper, portrait, about 1.2 times taller than wide, with a row of small round perforation holes along the left and right edges (old continuous printer paper), slightly wrinkled`, Canvas 1024x1024, 점 약 12px.
+
+**받으면 확인:** 화면 부분이 고르게 어둡고 비어 있는지(코드가 호박색 글자를 얹음), 네온 테두리가 없는지, 점 크기(시안 화면에 얹어 배경과 비교), 분홍 없음. 누끼는 `tools/cutout_ui.py` 방식(거리 22)으로 하고, 화면 영역의 좌표를 재서 `ui-mockups.html`의 장부 단말기 자리표시를 교체한다.
+
 ## 9. 수리 장면 요청문 (제미나이, 2026-11-15, 아래 9-4가 실제로 쓴 최종본)
 
 수리 미니게임(코드 시연: `../prototype/repair-demo.html`)의 자리표시를 그림으로 바꾸기 위한 요청이다. 동작은 코드가 하고, 그림은 **고정된 물건 한 장씩**만 필요하다. 상세한 이유는 core 1-2-3과 HANDOFF 3절.

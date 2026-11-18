@@ -134,6 +134,8 @@ Object.entries(btns).forEach(([m, id]) => document.getElementById(id).onclick = 
   document.getElementById(id).classList.add('on'); build(m);
 });
 build((new URLSearchParams(location.search)).get('m') || 'main');
+// ui-mockups.html 안에 끼워 넣을 때: 위쪽 버튼 줄과 아래 표를 숨김
+if ((new URLSearchParams(location.search)).get('bare')) { document.querySelector('.bar').style.display = 'none'; document.getElementById('tbl').style.display = 'none'; }
 </script>
 </body>
 </html>

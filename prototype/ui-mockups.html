@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UI 시안 A·B</title>
+<style>
+  /* 한글 픽셀 글꼴 Galmuri 2.40.3 (SIL OFL 1.1, fonts/ofl.md). 점 하나가 2px이 되도록 원래 크기의 2배로만 쓴다. */
+  @font-face { font-family:'Galmuri11'; src:url(fonts/Galmuri11.woff2) format('woff2'); }
+  @font-face { font-family:'Galmuri11'; font-weight:bold; src:url(fonts/Galmuri11-Bold.woff2) format('woff2'); }
+  @font-face { font-family:'Galmuri9'; src:url(fonts/Galmuri9.woff2) format('woff2'); }
+  @font-face { font-family:'GalmuriMono11'; src:url(fonts/GalmuriMono11.woff2) format('woff2'); }
+
+  html,body { margin:0; background:#07070f; color:#cfd3e6; font:13px/1.4 -apple-system,'Apple SD Gothic Neo',sans-serif; }
+  .bar { display:flex; gap:6px; align-items:center; padding:8px 12px; flex-wrap:wrap; }
+  .bar button { background:#151829; color:#cfd3e6; border:1px solid #33395a; padding:5px 11px; cursor:pointer; font:inherit; }
+  .bar button.on { background:#2a3052; border-color:#8a93c4; }
+  .bar .sep { width:1px; height:22px; background:#33395a; margin:0 6px; }
+  .bar .note { opacity:.7; }
+  #wrap { width:1376px; height:768px; transform-origin:0 0; }
+  #stage { position:relative; width:1376px; height:768px; overflow:hidden; background:#000; cursor:default;
+           -webkit-font-smoothing:none; font-smooth:never; }
+  #stage canvas { position:absolute; image-rendering:pixelated; }
+  #cur { position:absolute; left:0; top:0; width:1376px; height:768px; border:0; display:none; }
+  .abs { position:absolute; }
+  .px  { font-family:'Galmuri11'; font-size:24px; line-height:28px; letter-spacing:0; white-space:pre; }
+  .px9 { font-family:'Galmuri9'; font-size:20px; line-height:24px; white-space:pre; }
+  .mono{ font-family:'GalmuriMono11'; font-size:24px; line-height:28px; white-space:pre; }
+  #explain { padding:10px 14px; max-width:1376px; }
+  #explain h3 { margin:6px 0; font-size:14px; }
+  #explain ul { margin:4px 0 10px; padding-left:18px; }
+
+  /* 물건에 마우스를 올리면 그 자리만 밝아진다(테두리 없음) */
+  .hot { position:absolute; cursor:pointer; }
+  .hot:hover { backdrop-filter:brightness(1.45) saturate(1.1); -webkit-backdrop-filter:brightness(1.45) saturate(1.1); }
+
+  /* ── 시안 A: 가게 물건형 ── */
+  .a-board { background:#161a2e; box-shadow:
+      0 0 0 3px #0a0b18, inset 0 3px 0 #232945, inset 0 -3px 0 #0f1122; }
+  .a-screw { position:absolute; width:6px; height:6px; background:#39405f; box-shadow:inset -3px -3px 0 #22273f; }
+  .a-glass { position:absolute; background:#0b0a08; box-shadow:inset 0 0 0 3px #050505, inset 0 0 18px rgba(255,140,40,.08); overflow:hidden; }
+  .a-glass::after { content:''; position:absolute; inset:0; pointer-events:none;
+      background:repeating-linear-gradient(0deg, rgba(0,0,0,.28) 0 2px, transparent 2px 4px); }
+  .amber { color:#f4a640; text-shadow:0 0 6px rgba(244,140,40,.45); }
+  .amber.dim { color:#8a5a22; text-shadow:none; }
+  .a-slip { position:absolute; background:#b5ad95; color:#2b2630; padding:10px 12px 14px;
+      clip-path:polygon(0 0,100% 0,100% calc(100% - 6px),94% 100%,88% calc(100% - 6px),82% 100%,76% calc(100% - 6px),70% 100%,64% calc(100% - 6px),58% 100%,52% calc(100% - 6px),46% 100%,40% calc(100% - 6px),34% 100%,28% calc(100% - 6px),22% 100%,16% calc(100% - 6px),10% 100%,4% calc(100% - 6px),0 100%);
+      transition:transform .9s steps(9); box-shadow:inset 0 6px 0 rgba(0,0,0,.25); }
+  .a-lamp { position:absolute; width:6px; height:6px; background:#ffb347; box-shadow:0 0 8px 2px rgba(255,170,60,.55); }
+  .a-paper { position:absolute; background:#c2b99c; color:#2b2630;
+      box-shadow:0 0 0 3px #8f876f, 12px 12px 0 rgba(0,0,0,.45); }
+  .a-paper .row { cursor:pointer; padding:0 8px; }
+  .a-paper .row:hover { background:rgba(80,60,40,.12); }
+  .a-crt { position:absolute; background:#06120b; border-radius:24px; overflow:hidden;
+      box-shadow:0 0 0 6px #0b0d14, 0 0 0 12px #1c2136, 0 0 40px rgba(80,255,170,.12); }
+  .a-crt::after { content:''; position:absolute; inset:0; pointer-events:none;
+      background:repeating-linear-gradient(0deg, rgba(0,0,0,.35) 0 2px, transparent 2px 4px),
+                 radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.55)); }
+  .green { color:#7dffb2; text-shadow:0 0 6px rgba(80,255,160,.45); }
+  .green.dim { color:#2f7a52; text-shadow:none; }
+
+  /* ── 공통: 창 아래 자막(테두리 없음) ── */
+  .sub { position:absolute; background:rgba(7,7,20,.78); padding:10px 16px; }
+
+  /* ── 시안 B: 최소 글자형 ── */
+  .b-band { position:absolute; background:linear-gradient(90deg, rgba(6,7,18,.86) 0, rgba(6,7,18,.86) 70%, rgba(6,7,18,0) 100%); }
+  .b-lbl { color:#7b84a8; }
+  .b-val { color:#e9ecf8; }
+  .b-act { position:absolute; color:#aab1cf; cursor:pointer; }
+  .b-act:hover { color:#e9ecf8; }
+  .b-act:hover .k { color:var(--acc); }
+  .b-act .k { color:#5d6588; display:inline-block; width:88px; }
+  .b-sheet { position:absolute; inset:0; background:rgba(5,6,16,.9); }
+  .b-row { cursor:pointer; }
+  .b-row:hover { background:rgba(255,255,255,.04); }
+  .typing::after { content:'▌'; opacity:.6; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <button data-v="cur">현재 (ui-assembly)</button>
+  <button data-v="a" class="on">시안 A · 가게 물건형</button>
+  <button data-v="b">시안 B · 최소 글자형</button>
+  <button data-v="c">시안 C · 섞은 안</button>
+  <span class="sep"></span>
+  <button data-w="none" class="on">기본 화면</button>
+  <button data-w="log">대화 기록</button>
+  <button data-w="crt">패킷 분석</button>
+  <span class="sep"></span>
+  <button id="b-alert">알림 시험</button>
+  <button id="b-acc">B 강조색: 호박</button>
+  <span class="note">1·2·3·4 키로 시안 전환, Esc로 작업 화면 닫기</span>
+</div>
+<div id="wrap"><div id="stage">
+  <canvas id="base" width="1376" height="768"></canvas>
+  <div id="layer"></div>
+  <iframe id="cur" src="ui-assembly.html?bare=1"></iframe>
+</div></div>
+<div id="explain"></div>
+
+<script>
+const G = '../art/generated/';
+const stage = document.getElementById('stage'), layer = document.getElementById('layer');
+const ACCENTS = { amber:'#f2b257', cyan:'#5fe0d2' };
+const S = { v:'a', w:'none', sel:2, line:0, acc:'amber', pins:new Set([1]) };
+
+// ── 가짜 게임 상태 ──
+const ST = { day:3, rent:40, rentIn:4, cash:120, rep:3, repMax:5, repName:'보통' };
+const TALK = [
+  ['손님 12', '고장 난 건 아닌데요, 요즘 자꾸\n끊기는 것 같아서요.'],
+  ['손님 12', '지난주에 골목 공사하고 나서부터요.\n밤에 특히 심해요.'],
+  ['나',      '언제 주로 끊기는지 기억나세요?'],
+  ['손님 12', '열한 시쯤? 매일 그 시간이에요.'],
+];
+const LOG = [
+  ['00:04', '손님 12', '고장 난 건 아닌데요, 요즘 자꾸 끊겨요.'],
+  ['00:11', '손님 12', '지난주 골목 공사 이후부터요. 밤에 심해요.'],
+  ['00:19', '나',      '언제 주로 끊기는지 기억나세요?'],
+  ['00:23', '손님 12', '열한 시쯤? 매일 그 시간이에요.'],
+];
+const PKT = [
+  ['22:58:41', '10.4.0.12', '→ 10.4.0.1',  'DATA', '512'],
+  ['22:59:02', '10.4.0.12', '→ 10.4.0.1',  'DATA', '512'],
+  ['23:00:00', '10.4.0.77', '→ 10.4.0.12', 'RST ', '  0'],
+  ['23:00:00', '10.4.0.77', '→ 10.4.0.12', 'RST ', '  0'],
+  ['23:00:03', '10.4.0.12', '→ 10.4.0.1',  'SYN ', ' 64'],
+  ['23:00:09', '10.4.0.12', '→ 10.4.0.1',  'SYN ', ' 64'],
+  ['23:00:15', '10.4.0.12', '→ 10.4.0.1',  'DATA', '512'],
+];
+
+// ── 바탕: 기준 화면(0A)에서 물건과 서랍을 쓰고, 버린 네온 패널과 말풍선 자리는 메운다 ──
+// 0A는 목표 그림이지 게임 재료가 아니다. 카운터 물건 그림이 아직 없어서 시안 비교용으로만 빌려 쓴다.
+const sf = new Image(), shop = new Image();
+let loaded = 0;
+sf.onload = shop.onload = () => { if (++loaded == 2) { paintBase(); render(); } };
+sf.src = G + '0A-styleframe-03.png'; shop.src = G + '1A-shop-05.png';
+const K = 1376 / 1672; // 0A → 화면 배율
+
+function paintBase() {
+  const c = document.getElementById('base').getContext('2d');
+  c.imageSmoothingEnabled = false;
+  c.drawImage(sf, 0, 0, 1376, 941 * K);
+  // 왼쪽 위 네온 패널 자리: 1A의 같은 벽으로 덮음
+  c.drawImage(shop, 0, 0, 540, 330, 0, 0, 270, 165);
+  // 말풍선 자리: 같은 높이의 왼쪽 거리 풍경을 옮겨 덮음
+  c.drawImage(c.canvas, 406, 146, 216, 86, 620, 146, 216, 86);
+}
+
+// ── 공통 도우미 ──
+function el(tag, cls, css, text) {
+  const e = document.createElement(tag); if (cls) e.className = cls;
+  if (css) Object.assign(e.style, css); if (text != null) e.textContent = text;
+  layer.appendChild(e); return e;
+}
+const pos = (x, y, w, h) => ({ left:x+'px', top:y+'px', width:w!=null?w+'px':undefined, height:h!=null?h+'px':undefined });
+
+// 클릭할 수 있는 물건(0A 기준 좌표를 화면 좌표로 옮긴 값)
+const OBJ = {
+  crt:  { r:[38, 372, 200, 128],  name:'CRT', job:'패킷 분석', key:'A' },
+  bell: { r:[852, 516, 64, 54],   name:'호출 벨', job:'다음 손님', key:'Space' },
+  rec:  { r:[922, 524, 84, 40],   name:'녹음기', job:'대화 다시 듣기', key:'R' },
+  tool: { r:[1120, 446, 142, 104],name:'공구함', job:'수리' },
+  book: { r:[1212, 496, 148, 74], name:'실무 가이드', job:'읽기' },
+};
+const ACT = { crt:() => setW('crt'), rec:() => setW('log'), bell:() => nextLine(), tool:()=>{}, book:()=>{} };
+
+// 서랍 위 줄 6칸(0A 기준). 칸 하나를 캔버스 조각으로 잘라 두고, 고르면 조금 빠져나온다.
+const DR = { x0:346, y0:606, w:115.5, h:52 };
+function drawers(selStyle) {
+  for (let i = 0; i < 6; i++) {
+    const x = Math.round(DR.x0 + i * DR.w), w = Math.round(DR.w) - 2;
+    const sel = S.sel == i;
+    const cv = el('canvas', 'hot', { ...pos(x, DR.y0 + (sel && selStyle == 'pull' ? 6 : 0), w, DR.h), zIndex:2 });
+    cv.width = w; cv.height = DR.h;
+    const c = cv.getContext('2d'); c.imageSmoothingEnabled = false;
+    c.drawImage(sf, x / K, DR.y0 / K, w / K, DR.h / K, 0, 0, w, DR.h);
+    cv.onclick = () => { S.sel = i; render(); };
+    cv.title = '서랍 ' + (i + 1);
+    if (sel && selStyle == 'pull') {
+      el('div', 'abs', { ...pos(x, DR.y0, w, 6), background:'#05050c', zIndex:1 });   // 빠져나온 틈
+      el('div', 'a-lamp', { ...pos(x + w - 16, DR.y0 + 14), zIndex:3 });
+    }
+    if (sel && selStyle == 'line') el('div', 'abs', { ...pos(x + 6, DR.y0 + DR.h + 4, w - 12, 4), background:'var(--acc)', zIndex:3 });
+  }
+}
+
+// 자막: 창 유리 아래쪽, 테두리 없이 어두운 판 + 이름만 강조색
+// 손님 대사는 왼쪽 정렬·따뜻한 색, 내 대사는 오른쪽 정렬·차가운 색(판도 오른쪽으로 붙음)
+const ME = { name:'#7f9cc0', text:'#a9c3e0' };
+let typer = null;
+function subtitle(nameColor, textColor) {
+  const [who, said] = TALK[S.line % TALK.length];
+  const me = who == '나';
+  const box = el('div', 'sub', { ...(me ? pos(560, 386, 404) : pos(412, 386, 552)), zIndex:4, textAlign: me ? 'right' : 'left',
+                                 background: me ? 'rgba(10,14,30,.80)' : '' });
+  const n = document.createElement('div'); n.className = 'px'; n.style.color = me ? ME.name : nameColor; n.textContent = who; box.appendChild(n);
+  const t = document.createElement('div'); t.className = 'px typing'; t.style.color = me ? ME.text : textColor; box.appendChild(t);
+  clearInterval(typer); let k = 0;
+  typer = setInterval(() => { t.textContent = said.slice(0, ++k); if (k >= said.length) { clearInterval(typer); t.classList.remove('typing'); } }, 45);
+  box.style.cursor = 'pointer'; box.onclick = nextLine;
+}
+function nextLine() { S.line = (S.line + 1) % TALK.length; render(); }
+
+function hotspots(showTip) {
+  Object.entries(OBJ).forEach(([k, o]) => {
+    const h = el('div', 'hot', { ...pos(...o.r), zIndex:3 });
+    h.onclick = ACT[k];
+    h.onmouseenter = () => showTip && showTip(o, true);
+    h.onmouseleave = () => showTip && showTip(o, false);
+  });
+}
+
+// ═══════════ 시안 A: 가게 물건형 ═══════════
+function renderA(c) {
+  // 1) 벽에 붙은 장부 단말기(코드로 그린 자리표시. 나중에 같은 질감의 물건 그림으로 바꿀 자리)
+  const bx = 24, by = 20, bw = 300, bh = 138;
+  el('div', 'abs a-board', { ...pos(bx, by, bw, bh), zIndex:2 });
+  [[6,6],[bw-12,6],[6,bh-12],[bw-12,bh-12]].forEach(([x,y]) => el('div', 'a-screw', { ...pos(bx+x, by+y), zIndex:2 }));
+  const g = el('div', 'a-glass', { ...pos(bx + 18, by + 14, bw - 36, bh - 30), zIndex:2 });
+  const rep = '■'.repeat(ST.rep) + '□'.repeat(ST.repMax - ST.rep);
+  const rows = [
+    [`${ST.day}일째`, ''],
+    [`자리세 ${ST.rent}`, ` · ${ST.rentIn}일 뒤`],
+    [`소지금 ${ST.cash}`, ''],
+    [`평판 ${rep}`, ''],
+  ];
+  rows.forEach(([a, b], i) => {
+    const r = document.createElement('div'); r.className = 'px'; r.style.cssText = `position:absolute;left:10px;top:${4 + i * 26}px`;
+    r.innerHTML = `<span class="amber">${a}</span><span class="amber dim">${b}</span>`; g.appendChild(r);
+  });
+  // 2) 알림: 단말기 아래 틈에서 감열지가 밀려 나온다
+  el('div', 'abs', { ...pos(bx + 60, by + bh - 4, 180, 6), background:'#05050a' });
+  if (S.alert) {
+    const slip = el('div', 'a-slip px9', { ...pos(bx + 66, by + bh, 168), transform:'translateY(-100%)', zIndex:1 });
+    slip.textContent = '내일 자리세\n납부일 (40)';
+    requestAnimationFrame(() => requestAnimationFrame(() => slip.style.transform = 'translateY(0)'));
+  }
+  // 3) 왼쪽 벽 초록 화면: 알림이 있으면 깜빡인다
+  el('div', 'abs', { ...pos(22, 200, 40, 46), background:'rgba(160,255,200,.0)', animation: S.alert ? 'blink 1s steps(2) infinite' : 'none', zIndex:1 });
+
+  // 4) 자막(이름은 호박색)
+  subtitle('#f2b257', '#e8e4d8');
+  // 5) 서랍: 고른 칸은 빠져나오고 작은 호박색 램프
+  drawers('pull');
+  // 6) 버튼 없음: 물건을 누른다. 이름은 물건 바로 위에 작은 감열지 글씨처럼
+  const tip = el('div', 'px9', { position:'absolute', display:'none', zIndex:6, padding:'2px 8px', background:'rgba(7,7,20,.82)', color:'#e8e4d8' });
+  hotspots((o, on) => {
+    tip.style.display = on ? 'block' : 'none';
+    tip.textContent = o.name + ' · ' + o.job + (c && o.key ? '  [' + o.key + ']' : '');
+    tip.style.left = Math.min(o.r[0], 1376 - 260) + 'px'; tip.style.top = (o.r[1] - 30) + 'px';
+  });
+  const wb = el('div', 'hot', { ...pos(bx, by, bw, bh), zIndex:2 }); wb.title = '장부 단말기'; wb.onclick = () => { S.alert = !S.alert; render(); };
+
+  if (S.w == 'log') workLogA(c);
+  if (S.w == 'crt') (c ? workCrtC : workCrtA)();
+}
+
+// ═══════════ 시안 C: 섞은 안 ═══════════
+// 메인 화면은 A(벽 단말기, 감열지, 자막, 버튼 없음, 서랍 램프), 대화 기록은 작고 어두운 종이,
+// 패킷 분석은 B처럼 글자 위주로 읽기 쉽게 + CRT 초록색만. 가게가 비치게 덮개를 옅게 하고 주사선은 아주 약하게.
+function workCrtC() {
+  el('div', 'abs', { ...pos(0, 0, 1376, 768), background:'rgba(4,4,12,.5)', zIndex:10 }).onclick = () => setW('none');
+  const s = el('div', 'abs', { ...pos(138, 52, 1100, 600), zIndex:11, background:'#04100b',
+                               boxShadow:'0 0 0 6px #0b0d14, 12px 12px 0 rgba(0,0,0,.45)' });
+  s.appendChild(Object.assign(document.createElement('div'), { style:'position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg, rgba(0,0,0,.10) 0 3px, transparent 3px 6px)' }));
+  // 작업 화면 글자는 점 3px(원래 크기의 3배)
+  const add = (txt, x, y, color, cls, size) => { const d = document.createElement('div'); d.className = cls || 'mono';
+    d.style.cssText = `position:absolute;left:${x}px;top:${y}px;color:${color};font-size:${size || 36}px;line-height:${(size || 36) + 6}px`; d.textContent = txt; s.appendChild(d); return d; };
+  add('회선 기록 · 손님 12', 36, 24, '#7dffb2', 'px', 36);
+  add('Esc 닫기', 920, 30, '#2f7a52', 'px9', 30);
+  const COLS = [36, 256, 486, 536, 766, 906];
+  ['시각', '보낸 곳', '', '받는 곳', '종류', '크기'].forEach((h, k) => add(h, COLS[k], 92, '#2f7a52', 'px', 30));
+  PKT.forEach((r, i) => {
+    const hot = r[3].startsWith('RST'), y = 136 + i * 46;
+    if (hot) add('', 28, y, '', 'abs').style.cssText += ';width:1000px;height:42px;background:rgba(242,178,87,.10)';
+    [r[0], r[1], '→', r[2].replace('→ ', ''), r[3].trim(), r[4].trim()].forEach((v, k) => add(v, COLS[k], y, hot ? '#f2b257' : '#9ff5c6'));
+  });
+  [...S.pins].forEach((i, k) => {
+    const m = add(`메모 [${LOG[i][0]}] ${LOG[i][2]}`, 36, 0, '#e8c58a', 'px9', 20);
+    m.style.top = ''; m.style.bottom = (22 + k * 28) + 'px';
+  });
+}
+
+function workLogA(small) {
+  // 대화 기록 = 녹음기가 뽑아 준 종이 녹취록. 공통 창 틀 없음.
+  // small(시안 C): 종이를 작고 어둡게 해서 가게가 더 보이게
+  el('div', 'abs', { ...pos(0, 0, 1376, 768), background: small ? 'rgba(4,4,12,.45)' : 'rgba(4,4,12,.62)', zIndex:10 }).onclick = () => setW('none');
+  const p = el('div', 'a-paper', { ...(small ? pos(424, 96, 560, 470) : pos(380, 70, 616, 600)), zIndex:11, transform:'rotate(-1deg)',
+                                  ...(small ? { background:'#9f9880', boxShadow:'0 0 0 3px #6f6955, 12px 12px 0 rgba(0,0,0,.45)' } : {}) });
+  const head = document.createElement('div'); head.className = 'px9'; head.style.cssText = 'padding:18px 22px 6px;color:#5a5048';
+  head.textContent = '녹취 #0312        3일째  손님 12'; p.appendChild(head);
+  const hr = document.createElement('div'); hr.style.cssText = 'margin:0 22px 10px;border-top:2px dashed #8f876f'; p.appendChild(hr);
+  LOG.forEach(([t, who, s], i) => {
+    // 손님 줄은 왼쪽·갈색 잉크, 내 줄은 오른쪽·파란 잉크
+    const me = who == '나';
+    const r = document.createElement('div'); r.className = 'row'; r.style.cssText = `margin:0 14px ${small ? 8 : 14}px;position:relative;text-align:${me ? 'right' : 'left'}`;
+    r.innerHTML = `<div class="px9" style="color:${me ? '#4f5f80' : '#6e6253'}">[${t}] ${who}</div><div class="px" style="white-space:normal;color:${me ? '#2c3a5c' : '#2b2630'}">${s}</div>`;
+    if (S.pins.has(i)) {
+      const pin = document.createElement('div'); pin.style.cssText = 'position:absolute;right:-6px;top:-4px;width:12px;height:12px;background:#b8432f;box-shadow:0 3px 0 #6d2318';
+      r.appendChild(pin);
+      r.style.background = 'rgba(184,67,47,.10)';
+    }
+    r.onclick = (e) => { e.stopPropagation(); S.pins.has(i) ? S.pins.delete(i) : S.pins.add(i); render(); };
+    p.appendChild(r);
+  });
+  const foot = document.createElement('div'); foot.className = 'px9'; foot.style.cssText = 'position:absolute;bottom:14px;left:22px;color:#6e6253';
+  foot.textContent = '줄을 누르면 표시(분석 화면에 따라감)'; p.appendChild(foot);
+}
+
+function workCrtA() {
+  // 패킷 분석 = CRT 화면을 크게. 녹취록에서 표시한 줄이 화면 위에 메모로 따라온다.
+  el('div', 'abs', { ...pos(0, 0, 1376, 768), background:'rgba(4,4,12,.7)', zIndex:10 }).onclick = () => setW('none');
+  const s = el('div', 'a-crt', { ...pos(250, 70, 876, 560), zIndex:11 });
+  const add = (txt, x, y, cls) => { const d = document.createElement('div'); d.className = cls; d.style.cssText = `position:absolute;left:${x}px;top:${y}px`; d.textContent = txt; s.appendChild(d); return d; };
+  add('회선 기록  손님 12   구간 22:58 ~ 23:01', 32, 26, 'mono green');
+  add('시각      보낸 곳     받는 곳      종류  크기', 32, 74, 'mono green dim');
+  PKT.forEach((r, i) => {
+    const d = add(r.join('  '), 32, 106 + i * 32, 'mono green');
+    if (r[3].startsWith('RST')) d.style.cssText += ';background:rgba(125,255,178,.14)';
+  });
+  [...S.pins].forEach((i, k) => {
+    const m = add(`메모: [${LOG[i][0]}] ${LOG[i][2]}`, 0, 0, 'px9');
+    m.style.cssText = `position:absolute;left:32px;bottom:${24 + k * 30}px;color:#e8c58a`;
+  });
+}
+
+// ═══════════ 시안 B: 최소 글자형 ═══════════
+function renderB() {
+  stage.style.setProperty('--acc', ACCENTS[S.acc]);
+  const acc = ACCENTS[S.acc];
+  // 1) 왼쪽 위 한 줄: 어두운 판이 오른쪽으로 흐려짐. 이름은 흐린 색, 값은 밝은 색. 테두리와 아이콘 없음.
+  el('div', 'b-band', pos(0, 0, 760, 52));
+  const st = el('div', 'px', { position:'absolute', left:'20px', top:'12px' });
+  st.innerHTML =
+    `<span class="b-val">${ST.day}일째</span>   ` +
+    `<span class="b-lbl">자리세</span> <span class="b-val">${ST.rent}</span><span class="b-lbl">(${ST.rentIn}일 뒤)</span>   ` +
+    `<span class="b-lbl">소지금</span> <span class="b-val">${ST.cash}</span>   ` +
+    `<span class="b-lbl">평판</span> <span class="b-val">${ST.repName}</span>`;
+  // 2) 알림: 상태 줄 바로 밑에 강조색 한 줄
+  if (S.alert) el('div', 'px', { position:'absolute', left:'20px', top:'58px', color:acc, textShadow:'0 2px 0 #05050c' }, '▸ 내일 자리세 납부일 (40)');
+  // 3) 자막(이름만 강조색)
+  subtitle(acc, '#e9ecf8');
+  // 4) 서랍: 고른 칸 아래에 강조색 막대 하나
+  drawers('line');
+  // 5) 행동: 버튼 대신 오른쪽 아래 글자 목록(어두운 판, 테두리 없음). 물건을 직접 눌러도 된다.
+  el('div', 'abs', { ...pos(1040, 584, 336, 184), background:'linear-gradient(90deg, rgba(6,7,18,0), rgba(6,7,18,.86) 30%)' });
+  const acts = [['bell','다음 손님','Space'],['rec','대화 기록','R'],['crt','패킷 분석','A'],['tool','수리','F'],['book','실무 가이드','G']];
+  const items = {};
+  acts.forEach(([k, label, key], i) => {
+    const a = el('div', 'b-act px', pos(1110, 596 + i * 32));
+    a.innerHTML = `<span class="k">${key}</span>${label}`;
+    a.onclick = ACT[k]; items[k] = a;
+  });
+  // 물건에 마우스를 올리면 목록의 같은 줄이 밝아진다(말풍선 이름표 대신)
+  hotspots((o, on) => { const k = Object.keys(OBJ).find(k => OBJ[k] == o); items[k].style.color = on ? '#e9ecf8' : ''; items[k].querySelector('.k').style.color = on ? acc : ''; });
+
+  if (S.w == 'log') workLogB();
+  if (S.w == 'crt') workCrtB();
+}
+
+function sheetB(title) {
+  const s = el('div', 'b-sheet', { zIndex:10 });
+  s.onclick = (e) => { if (e.target == s) setW('none'); };
+  const t = document.createElement('div'); t.className = 'px'; t.style.cssText = `position:absolute;left:200px;top:60px;color:${ACCENTS[S.acc]}`;
+  t.textContent = title; s.appendChild(t);
+  const esc = document.createElement('div'); esc.className = 'px9 b-lbl'; esc.style.cssText = 'position:absolute;right:200px;top:64px';
+  esc.textContent = 'Esc 닫기'; s.appendChild(esc);
+  return s;
+}
+function workLogB() {
+  const s = sheetB('대화 기록 · 손님 12');
+  LOG.forEach(([t, who, line], i) => {
+    const me = who == '나';
+    const r = document.createElement('div'); r.className = 'b-row'; r.style.cssText = `position:absolute;left:200px;width:976px;top:${120 + i * 70}px;padding:6px 0;text-align:${me ? 'right' : 'left'}`;
+    const pin = S.pins.has(i);
+    r.innerHTML = `<span class="px9" style="color:${pin ? ACCENTS[S.acc] : (me ? ME.name : '#5d6588')}">${pin ? '●' : '○'} ${t}  ${who}</span><div class="px" style="color:${me ? ME.text : '#e9ecf8'};padding:0 28px">${line}</div>`;
+    r.onclick = () => { pin ? S.pins.delete(i) : S.pins.add(i); render(); };
+    s.appendChild(r);
+  });
+  const f = document.createElement('div'); f.className = 'px9 b-lbl'; f.style.cssText = 'position:absolute;left:200px;bottom:60px';
+  f.textContent = '줄을 누르면 표시. 표시한 줄은 패킷 분석에 메모로 따라간다.'; s.appendChild(f);
+}
+function workCrtB() {
+  const s = sheetB('패킷 분석 · 22:58 ~ 23:01');
+  const add = (txt, x, y, color) => { const d = document.createElement('div'); d.className = 'mono'; d.style.cssText = `position:absolute;left:${x}px;top:${y}px;color:${color}`; d.textContent = txt; s.appendChild(d); return d; };
+  add('시각      보낸 곳     받는 곳      종류  크기', 200, 120, '#5d6588');
+  PKT.forEach((r, i) => {
+    const hot = r[3].startsWith('RST');
+    add(r.join('  '), 200, 156 + i * 34, hot ? ACCENTS[S.acc] : '#cfd3e6');
+  });
+  [...S.pins].forEach((i, k) => {
+    const d = document.createElement('div'); d.className = 'px9'; d.style.cssText = `position:absolute;left:200px;bottom:${60 + k * 30}px;color:#9aa2c4`;
+    d.textContent = `메모 ${LOG[i][0]}  ${LOG[i][2]}`; s.appendChild(d);
+  });
+}
+
+// ═══════════ 설명과 전환 ═══════════
+const EXPLAIN = {
+  cur: `<h3>현재 (ui-assembly.html)</h3><ul><li>AI로 뽑은 네온 테두리 UI 재료를 배치 C 좌표에 얹은 화면. 비교 기준.</li></ul>`,
+  a: `<h3>시안 A · 가게 물건형</h3><ul>
+    <li><b>정보는 가게 물건이 보여 준다.</b> 날짜·자리세·소지금·평판은 왼쪽 위 벽의 <b>장부 단말기</b> 화면에 호박색 글자로. 단말기 몸통은 코드로 그린 자리표시이고, 방향이 정해지면 배경 질감으로 물건 그림 하나만 뽑는다.</li>
+    <li><b>알림</b>은 단말기 아래 틈에서 감열지가 밀려 나온다(단말기를 누르거나 [알림 시험]).</li>
+    <li><b>대화</b>는 창 아래쪽 자막(어두운 반투명 판, 테두리 없음, 이름만 호박색). 자막이나 호출 벨을 누르면 다음 줄.</li>
+    <li><b>버튼 없음.</b> CRT, 호출 벨, 녹음기, 공구함, 가이드에 마우스를 올리면 그 물건만 밝아지고 이름이 작게 뜬다.</li>
+    <li><b>서랍</b>을 고르면 칸이 조금 빠져나오고 작은 호박색 램프가 켜진다.</li>
+    <li><b>작업 화면</b>은 그 기계의 화면: 녹음기 → 종이 녹취록(줄을 눌러 표시), CRT → 초록 화면 확대(표시한 줄이 메모로 따라옴).</li></ul>`,
+  b: `<h3>시안 B · 최소 글자형</h3><ul>
+    <li><b>테두리, 아이콘, 네온 없이</b> 어두운 판 + 픽셀 글꼴 + 강조색 하나(호박/청록 전환 가능).</li>
+    <li>상태는 왼쪽 위 한 줄. 이름은 흐린 색, 값은 밝은 색으로 위계를 낸다. 알림은 그 밑에 강조색 한 줄.</li>
+    <li>대화는 A와 같은 자막. 서랍은 고른 칸 아래 강조색 막대.</li>
+    <li>행동은 오른쪽 아래 <b>글자 목록</b>(단축키 포함). 물건을 직접 눌러도 되고, 물건에 마우스를 올리면 목록의 같은 줄이 밝아진다.</li>
+    <li>작업 화면은 공통 형식: 화면 전체를 어둡게 덮고 글자만. 새 그림이 전혀 필요 없다.</li></ul>`,
+  c: `<h3>시안 C · 섞은 안 (A 메인 + 읽기 쉬운 작업 화면)</h3><ul>
+    <li><b>메인 화면은 A 그대로:</b> 벽 단말기 상태, 감열지 알림, 창 아래 자막, 버튼 없음, 서랍 램프.</li>
+    <li><b>단축키</b>(Space 다음 손님, R 대화 기록, A 패킷 분석)는 목록으로 띄우지 않고, 물건에 마우스를 올렸을 때 이름 옆에만 보인다.</li>
+    <li><b>대화 기록:</b> 종이 녹취록을 A보다 작고 어둡게. 가게가 더 비친다. 내 줄은 오른쪽·파란 잉크.</li>
+    <li><b>패킷 분석:</b> 글자 위주(B 방식) + CRT 초록색. 화면 전체를 덮지 않고, 주사선은 아주 약하게, 번짐 없음. 글자는 점 3px(3배)로 크게. 강조는 호박색 하나.</li>
+    <li>새로 필요한 그림은 벽 단말기와 감열지 출력기 두 개.</li></ul>`,
+  common: `<h3>모든 시안에 같은 것</h3><ul>
+    <li><b>자막의 말하는 사람 구분:</b> 손님 대사는 왼쪽 정렬·따뜻한 색(이름 강조색), 내 대사는 판이 오른쪽에 붙고 오른쪽 정렬·차가운 파란색. 자막이나 호출 벨을 눌러 넘기면 세 번째 줄이 내 대사다.</li>
+    <li>글꼴은 Galmuri(OFL, 게임에 써도 됨). 점 하나가 2px이 되도록 2배로만 쓴다. 배경 점(약 3px)과 맞추려면 3배로 키워야 해서 글자가 꽤 커진다. 해상도를 정할 때 같이 본다.</li>
+    <li><b>바탕은 기준 화면(0A)을 빌린 것</b>이다. 카운터 물건과 서랍 그림이 아직 없어서다. 버린 네온 패널 자리는 1A 벽으로, 말풍선 자리는 옆 거리 풍경으로 덮었다(이음매가 조금 보일 수 있다).</li>
+    <li>숫자와 대사는 가짜다.</li></ul>`,
+};
+
+function setW(w) { S.w = w; render(); }
+function render() {
+  const cur = S.v == 'cur';
+  document.getElementById('cur').style.display = cur ? 'block' : 'none';
+  layer.innerHTML = '';
+  if (!cur && loaded == 2) { if (S.v == 'b') renderB(); else renderA(S.v == 'c'); }
+  document.querySelectorAll('[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v == S.v));
+  document.querySelectorAll('[data-w]').forEach(b => b.classList.toggle('on', b.dataset.w == S.w));
+  document.getElementById('b-acc').textContent = 'B 강조색: ' + (S.acc == 'amber' ? '호박' : '청록');
+  document.getElementById('explain').innerHTML = EXPLAIN[S.v] + (cur ? '' : EXPLAIN.common);
+}
+
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { S.v = b.dataset.v; render(); });
+document.querySelectorAll('[data-w]').forEach(b => b.onclick = () => setW(b.dataset.w));
+document.getElementById('b-alert').onclick = () => { S.alert = !S.alert; render(); };
+document.getElementById('b-acc').onclick = () => { S.acc = S.acc == 'amber' ? 'cyan' : 'amber'; render(); };
+addEventListener('keydown', e => {
+  const keys = S.v == 'b' || S.v == 'c';
+  if (e.key == '1') S.v = 'cur'; else if (e.key == '2') S.v = 'a'; else if (e.key == '3') S.v = 'b'; else if (e.key == '4') S.v = 'c';
+  else if (e.key == 'Escape') S.w = 'none';
+  else if (keys && e.key == ' ') { e.preventDefault(); return nextLine(); }
+  else if (keys && (e.key == 'r' || e.key == 'R')) S.w = 'log';
+  else if (keys && (e.key == 'a' || e.key == 'A')) S.w = 'crt';
+  else return;
+  render();
+});
+const css = document.createElement('style'); css.textContent = '@keyframes blink{50%{background:rgba(160,255,200,.35)}}'; document.head.appendChild(css);
+
+function fit() { const s = Math.min(1, innerWidth / 1376); const w = document.getElementById('wrap'); w.style.transform = 'scale(' + s + ')'; w.style.height = (768 * s) + 'px'; w.style.width = (1376 * s) + 'px'; }
+addEventListener('resize', fit); fit();
+const q = new URLSearchParams(location.search);
+if (q.get('v')) S.v = q.get('v'); if (q.get('w')) S.w = q.get('w'); if (q.get('alert')) S.alert = true; if (q.get('line')) S.line = +q.get('line');
+document.fonts.ready.then(render); render();
+</script>
+</body>
+</html>
