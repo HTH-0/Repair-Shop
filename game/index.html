@@ -3,27 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>패킷 게임 (임시 화면)</title>
+<title>패킷 게임</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="game">
-  <header id="bar">
-    <span id="day"></span><span id="money"></span><span id="rep"></span><span id="rent"></span>
-  </header>
-  <div id="news"></div>
-  <main id="stage">
-    <div id="view">창밖 풍경 (그림 예정)</div>
-    <div id="customer"><div id="body"></div><div id="who"></div></div>
-    <div id="shutter"></div>
-    <div id="frame">가게 안 (그림 예정)<button id="papers">서류 더미 (가이드)</button></div>
-  </main>
-  <section id="talk"></section>
-  <section id="actions"></section>
-  <section id="drawer"></section>
-</div>
+<!-- 월드는 480x270(점 하나 = 1px)이고 화면에는 정수배로만 키운다(js/stage.js). 좌표는 전부 월드 기준. -->
+<div id="screen"><div id="world">
+  <img id="view" src="img/view.png" alt="">
+  <div id="cust" hidden><div class="head"></div><div class="body"></div></div>
+  <div id="shutter"></div>
+  <img id="shop" src="img/shop.png" alt="">
+  <img id="ledge" src="img/ledge.png" alt="">
+  <div id="decos"></div>
+
+  <!-- 벽 단말기: 날짜, 자리세, 소지금, 평판 -->
+  <img id="terminal" src="img/terminal.png" alt="">
+  <div id="hud"><div id="l1"></div><div id="l2"></div><div id="l3"></div></div>
+  <div id="slipclip"><div id="slip"><img src="img/slip.png" alt=""><div id="sliptext"></div></div></div>
+
+  <div id="drawers"></div>
+  <div id="hots"></div>
+  <div id="sub"></div>
+  <div id="notes"></div>
+  <div id="tip"></div>
+  <div id="paper" hidden></div>
+</div></div>
+
+<!-- 작업 창(부품, 수리, 분석, 상인)과 가이드. 다음 단계에서 기계별 화면으로 다시 만든다. -->
 <div id="modal" hidden><div id="win"></div></div>
 <div id="modal2" hidden><div id="win2"></div></div>
+
 <script src="data/config.js"></script>
 <script src="data/parts.js"></script>
 <script src="data/cases.js"></script>
@@ -34,6 +43,7 @@
 <script src="data/interview.js"></script>
 <script src="js/judge.js"></script>
 <script src="js/logic.js"></script>
+<script src="js/stage.js"></script>
 <script src="js/ui.js"></script>
 </body>
 </html>
