@@ -1,4 +1,4 @@
-"""UI 시트(1E~1I) 누끼와 조각 나누기. 크기는 바꾸지 않는다.
+"""UI 시트(1E~1M, 2D) 누끼와 조각 나누기. 크기는 바꾸지 않는다.
 
 사용: python cutout_ui.py <원본 폴더(generated)> <결과 폴더(processed)>
 
@@ -79,6 +79,8 @@ SHEETS = {
     '1J-log-01.png': ['1J-log-customer', '1J-log-player', '1J-pin'],
     '1K-tags-01.png': ['1K-nametag', '1K-banner-info', '1K-banner-alert'],
     '2D-drawer-01.png': ['2D-drawer-empty', '2D-drawer-selected', '2D-drawer-locked', '2D-drawer-stocked', '2D-count-badge'],
+    '1L-terminal-01.png': ['1L-terminal'],                                   # 시안 C 벽 단말기(11-18)
+    '1M-slip-01.png': ['1M-slip-short', '1M-slip-medium', '1M-slip-long'],  # 시안 C 감열지(11-18)
 }
 # 같은 크기 칸에 맞출 조각의 번호(바꿔 끼우는 쌍). 시트에 없으면 맞추지 않는다.
 PAD = {'1H-buttons-01.png': [0, 1, 2], '1J-log-01.png': [0, 1], '1K-tags-01.png': [1, 2], '2D-drawer-01.png': [0, 1, 2, 3]}

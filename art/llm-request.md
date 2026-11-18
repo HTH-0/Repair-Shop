@@ -557,7 +557,7 @@ MOOD
 **뒷골목 등급 문장:** `the same shape as its corporate twin but cheap and worn: dull blue-teal and dark steel casing with scratched, chipped paint showing dark patches, one orange tape patch or one small visible bolt-on repair plate, a short exposed wire, and a dim lemon yellow or orange LED instead of the thin cyan line. Mismatched, a little crooked on the surface only; the overall silhouette stays the same as the twin.`
 **다음:** 12개가 확정되면 출처 불명 표시와 중고 마모 덧씌움 2단계(부품 위에 겹치는 투명 조각)를 작은 시트로 뽑는다. 받으면 확인: 쌍 아이콘의 윤곽 일치(겹쳐 측정), 16px로 줄여 구분되는지, 등급 구분, 분홍 없음.
 
-### 8-10. UI 시안 C의 물건 그림: 벽 단말기, 감열지 (Gemini, 2026-11-18 요청문 작성, 아직 안 뽑음)
+### 8-10. UI 시안 C의 물건 그림: 벽 단말기, 감열지 (Gemini, 2026-11-18, ①② 뽑음)
 
 **왜:** UI를 시안 C로 정했다(core 1-6 "UI 시안 C", `art-spec.md` 3절). UI 틀은 코드가 그리고, 그림은 **가게 안 물건**만 뽑는다. 시안 화면 `../prototype/ui-mockups.html`(4번 키)에서 코드로 그려 둔 자리표시를 이 그림으로 바꾼다. 감열지는 단말기 아래 틈에서 나오므로 **출력기를 따로 그리지 않고 단말기에 출구를 넣는다.** 그래서 뽑을 것은 단말기 하나와 종이 시트 하나다.
 
@@ -604,6 +604,8 @@ no text, no numbers, no logo, no watermark, no sparkle mark.
 
 #### ③ (선택) 녹취록 종이 (`1N-transcript-01.png`)
 지금은 코드로 그린 종이(`#9F9880`)로 충분하다. 단말기와 감열지를 넣어 본 뒤 종이가 떠 보이면 뽑는다. ②의 문장에서 대상만 바꾼다: `one blank sheet of printed transcript paper, portrait, about 1.2 times taller than wide, with a row of small round perforation holes along the left and right edges (old continuous printer paper), slightly wrinkled`, Canvas 1024x1024, 점 약 12px.
+
+**결과 (11-18, 첫 시도에 채택):** `1L-terminal-01.png`(1774x887): 네온 테두리 없음, 화면은 고르게 비어 있음(평균 색 #271B14), 아래 틈과 호박색 표시등, 반짝이 없음. 점 약 10.5px → 0.262배로 줄이면 배경 점(약 2.75px)과 맞고 폭 301px라 배치 C의 자리와 같다. 화면 영역은 누끼 기준 (77,188)~(1072,515), 틈은 (175,546)~(963,578). 화면 높이가 시안 기준 약 86px라 상태를 세 줄로 줄였다(평판은 작은 칸 5개). `1M-slip-01.png`(1536x1024): 요청보다 좁고(약 270px) 밝아서 0.5배(점 약 4px, 배경의 1.4배)로 쓰고 코드로 어둡게 한다(brightness .68). 굵은 검은 윤곽선이 있다. 원본은 Gemini에서 webp로 받아 png로 바꿨다. 누끼: `cutout_ui.py`에 두 시트를 추가 → `processed/1L-terminal.png`, `1M-slip-short/medium/long.png`.
 
 **받으면 확인:** 화면 부분이 고르게 어둡고 비어 있는지(코드가 호박색 글자를 얹음), 네온 테두리가 없는지, 점 크기(시안 화면에 얹어 배경과 비교), 분홍 없음. 누끼는 `tools/cutout_ui.py` 방식(거리 22)으로 하고, 화면 영역의 좌표를 재서 `ui-mockups.html`의 장부 단말기 자리표시를 교체한다.
 

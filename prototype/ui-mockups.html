@@ -212,12 +212,13 @@ function hotspots(showTip) {
 
 // ═══════════ 시안 A: 가게 물건형 ═══════════
 function renderA(c) {
-  // 1) 벽에 붙은 장부 단말기(코드로 그린 자리표시. 나중에 같은 질감의 물건 그림으로 바꿀 자리)
+  const rep = '■'.repeat(ST.rep) + '□'.repeat(ST.repMax - ST.rep);
+  if (c) { terminalArt(rep); return renderRest(c, 14, 8, 301, 163); }
+  // 1) 벽에 붙은 장부 단말기(코드로 그린 자리표시. 시안 C는 그림 1L로 바뀜)
   const bx = 24, by = 20, bw = 300, bh = 138;
   el('div', 'abs a-board', { ...pos(bx, by, bw, bh), zIndex:2 });
   [[6,6],[bw-12,6],[6,bh-12],[bw-12,bh-12]].forEach(([x,y]) => el('div', 'a-screw', { ...pos(bx+x, by+y), zIndex:2 }));
   const g = el('div', 'a-glass', { ...pos(bx + 18, by + 14, bw - 36, bh - 30), zIndex:2 });
-  const rep = '■'.repeat(ST.rep) + '□'.repeat(ST.repMax - ST.rep);
   const rows = [
     [`${ST.day}일째`, ''],
     [`자리세 ${ST.rent}`, ` · ${ST.rentIn}일 뒤`],
@@ -235,6 +236,42 @@ function renderA(c) {
     slip.textContent = '내일 자리세\n납부일 (40)';
     requestAnimationFrame(() => requestAnimationFrame(() => slip.style.transform = 'translateY(0)'));
   }
+  renderRest(c, bx, by, bw, bh);
+}
+
+// 시안 C: 그림 1L(벽 단말기)과 1M(감열지). 배율 TK는 점 크기를 배경(화면에서 약 2.75px)에 맞춘 값:
+// 단말기 그림의 점이 약 10.5px → 0.262배면 약 2.75px. 결과 폭 301px로 원래 자리(300px)와 거의 같다.
+const P = '../art/processed/';
+const TK = 0.262, TX = 14, TY = 8;
+function terminalArt(rep) {
+  el('img', 'abs', { ...pos(TX, TY, Math.round(1150 * TK), Math.round(624 * TK)), zIndex:2, imageRendering:'pixelated' }).src = P + '1L-terminal.png';
+  // 화면(그림 좌표 77,188 ~ 1072,515) 위에 약한 주사선과 호박색 글자
+  const sx = TX + Math.round(77 * TK), sy = TY + Math.round(188 * TK), sw = Math.round(995 * TK), sh = Math.round(327 * TK);
+  const g = el('div', 'abs', { ...pos(sx, sy, sw, sh), zIndex:2, overflow:'hidden',
+    background:'repeating-linear-gradient(0deg, rgba(0,0,0,.22) 0 2px, transparent 2px 4px)' });
+  // 화면 높이가 약 86px라 세 줄로 줄였다(평판을 첫 줄로)
+  // 평판은 글자(■) 대신 작은 칸 5개(점 2px 단위)로 그려 한 줄에 들어가게
+  const cells = Array.from({ length: ST.repMax }, (_, k) =>
+    `<i style="display:inline-block;width:8px;height:12px;margin-right:2px;vertical-align:1px;${k < ST.rep ? 'background:#f4a640;box-shadow:0 0 4px rgba(244,140,40,.45)' : 'box-shadow:inset 0 0 0 2px #8a5a22'}"></i>`).join('');
+  [[`${ST.day}일째   `, `평판 ${cells}`], [`자리세 ${ST.rent}`, ` · ${ST.rentIn}일 뒤`], [`소지금 ${ST.cash}`, '']].forEach(([a, b], i) => {
+    const r = document.createElement('div'); r.className = 'px'; r.style.cssText = `position:absolute;left:8px;top:${5 + i * 26}px;line-height:26px`;
+    r.innerHTML = `<span class="amber">${a}</span><span class="amber${i ? ' dim' : ''}">${b}</span>`; g.appendChild(r);
+  });
+  // 감열지: 단말기 아래 틈(그림 좌표 175,546 ~ 963,578)에서 나온다. 단말기 뒤(z 1)에서 아래로 밀려 내려옴.
+  if (S.alert) {
+    const slotX = TX + Math.round(569 * TK), slotY = TY + Math.round(562 * TK);
+    const w = 136, h = Math.round(307 / 271 * w);   // 1M-slip-short(271x307)을 0.5배: 점 약 4px(배경의 1.4배)
+    // 틈 위쪽은 보이지 않게 틈 높이부터 잘라 보여 준다
+    const clip = el('div', 'abs', { ...pos(slotX - w / 2, slotY, w, h), zIndex:3, overflow:'hidden' });
+    const slip = document.createElement('div'); clip.appendChild(slip);
+    Object.assign(slip.style, { position:'absolute', inset:0, transform:'translateY(-100%)', transition:'transform .9s steps(9)' });
+    slip.innerHTML = `<img src="${P}1M-slip-short.png" style="position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;filter:brightness(.68) saturate(.8)">` +
+      `<div class="px9" style="position:absolute;left:12px;top:${h - 92}px;color:#2b2630;line-height:24px">내일 자리세\n납부 (40)</div>`;
+    requestAnimationFrame(() => requestAnimationFrame(() => slip.style.transform = 'translateY(0)'));
+  }
+}
+
+function renderRest(c, bx, by, bw, bh) {
   // 3) 왼쪽 벽 초록 화면: 알림이 있으면 깜빡인다
   el('div', 'abs', { ...pos(22, 200, 40, 46), background:'rgba(160,255,200,.0)', animation: S.alert ? 'blink 1s steps(2) infinite' : 'none', zIndex:1 });
 
