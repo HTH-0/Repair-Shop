@@ -648,6 +648,113 @@ no text, no numbers, no logo, no watermark, no sparkle mark.
 **3차 요청 (`4F-crt-03.png`):** 첨부는 1A와 0A만(단말기 1L은 따뜻한 회갈색이라 뺌). 몸체 색을 1A에서 뽑은 값으로 박음(그늘 `#16172B`, 중간 `#222C3E`·`#263746`, 밝은 곳 `#334454`·`#47545B`), 화면은 거의 검은 유리에 어두운 청록빛, 시점은 0A처럼 가운데(오른쪽)를 향해 돌아 왼쪽 옆면이 보이게, 폭과 높이가 같게, 점은 "물건 전체가 블록 약 50개 폭"으로.
 **받으면 확인:** 화면이 고르게 어둡고 비어 있는지, 네온 테두리와 분홍이 없는지, 단말기(1L)와 같은 가게 물건으로 보이는지, 점 크기. 처리: `cutout_ui.py`에 시트 추가 → `build_world.py`에 `crt.png` 추가(폭 52px) → `stage.js`의 CRT 점선 자리를 그림으로 바꾼다.
 
+**3차를 ChatGPT용으로 고침 (11-18):** 첨부를 `1A-shop-05.png`, `0A-styleframe-03.png`, `palette-room-v1.png` 세 장으로 하고, 색 값을 글자로 쓰는 대신 견본 그림을 따르게 했다(단말기 3차에서 효과 확인). 모양이 맞고 색만 틀리면 같은 대화에서 색만 고친다.
+
+**3차 판정 (11-18, 채택, `4F-crt-03.png`, 원본 webp는 본인 보관):** 색 212°·채도 25·명도 22(1A와 같은 계열), 밝기 48/49/3%, **왼쪽 옆면이 보여 0A와 같은 방향**, 윤곽 232°·명도 9, 점 약 0.86px, 화면 편차 6, 받침 구성 모두 있음. 남은 것: 폭/높이 1.24(0A 약 1.04, 두 번 연속 납작하지만 CRT로 읽힘), 단말기와 같은 "네 모서리 볼트" 반복(AI 티, 다음 요청부터 막음). 본게임 CRT를 교체하고 색 보정(`fit_room`)은 쓰지 않는다.
+
+### 8-12. 카운터 물건 ②: 호출 벨, 녹음기 (ChatGPT, 2026-11-18 요청문 작성)
+
+**자리:** 창 오른쪽 아래 카운터 앞, 바닥 y 196. 월드 크기 목표: 벨 폭 약 20px, 녹음기 폭 약 28px(배치 C, 0A 비율로 판정 때 다시 봄). 두 물건을 한 장에 같이 뽑아 크기와 질감을 맞춘다. 저장 `generated/4G-bell-recorder-01.png`.
+**첨부:** `1A-shop-05.png`, `0A-styleframe-03.png`(카운터 앞의 벨과 녹음기 생김새), `palette-room-v1.png`.
+**색:** 녹음기 몸체는 견본의 남색 철판. 벨은 크롬이라 견본보다 밝은 차가운 회청색 반사를 허용하되 형광·분홍은 금지. 녹음기의 빨간 불, 벨의 밝은 반사점 하나만 빛.
+**점 크기:** 월드에서 벨 약 20블록, 녹음기 약 28블록 폭이 되게 블록 수로 지정.
+**판정 (11-18, 둘 다 채택, `4G-bell-recorder-01.png`, 원본 webp는 본인 보관):** 벨 색 207°·채도 20·명도 27(크롬이라 밝은 점 14%, 허용), 녹음기 208°·21·23, 윤곽 남색, 녹음기/벨 폭 1.44(요청 1.4), 구성(돔·받침·꼭지 / 카세트 창·버튼 셋·빨간 불) 모두 있음. 남은 것: 요청보다 2배 곱게 그려져 게임에서 점이 배경의 약 0.5배(형태는 남음), 빨간 불이 1점이라 장면 빛(코드, 숨쉬는 빛)으로 살렸다.
+
+### 8-13. 새 기준 화면 0B: 톤앤매너 v2 (ChatGPT, 2026-11-18 요청문 작성)
+
+**왜:** 지금 화면이 칙칙하고 AI 그림 티가 난다(본인). 참고작을 재 보니 밝은 끝이 없고(상위 10% L 35, 참고작 54 이상), 1A가 진짜 점그림이 아니었다. 규칙은 [art-spec.md](art-spec.md) 0절. 0B는 0A처럼 **목표 그림이고 게임 재료가 아니다.** 여기서 색, 밝기, 빛, 소품 분위기를 정한 뒤 배경과 물건을 다시 만든다.
+**첨부 2장:** ① `layouts/shop-layout-v2.png`(바탕 없는 배치. 좌표는 `game/js/stage.js`와 같고 4배 크기) ② `palette-tone-v2.png`(색 견본). 1A, 0A, 참고작 그림은 넣지 않는다(옛 그림체와 남의 그림이 따라오지 않게).
+**결과 저장:** `generated/0B-styleframe-01.png`(번호를 올려 가며). 원본 webp는 본인 보관.
+
+```
+Make ONE finished game screenshot mockup, wide 16:9, for a small pixel art game about a run-down repair shop in a cyberpunk city.
+The player sits behind the counter, looking straight ahead through a service window at a customer outside.
+
+ATTACHMENTS
+- Image 1 is a LAYOUT GUIDE only: gray background with colored boxes. Put each element inside its box. Do NOT copy the gray, the boxes or their colors.
+  white thick box = the service window opening. cyan box = the customer (behind the glassless window, waist up).
+  white line = the top edge of the counter; everything below it is the counter front and a drawer cabinet.
+  white small boxes at the bottom = top row of 6 drawers (open, usable); light gray boxes below = locked drawers.
+  orange-yellow box top left = a wall-mounted status terminal with a dark empty amber-tinted screen.
+  green box = an old boxy CRT terminal on the counter, empty dark green screen, turned slightly toward the center so its left side shows.
+  blue boxes = two small analysis devices on the counter.
+  red box = a desk call bell. pink box = a small cassette voice recorder with one red light.
+  orange box = a metal toolbox. yellow box = a thick worn manual on a small pile of papers.
+  purple box = a license display case on the wall: a glass-fronted cabinet with two small cream license plates and empty slots.
+- Image 2 is the COLOR SWATCH. Use ONLY these colors. The width of each patch shows how much of the picture it should cover:
+  top row = walls, metal and shadows (most of the picture), middle row = the bright things, bottom row = small accents.
+
+STYLE (most important)
+- Real hand-made pixel art: the whole picture is drawn on a 480x270 pixel grid and enlarged with hard square pixels. Every pixel the same size.
+- Flat color areas, 2-3 shades per material, no gradients, no blur, no soft airbrush glow, no noise or grain, no smudgy texture.
+- Outlines are a dark color of the object, not pure black.
+- Calm, readable and simple. Large plain wall areas. Details are grouped around the counter and the window, not spread evenly everywhere.
+
+LIGHT AND MOOD
+- The shop interior is muted gray-teal and gray-green at MEDIUM brightness, not dark navy. Shadows are almost colorless dark gray.
+- Two light sources only:
+  1) a cold white light falling from above the window onto the customer, like a stage spotlight, with a soft-edged oval of light on the window sill;
+  2) a warm amber desk lamp on the counter, lighting the bell, recorder and the drawer handles.
+- The usable objects (terminal, CRT, bell, recorder, toolbox, manual, drawers, license case) are the BRIGHTEST things in the shop, clearly lighter than the walls.
+- Outside the window: a night street, dark and cool, with only one or two small neon signs (pink, cyan) far away. The neon stays outside.
+- The customer: an ordinary cyberpunk shop visitor, techwear jacket, one small cybernetic detail, lit by the white spotlight from above
+  and with a thin pink or cyan rim light from the street behind.
+- Cyberpunk feeling comes from props, not from neon: a torn wanted poster and an advertisement poster with pictures only (no letters) on the wall,
+  a spare cybernetic hand on a hook, loose cables hanging from the ceiling, a few stickers on the CRT. Rust in a few spots only.
+
+DO NOT
+- No text, letters, numbers or logos anywhere (screens, posters, stickers, labels). No UI panels, no speech bubbles, no buttons.
+- No watermark, no sparkle mark, no neon edges on the interior objects, no purple-navy color cast.
+```
+
+**받으면 확인할 것(Claude, 기준표 + 숫자):** ① 배치 상자대로 놓였는지(4배 좌표로 비교) ② 진짜 점그림인지(점 크기가 고른지, 4x4 칸 중 평평한 칸 비율, 색 수) ③ 밝기 L 하위10/중앙/상위10, 그늘 채도, 강한 색 비율과 계열을 art-spec 0절 목표와 비교 ④ 쓰는 물건이 벽보다 밝은지 ⑤ 빛이 두 가지인지 ⑥ 글자·로고·워터마크·반짝이 없는지 ⑦ Probably Stolen과 닮지 않았는지(`_private/refs/ps-08.jpg`와 나란히). 판정은 본인이 "괜찮다 / 별로다"로.
+**모양은 맞고 색만 틀리면** 같은 대화에서 색만 고친다(ChatGPT는 같은 대화의 색 수정이 먹었다).
+
+**1차 판정 (11-18, `0B-styleframe-01.png`, 1672x941, 보류: 같은 대화에서 수정):** 숫자는 art-spec 0절 목표와 비교.
+- 통과: 중앙 밝기 L 29(목표 30 안팎, 지금 게임 17), 어두운 곳 9%(지금 59%), 그늘 채도 3(목표 10 이하), 손님 창 위 흰 조명과 그 출처(등), 창밖 네온은 작은 분홍·청록 둘, 소품(수배지, 의수 광고, 걸린 의수, 늘어진 전선, CRT 스티커), 진열장, 벨·녹음기·CRT·단말기·책·왼쪽 분석 장비 자리 맞음, 서랍 6칸, 벽이 넓게 비어 읽기 쉬움, Probably Stolen과 닮지 않음(훨씬 단색).
+- 불합격 ① **밝은 끝 부족:** 상위 10% L 48(목표 60 이상). ② **쓰는 물건이 벽보다 밝지 않음:** 물건 중앙 L CRT 28, 단말기 21, 공구함 37, 진열장 31 vs 빈 벽 32~38(벨 47만 밝음). ③ **색이 너무 적음:** 강한 색 1.0%(목표 3~10%), 채도 중앙 4. 회색 단색이라 이번엔 "회색으로 칙칙". ④ 호박색 작업등이 그림에 없고 카운터 위 빛만 그러데이션으로 번짐. ⑤ 오른쪽 분석 장비가 없고 공구함이 그 자리로 옴. ⑥ 창이 유리 낀 금속 액자처럼 보여 손님이 화면 속 사람 같음(요청은 유리 없는 창구). ⑦ 손님 테두리빛이 몸 전체를 감싼 선(스티커 윤곽처럼 보임). ⑧ 서랍 아래 줄 자물쇠 없음, 수배지에 글자 같은 줄.
+- 점그림: **여전히 가짜.** 색 85,070개, 블록 간격 3~6px로 고르지 않고 경계가 흐림. 다만 1A보다 덩어리가 크고 단순하다. 0B는 목표 그림이라 이 단계에서는 색·밝기·구성을 보고, 점그림은 배경을 다시 만들 때 해결한다.
+- **2차(같은 대화에서 수정 요청):** 위 ①~⑧을 고치는 문장. 원문은 이 대화에서 준 것.
+**2차 판정 (11-18, 같은 대화 수정본 두 장 `0B-styleframe-02a.png`, `02b.png`):**
+
+| | 02a | 02b | 목표 |
+|---|---|---|---|
+| 중앙 / 상위 10% 밝기 | L 29 / 48 | 30 / 45 | 30 안팎 / 60 이상 |
+| 강한 색 | 2.7% (노랑 64, 초록 28) | 2.2% (노랑 75, 주황 12) | 3~10% |
+| 쓰는 물건 vs 빈 벽 (중앙 L) | CRT 50, 단말기 37, 서랍 48, 책 44 vs 벽 27~35 | CRT 41, 단말기 31, 서랍 42, 책 48 vs 벽 24~32 | 물건이 더 밝게 |
+| 배치 | 벨·녹음기 맞음. 오른쪽 장비와 공구함은 약 30 왼쪽 | 벨·녹음기가 약 20 왼쪽으로 밀림 | layout-v2 |
+| 글자 | 없음(화면에 가로 줄만) | **간판 두 개와 수배지에 글자 같은 모양** | 없음 |
+| 자물쇠 | 5개(오른쪽 끝 하나 빠짐) | 6개 | 6개 |
+
+공통 통과: 유리 없는 창(액자 느낌 사라짐), 작업등이 그려지고 빛 웅덩이 생김, 손님 테두리빛이 한쪽(분홍)만, 오른쪽 분석 장비 추가, 그늘 채도 3. 공통 남음: 그림 전체 상위 10%가 48 이하(넓은 벽이 대부분이라. 물건만 보면 02a는 60~70), 가짜 점그림(색 10만 개 이상).
+**추천: 02a.** 물건이 벽보다 확실히 밝고 색(CRT 초록, 단말기 호박)이 살아 있으며 글자가 없다. 02b는 글자 모양과 배치 밀림이 있다.
+
+### 8-14. v2 층별 재료 ①: 빈 가게 껍데기 (ChatGPT, 0B-02a를 뽑은 대화에서 이어서, 2026-11-18 요청문 작성)
+
+**왜:** 0B는 목표 그림이라 잘라 쓰지 않는다. 코드로 그릴 것(화면 글자, 빛 웅덩이, 램프 등)을 뺀 나머지를 층마다 따로 만들어 합친다(art-spec 0절 "만드는 방식"). 같은 대화에서 이어서 요청해 색, 질감, 시점을 맞춘다. 첫 층은 물건이 하나도 없는 가게 껍데기다.
+**저장:** `generated/5A-shell-01.png`. 받으면 창 구멍(마젠타)을 투명으로 빼고 480x270으로 줄여 `game/img/shop.png` 자리에 넣는다.
+**껍데기에 넣는 것:** 벽, 창틀(유리 없음), 카운터 윗면과 앞판, 천장 등 기구(빛 원뿔은 빼고), 수배지와 의수 광고 포스터, 걸린 의수, 늘어진 전선과 관, 녹 몇 군데. **빼는 것:** 쓰는 물건 전부, 서랍장, 손님, 창밖, 빛 웅덩이.
+
+```
+Now make the EMPTY version of this exact same shop, for use as a game background layer.
+Same camera, same framing, same size and position of every part, same colors, same pixel size and drawing style.
+
+KEEP: the walls, the window frame, the counter top and the counter front panel, the ceiling lamp fixture (only the fixture),
+the wanted poster, the cybernetic arm poster, the spare cybernetic hand on its hook, the hanging cables and pipes, the few rust spots.
+
+REMOVE completely, and paint plain wall or plain counter where they were:
+- every object on the counter: the CRT, both analysis devices, the desk lamp, the bell, the recorder, the toolbox, the books and papers
+- the wall status terminal and the license display case (plain wall behind them)
+- the whole drawer cabinet under the counter (plain dark counter front panel there)
+- the customer and the whole street outside: fill the window opening with flat solid magenta #FF00FF, edge to edge, no gradient
+- all light effects: no white light cone, no amber pool of light on the counter. Light the room evenly and softly from above, medium brightness.
+
+No text, no letters, no logos, no watermark, no sparkle mark.
+```
+
+**받으면 확인할 것:** ① 창 구멍, 카운터 윗면 선(y 196), 서랍 자리가 0B-02a와 같은 자리인지(겹쳐 보기) ② 지운 자리가 얼룩 없이 평평한지 ③ 마젠타가 창 구멍에만 있고 가장자리에 번짐이 없는지 ④ 색과 밝기가 0B-02a의 벽과 같은지(벽 중앙 L 27~35, 채도 3~4) ⑤ 빛 원뿔·빛 웅덩이가 남지 않았는지.
+**다음 층(같은 대화):** 물건을 하나씩 마젠타 배경에 따로 뽑는다(벽 단말기 → CRT → 분석 장비 → 작업등 → 벨·녹음기 → 공구함·책 → 자격패 진열장 → 서랍장). 화면은 비워 두고(글자는 코드), 빛은 굽지 않는다.
+
 ## 9. 수리 장면 요청문 (제미나이, 2026-11-15, 아래 9-4가 실제로 쓴 최종본)
 
 수리 미니게임(코드 시연: `../prototype/repair-demo.html`)의 자리표시를 그림으로 바꾸기 위한 요청이다. 동작은 코드가 하고, 그림은 **고정된 물건 한 장씩**만 필요하다. 상세한 이유는 core 1-2-3과 HANDOFF 3절.

@@ -9,7 +9,7 @@
                 기준 화면 0A는 목표 그림이라 재료로 쓰지 않는다(art-spec). 카운터 물건, 서랍장, 손님은 따로 뽑아 얹는다.
 - view.png      창밖 풍경 1C(전체를 깔고 가게 그림의 창 구멍으로 보인다).
 - ledge.png     창 바닥 선반 1D.
-- terminal.png  벽 단말기(1L-terminal-03).   slip.png  감열지(1M-slip-short).   crt.png  CRT 단말기(4F).
+- terminal.png  벽 단말기(1L-terminal-03).   slip.png  감열지(1M-slip-short).   crt.png  CRT(4F-crt-03).  bell.png, recorder.png(4G).
 좌표는 game/js/stage.js의 W 상수와 맞춘다.
 """
 from pathlib import Path
@@ -45,7 +45,7 @@ def view():
 
 
 def ledge():
-    im = Image.open(ART / 'generated/1D-ledge-01.png').convert('RGBA')   # 장면 시험(scene-test)과 같은 비율: 화면 폭의 약 54%
+    im = Image.open(ART / 'generated/1D-ledge-01.png').convert('RGBA')   # 옛 장면 시험(11-17, 폐기)과 같은 비율: 화면 폭의 약 54%
     a = np.asarray(im).copy()
     R, G, B = (a[..., i].astype(int) for i in range(3))
     a[(R > 170) & (B > 170) & (G < 110), 3] = 0          # 마젠타 배경
@@ -94,9 +94,10 @@ if __name__ == '__main__':
         'terminal.png': sprite(ART / 'processed/1L-terminal-03.png', 105 / 1007),
         # 감열지 그림의 점은 약 8px → 폭 47px(점 약 1.1px).
         'slip.png': sprite(ART / 'processed/1M-slip-short.png', 47 / 336),
-        # 카운터 물건. 크기는 기준 화면 0A의 같은 물건 비율(CRT 약 68px 폭), 색은 방의 빛 쪽으로 보정.
-        # keep = 화면 유리(초록은 그대로). 좌표는 68px 폭 그림 기준.
-        'crt.png': fit_room(sprite(ART / 'processed/4F-crt.png', 68 / 811), keep=(10, 9, 53, 35)),
+        # 카운터 물건. 크기는 기준 화면 0A의 같은 물건 비율. 색은 그림 단계에서 판정 통과(색 보정 없음).
+        'crt.png': sprite(ART / 'processed/4F-crt-03.png', 68 / 752),
+        'bell.png': sprite(ART / 'processed/4G-bell.png', 20 / 396),
+        'recorder.png': sprite(ART / 'processed/4G-recorder.png', 28 / 570),
     }
     for name, im in jobs.items():
         im.save(OUT / name)

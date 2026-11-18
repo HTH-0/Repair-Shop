@@ -89,6 +89,7 @@
     const sh = document.createElement('div'); sh.className = 'shadow'; Object.assign(sh.style, { left: o.r[0] + 2 + 'px', top: o.r[1] + o.r[3] - 2 + 'px', width: o.r[2] - 4 + 'px' }); $('decos').appendChild(sh);
     const im = document.createElement('img'); im.className = 'art'; im.src = 'img/' + o.art; im.alt = '';
     Object.assign(im.style, { left: o.r[0] + 'px', top: o.r[1] + 'px' }); $('decos').appendChild(im);
+    if (o.led) { const d = document.createElement('div'); d.className = 'led'; Object.assign(d.style, { left: o.led[0] + 'px', top: o.led[1] + 'px' }); $('decos').appendChild(d); }
     if (o.screen) { const d = document.createElement('div'); d.id = 'crtscr'; const [x, y, w, h] = o.screen; Object.assign(d.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); $('decos').appendChild(d); }
   });
   const hots = {};

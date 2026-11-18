@@ -1,4 +1,4 @@
-"""UI 시트와 물건(1E~1M, 2D, 4F) 누끼와 조각 나누기. 크기는 바꾸지 않는다.
+"""물건 시트(1L, 1M, 4F, 4G) 누끼와 조각 나누기. (옛 UI 시트 1E~1K, 2D는 11-18 폐기) 크기는 바꾸지 않는다.
 
 사용: python cutout_ui.py <원본 폴더(generated)> <결과 폴더(processed)>
 
@@ -71,21 +71,14 @@ def pad_same(imgs, anchor='center'):
 
 
 SHEETS = {
-    '1E-uipanel-01.png': ['1E-uipanel'],
-    '1F-icons-01.png': ['1F-icon-calendar', '1F-icon-house', '1F-icon-coins', '1F-icon-star', '1F-icon-warning'],
-    '1G-bubble-01.png': ['1G-bubble-body', '1G-bubble-tail-left', '1G-bubble-tail-right'],
-    '1H-buttons-01.png': ['1H-button-normal', '1H-button-pressed', '1H-button-disabled'],
-    '1I-window-01.png': ['1I-window'],
-    '1J-log-01.png': ['1J-log-customer', '1J-log-player', '1J-pin'],
-    '1K-tags-01.png': ['1K-nametag', '1K-banner-info', '1K-banner-alert'],
-    '2D-drawer-01.png': ['2D-drawer-empty', '2D-drawer-selected', '2D-drawer-locked', '2D-drawer-stocked', '2D-count-badge'],
     '1L-terminal-03.png': ['1L-terminal-03'],                                # 시안 C 벽 단말기 3차(11-18 채택)
     '1M-slip-02.png': ['1M-slip-short', '1M-slip-medium', '1M-slip-long'],  # 시안 C 감열지(11-18)
-    '4F-crt-01.png': ['4F-crt'],                                             # 카운터 물건 CRT(11-18)
+    '4F-crt-03.png': ['4F-crt-03'],                                          # 카운터 물건 CRT 3차(11-18 채택)
+    '4G-bell-recorder-01.png': ['4G-bell', '4G-recorder'],                   # 호출 벨, 녹음기(11-18 채택)
 }
 # 같은 크기 칸에 맞출 조각의 번호(바꿔 끼우는 쌍). 시트에 없으면 맞추지 않는다.
-PAD = {'1H-buttons-01.png': [0, 1, 2], '1J-log-01.png': [0, 1], '1K-tags-01.png': [1, 2], '2D-drawer-01.png': [0, 1, 2, 3]}
-ANCHOR = {'2D-drawer-01.png': 'bottom'}
+PAD = {}      # 시트별로 여백을 줄 조각 번호(옛 UI 시트용, 11-18 UI 재료 폐기로 비움)
+ANCHOR = {}
 
 if __name__ == '__main__':
     inp, outp = Path(sys.argv[1]), Path(sys.argv[2])

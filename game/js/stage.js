@@ -13,10 +13,10 @@
     sub: { x: 140, bottom: 176, w: 200 },
     // 클릭하는 물건 (x, y, w, h). art: 그림이 있으면 파일 이름, 없으면 자리 표시만 한다.
     obj: {
-      crt:  { r: [4, 142, 68, 54],   name: 'CRT', job: '패킷 분석', key: 'A', art: 'crt.png', screen: [16, 152, 38, 24] },  // 카운터 윗면(y 182~207)에 받침이 놓이게
+      crt:  { r: [4, 141, 68, 55],   name: 'CRT', job: '패킷 분석', key: 'A', art: 'crt.png', screen: [25, 149, 37, 27] },  // CRT 3차, 받침이 카운터 윗면(y 196)
       tool: { r: [408, 169, 35, 27], name: '공구함', job: '수리', key: 'F' },
-      bell: { r: [297, 179, 20, 17], name: '호출 벨', job: '', key: 'Space' },
-      rec:  { r: [319, 179, 28, 17], name: '녹음기', job: '대화 다시 보기', key: 'R' },
+      bell: { r: [297, 179, 20, 17], name: '호출 벨', job: '', key: 'Space', art: 'bell.png' },
+      rec:  { r: [319, 182, 28, 14], name: '녹음기', job: '대화 다시 보기', key: 'R', art: 'recorder.png', led: [343, 191] },
       book: { r: [445, 165, 33, 31], name: '실무 가이드', job: '읽기', key: 'G' },
     },
     // 그림이 아직 없는 장식 물건(자리 표시만): 장비 둘, 자격패 진열장

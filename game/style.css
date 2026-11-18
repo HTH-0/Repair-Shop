@@ -38,6 +38,9 @@ body { color: var(--ink); -webkit-font-smoothing: none; font-smooth: never; }
 
 /* 물건 그림. CRT 화면은 대기 중 약한 주사선과 깜빡이는 커서(코드). */
 .art { z-index: 3; }
+/* 녹음기 빨간 불: 그림에서는 1점이라 장면 빛으로 살린다(작게 번지며 느리게 숨쉼) */
+.led { position: absolute; z-index: 4; width: 1px; height: 1px; background: #ff5a46; box-shadow: 0 0 2px 1px rgba(255, 70, 50, .55); animation: ledb 2.4s ease-in-out infinite; pointer-events: none; }
+@keyframes ledb { 50% { box-shadow: 0 0 1px 0 rgba(255, 70, 50, .3); } }
 .shadow { position: absolute; z-index: 3; height: 3px; background: rgba(6, 8, 18, .55); border-radius: 2px; }
 #crtscr { position: absolute; z-index: 3; overflow: hidden; pointer-events: none;
   background: repeating-linear-gradient(0deg, rgba(125, 255, 178, .05) 0 1px, transparent 1px 2px); }
