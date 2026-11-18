@@ -260,12 +260,12 @@ function terminalArt(rep) {
   // 감열지: 단말기 아래 틈(그림 좌표 175,546 ~ 963,578)에서 나온다. 단말기 뒤(z 1)에서 아래로 밀려 내려옴.
   if (S.alert) {
     const slotX = TX + Math.round(569 * TK), slotY = TY + Math.round(562 * TK);
-    const w = 136, h = Math.round(307 / 271 * w);   // 1M-slip-short(271x307)을 0.5배: 점 약 4px(배경의 1.4배)
+    const w = 134, h = Math.round(353 / 336 * w);   // 1M-slip-short(336x353, 점 약 8px)을 0.4배: 점 약 3.2px(배경의 1.2배)
     // 틈 위쪽은 보이지 않게 틈 높이부터 잘라 보여 준다
     const clip = el('div', 'abs', { ...pos(slotX - w / 2, slotY, w, h), zIndex:3, overflow:'hidden' });
     const slip = document.createElement('div'); clip.appendChild(slip);
     Object.assign(slip.style, { position:'absolute', inset:0, transform:'translateY(-100%)', transition:'transform .9s steps(9)' });
-    slip.innerHTML = `<img src="${P}1M-slip-short.png" style="position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;filter:brightness(.68) saturate(.8)">` +
+    slip.innerHTML = `<img src="${P}1M-slip-short.png" style="position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated">` +
       `<div class="px9" style="position:absolute;left:12px;top:${h - 92}px;color:#2b2630;line-height:24px">내일 자리세\n납부 (40)</div>`;
     requestAnimationFrame(() => requestAnimationFrame(() => slip.style.transform = 'translateY(0)'));
   }
