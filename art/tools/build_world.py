@@ -9,7 +9,7 @@
                 기준 화면 0A는 목표 그림이라 재료로 쓰지 않는다(art-spec). 카운터 물건, 서랍장, 손님은 따로 뽑아 얹는다.
 - view.png      창밖 풍경 1C(전체를 깔고 가게 그림의 창 구멍으로 보인다).
 - ledge.png     창 바닥 선반 1D.
-- terminal.png  벽 단말기(1L).   slip.png  감열지(1M-slip-short).
+- terminal.png  벽 단말기(1L).   slip.png  감열지(1M-slip-short).   crt.png  CRT 단말기(4F).
 좌표는 game/js/stage.js의 W 상수와 맞춘다.
 """
 from pathlib import Path
@@ -64,6 +64,26 @@ def sprite(path, scale):
     return shrink(im, (round(im.width * scale), round(im.height * scale)))
 
 
+# 방의 빛: 1A에서 물건이 놓이는 벽 주변의 평균색. 물건 그림을 이 빛 쪽으로 당겨 붙여 넣은 티를 줄인다.
+ROOM = np.array([37, 51, 70])
+
+
+def fit_room(im, amount=0.6, keep=None):
+    """물건 그림의 색을 방의 빛(ROOM) 쪽으로 채널별로 당긴다. 밝고 진한 빛(표시등, 화면 빛)과 keep 상자 안은 그대로 둔다."""
+    a = np.asarray(im).astype(float)
+    m = a[..., 3] > 0
+    gain = 1 + amount * (ROOM / a[m][:, :3].mean(0) - 1)
+    rgb = a[..., :3]
+    mx, mn = rgb.max(2), rgb.min(2)
+    glow = (mx > 150) & (mx - mn > 80)                  # 표시등처럼 밝고 채도 높은 점
+    out = np.clip(rgb * gain, 0, 255)
+    keepm = glow.copy()
+    if keep:
+        x0, y0, x1, y1 = keep; keepm[y0:y1, x0:x1] = True
+    out[keepm] = rgb[keepm]
+    return Image.fromarray(np.dstack([out, a[..., 3]]).astype(np.uint8), 'RGBA')
+
+
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)
     jobs = {
@@ -74,6 +94,9 @@ if __name__ == '__main__':
         'terminal.png': sprite(ART / 'processed/1L-terminal.png', 105 / 1150),
         # 감열지 그림의 점은 약 8px → 폭 47px(점 약 1.1px).
         'slip.png': sprite(ART / 'processed/1M-slip-short.png', 47 / 336),
+        # 카운터 물건. 크기는 기준 화면 0A의 같은 물건 비율(CRT 약 68px 폭), 색은 방의 빛 쪽으로 보정.
+        # keep = 화면 유리(초록은 그대로). 좌표는 68px 폭 그림 기준.
+        'crt.png': fit_room(sprite(ART / 'processed/4F-crt.png', 68 / 811), keep=(10, 9, 53, 35)),
     }
     for name, im in jobs.items():
         im.save(OUT / name)

@@ -78,12 +78,19 @@
   function tip(x, y, name, key) {
     const t = $('tip'); if (name == null) { t.style.display = 'none'; return; }
     t.innerHTML = name + (key ? '<span class="k">' + key + '</span>' : '');
-    t.style.display = 'block'; t.style.left = Math.min(x, W.w - t.offsetWidth - 2) + 'px'; t.style.top = Math.max(1, y - 13) + 'px';
+    t.style.display = 'block'; t.style.left = Math.max(1, Math.min(x, W.w - t.offsetWidth - 2)) + 'px'; t.style.top = Math.max(1, y - t.offsetHeight - 1) + 'px';
   }
   // 그림이 아직 없는 물건: 자리만 점선으로 표시한다(물건 그림을 뽑으면 img로 바꾼다)
   const ph = (x, y, w, h, name, parent) => { const d = document.createElement('div'); d.className = 'ph'; Object.assign(d.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); d.title = name + ' (그림 예정)'; $(parent).appendChild(d); };
   W.deco.forEach(([x, y, w, h, n]) => ph(x, y, w, h, n, 'decos'));
-  Object.values(W.obj).forEach(o => ph(...o.r, o.name, 'decos'));
+  Object.values(W.obj).forEach(o => {
+    if (!o.art) return ph(...o.r, o.name, 'decos');
+    // 바닥 그림자: 받침 아래 어두운 띠(물건이 카운터에 놓여 보이게)
+    const sh = document.createElement('div'); sh.className = 'shadow'; Object.assign(sh.style, { left: o.r[0] + 2 + 'px', top: o.r[1] + o.r[3] - 2 + 'px', width: o.r[2] - 4 + 'px' }); $('decos').appendChild(sh);
+    const im = document.createElement('img'); im.className = 'art'; im.src = 'img/' + o.art; im.alt = '';
+    Object.assign(im.style, { left: o.r[0] + 'px', top: o.r[1] + 'px' }); $('decos').appendChild(im);
+    if (o.screen) { const d = document.createElement('div'); d.id = 'crtscr'; const [x, y, w, h] = o.screen; Object.assign(d.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); $('decos').appendChild(d); }
+  });
   const hots = {};
   Object.entries(W.obj).forEach(([k, o]) => {
     const h = document.createElement('div'); h.className = 'hot';
