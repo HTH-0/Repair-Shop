@@ -153,6 +153,11 @@
     if (mode === 'closed') return newDay();
     if (mode === 'over') return restart();
   }
+  // 전체 화면: ` 키(1920x1080 모니터면 딱 4배). 다시 누르면 나온다.
+  addEventListener('keydown', e => {
+    if (e.key !== '`') return;
+    if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {});
+  });
   addEventListener('keydown', e => {
     if (e.key === 'Escape') { $('paper').hidden = true; return; }
     if (!$('modal').hidden || !$('modal2').hidden || e.target.tagName === 'SELECT') return;

@@ -1,6 +1,6 @@
 // 무대: 월드 좌표(480x270)와 화면 배율. 그림 위치는 모두 여기 한 곳에서 정한다.
 // 톤앤매너 v2(11-18, art-spec 0절): 바탕은 빈 가게 껍데기 5A-shell-02(img/shop.png, 창 구멍 투명) + 창밖(img/view.png, v2 창밖 전까지 옛 1C).
-// 기준 화면 0B는 보기만 하고 재료로 쓰지 않는다. 물건은 따로 뽑은 5B-* 그림(요청서 8-15)이고 크기는 art/tools/build_world.py의 SIZES.
+// 기준 화면 0B는 그대로 쓰지 않는다(바탕용으로 고쳐 만든 그림은 쓴다, 11-18 본인). 물건은 따로 뽑은 5B-* 그림(요청서 8-15)이고 크기는 art/tools/build_world.py의 SIZES.
 // 카운터 윗면은 y 186~196이고 창 바닥과 한 면이다(창턱에서 물건을 주고받는다). 카운터 물건은 바닥을 y 195에 맞춘다.
 (function (root) {
   const W = {
@@ -27,11 +27,14 @@
     drawer: { x0: 122, dx: 39.8, w: 38, h: 10, rows: [213, 226, 239, 252] },
   };
 
-  // 화면 배율: 정수배만 쓴다(점이 고르게 보이도록). ?fit=1이면 꽉 채운다(점 크기가 조금 불균일해짐).
-  const fit = new URLSearchParams(location.search).has('fit');
+  // 화면 배율(11-18 바꿈): 정수배가 딱 맞으면 정수배(점이 완전히 고름). 정수배로 하면 화면이 15% 넘게 남을 때는
+  // 창에 꽉 채운다(정수가 아닌 배율이라 일부 점이 1px 굵을 수 있지만 3배 근처에서는 거의 안 보인다).
+  // 예: 1440x800 창 → 정수배면 2배(960x540)라 크게 비어서 꽉 채우기 2.96배. 1920x1080 전체 화면 → 딱 4배.
+  // ?int=1이면 항상 정수배, ?fit=1이면 항상 꽉 채우기. 전체 화면은 ` 키(ui.js).
+  const q = new URLSearchParams(location.search), fit = q.has('fit'), intOnly = q.has('int');
   function scale() {
-    const r = Math.min(innerWidth / W.w, innerHeight / W.h);
-    const k = fit ? r : Math.max(1, Math.floor(r));
+    const r = Math.min(innerWidth / W.w, innerHeight / W.h), ki = Math.max(1, Math.floor(r));
+    const k = fit ? r : intOnly ? ki : (r / ki > 1.15 ? r : ki);
     const el = document.getElementById('world');
     el.style.transform = 'scale(' + k + ')';
     el.style.left = Math.round((innerWidth - W.w * k) / 2) + 'px';

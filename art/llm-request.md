@@ -796,6 +796,115 @@ No text, no letters, no logos, no watermark, no sparkle mark.
 각 문장은 이 대화에서 그대로 쓴 것이다. 공통 끝부분:
 `Same look, colors and drawing style as in the mockup. Seen straight from the front. No light glow, no cast shadow. Center it on a perfectly flat solid magenta #FF00FF background with a wide magenta margin. Nothing else in the picture. No text, no letters, no numbers, no logos, no watermark, no sparkle mark.`
 
+### 8-16. 바탕 한 장: 0B-02a를 바탕용으로 고친다 (ChatGPT, 2026-11-18 요청문 작성, **멈춤: 8-17 구조·시점 v3로 바뀜**)
+
+**왜 바꿨나:** 8-14·8-15처럼 물건을 하나씩 따로 뽑아 합쳤더니 정면 아이콘 모양, 굵은 윤곽, 카운터 위 한 줄 진열, 제각각인 시점, 납작한 그림자 때문에 스티커처럼 보였다(본인: "진짜 짜친다"). AI는 한 장면 안에서는 빛·시점·윤곽을 맞추지만 따로 그린 물건끼리는 못 맞춘다. 본인 제안("다 붙어 있는 배경도 있잖아")으로, 물건까지 한 장에 맞춰진 0B-02a를 바탕용으로 고쳐 쓴다. 원칙도 "목표 그림을 그대로 쓰지 않는다, 바탕용으로 고쳐 만든 것은 쓴다"로 바꿨다(art-spec 0절).
+**따로 얹는 것:** 손님, 창밖, 위 줄 서랍 상태(열림, 선택 램프, 부품 표시등), 화면 글자, 표시등, 마우스 올림 밝힘. 작업등을 끄는 것은 바탕 두 장(켜짐/꺼짐)을 바꿔 끼운다(코드 빛 도형은 뺀다).
+**대화:** 0B-02a를 뽑은 대화에서 이어서 하고, **`generated/0B-styleframe-02a.png`를 다시 첨부한다**(대화가 길어져 어느 그림인지 헷갈리지 않게).
+**저장:** ① 켜짐 `generated/5C-scene-on-01.png` ② 꺼짐 `generated/5C-scene-off-01.png` (원본 webp는 그대로 두고 PNG를 옆에).
+
+① 켜짐(첨부: 0B-02a)
+```
+Use the attached picture as the base and make the game BACKGROUND version of it.
+Keep everything else exactly the same: the same camera, the same wall, posters, hanging hand, cables, ceiling lamp,
+the same objects in the same places (wall terminal, CRT, both analysis devices, desk lamp, bell, recorder, toolbox, manual, license case, drawer cabinet),
+the same colors, the same lighting and the same pixel size and drawing style.
+
+Change only these:
+1. Remove the customer and the whole street outside: fill the window opening with flat solid magenta #FF00FF, edge to edge, no gradient.
+2. The window must reach down to the counter: its bottom edge is exactly at the height of the counter top, so the counter top runs straight
+   through the window opening as one flat sill. No wall strip and no frame bar between the window and the counter.
+   Keep the bell and the recorder standing on the counter in front of the window opening.
+3. Wall terminal: make its screen much bigger, about 85% of the device's width, with a thin frame. The screen is one plain, evenly dark amber glass:
+   no bars, no lines, no corner marks.
+4. All other screens are plain and empty too (CRT: plain dark green; analysis devices: plain dark).
+5. Drawer cabinet: all drawers the same size, the top row has brass handles (usable), the lower rows each have a small padlock.
+6. Add a little everyday clutter on the counter so it feels used, without covering any object: a coffee mug next to the CRT,
+   a few loose screws and a small coiled cable near the analysis device on the right.
+
+Keep the same image size. No text, no letters, no numbers, no logos, no watermark, no sparkle mark.
+```
+
+② 꺼짐(①을 받은 직후, 같은 대화)
+```
+Now make the SAME picture with the desk lamp switched off. Everything stays identical, pixel for pixel, except:
+the lamp bulb is dark, and there is no warm amber light on the counter, the bell, the recorder or the drawer handles anymore;
+those areas show the normal room light instead. The white ceiling light stays on. Same image size, same magenta window.
+No text, no letters, no logos, no watermark, no sparkle mark.
+```
+
+**받으면 확인할 것:** ① 물건 자리와 크기가 0B-02a와 같은지(겹쳐 보기) ② 창 바닥이 카운터 윗면과 한 면인지 ③ 단말기 화면 안쪽이 월드에서 약 82x33 이상인지(글자 3줄) ④ 화면들이 비었는지 ⑤ 마젠타가 창 안에만 있는지 ⑥ 켜짐/꺼짐 두 장이 램프 빛 말고는 같은지(차이 지도) ⑦ 잡동사니가 물건을 가리지 않는지 ⑧ 글자 없음.
+**게임에 넣을 때:** `shop.png`를 이 그림(켜짐/꺼짐 두 장)으로 바꾸고, 따로 얹던 물건 그림(5B-*)과 코드 빛 도형은 뺀다. 누르는 물건은 그림 위에 투명한 클릭 자리만 둔다.
+
+### 8-17. 새 기준 화면 0C: 구조·시점 v3, 960x540 (ChatGPT 새 대화, 2026-11-18 요청문 작성)
+
+**왜:** art-spec 0-1절. 정면 입면도 + 상자 채우기가 웹게임처럼 보여서, 1점 투시로 내려다보는 카운터 작업판 중심 구도로 바꾼다. **8-16은 멈춘다**(정면 시점이라).
+**첨부 3장:** ① `layouts/shop-composition-v3.png`(구도: 원근선, 밝기 덩어리, 색 테두리) ② `palette-tone-v2.png`(색) ③ `generated/0B-styleframe-02a.png`(물건 생김새와 재질만. 카메라와 배치는 따르지 않음).
+**새 대화**에서 한다(이전 대화의 정면 시점이 따라오지 않게). 저장 `generated/0C-styleframe-01.png`.
+
+```
+Make ONE finished game screenshot mockup, 16:9, for a pixel art game about an unlicensed repair counter in a cyberpunk corridor.
+The player sits at the counter. We look through the player's eyes, slightly DOWN onto the counter, with one-point perspective.
+
+ATTACHMENTS
+- Image 1 is the COMPOSITION GUIDE. Follow its camera, perspective lines, and its light-and-dark masses exactly:
+  the vanishing point is at the center of the small window; the side walls and the side desks recede toward it; the counter top is a big
+  trapezoid work surface in the lower middle of the picture. Its colored outlines mark where things go (do NOT draw the outlines, the gray tones or the lines):
+  orange-yellow = wall status terminal with one big empty dark amber screen and a thin frame;
+  small light-yellow = a receipt printer slot under the terminal;
+  purple = a license display case on the back wall (two small cream plates, empty slots);
+  green = an old beige CRT terminal on the left desk, turned toward the center, empty dark green screen;
+  orange = a bent-arm desk lamp whose head hangs over the work mat;
+  white = the job: a customer's broken cybernetic forearm lying open on a rubber work mat, lit by the desk lamp (the brightest spot);
+  red = a desk call bell; pink = a small flat cassette recorder with one red dot light;
+  blue = a rust-orange toolbox on the right desk and a pegboard of hand tools on the right wall;
+  yellow = a thick worn repair manual; cyan = a small shelf of personal things on the left wall;
+  the grid at the bottom = the front of a drawer cabinet: the top row has 6 drawers with brass handles, the row below has small padlocks,
+  and it continues past the bottom edge of the picture;
+  dark shapes at the corners = foreground things cut off by the frame: a crate of salvaged parts (bottom left), a work jacket hanging on a chair (bottom right),
+  a bundle of cables hanging from the ceiling (top right).
+- Image 2 is the COLOR SWATCH: walls and shadows from the top row, bright things from the middle row, accents from the bottom row.
+- Image 3 shows how some of the objects look (CRT, terminal, bell, recorder, toolbox, manual, license case). Use it ONLY for their design and materials.
+  Do NOT copy its camera, its flat front view or its layout.
+
+THE PLACE
+- A cramped corridor booth where the owner also lives: a small hot plate with a kettle and empty instant noodle cups, overdue bills and a seizure notice pinned
+  to the wall (blank paper, no letters), a few photos, a small fan, boxes of salvaged cyberware parts. Busy and lived-in, but the counter work area stays clear.
+- The window is SMALL. Behind it is a close, narrow corridor with depth; one ordinary cyberpunk customer stands right behind the window,
+  lit from above by a cold white light. Glassless opening; its bottom edge is the back edge of the counter.
+- Each group of objects has its own color: tools rust-orange, comms gear cream and teal, personal things dull red and green, the terminal amber, the CRT green.
+  Walls stay muted gray-teal. Corners and the area under the desks are dark; the work mat under the lamp and the customer's face are the brightest.
+
+STYLE
+- Real pixel art drawn on a 960x540 pixel grid and enlarged with hard square pixels. Flat color clusters, 2-3 shades per material,
+  outlines in a dark color of the object (not black), no gradients, no blur, no noise. Objects overlap naturally; nothing is lined up in a neat row.
+
+DO NOT
+- No text, letters, numbers or logos anywhere (screens, papers, labels are blank). No UI panels, no speech bubbles, no buttons.
+- No sleeping bag, no food vending machine, no advertisement posters. No watermark, no sparkle mark.
+```
+
+**받으면 확인할 것:** ① 소실점과 원근(옆벽·책상이 창 가운데로 모이는지) ② 밝기 덩어리(작업판·얼굴이 가장 밝고 가장자리가 어두운지: 흐린 3단 지도로 비교) ③ 시선 길 ④ 색 테두리 자리에 물건이 있는지 ⑤ 디테일 칸 비율(목표 60% 안팎)과 색 다양성(목표 2.3 이상) ⑥ 전경이 테두리에 잘리는지 ⑦ 글자 없음 ⑧ Probably Stolen(ps-08)과 나란히 봐서 따라 한 티(침낭, 디스펜서, 광고, 같은 ㄱ자 책상 모양)가 없는지.
+
+### 8-18. 방 구조 후보 A~D 외관 시안 (ChatGPT, 2026-11-18 요청문 작성, 구조를 고르기 위한 비교용)
+
+**왜:** 복도 부스 + 창 너머 손님 + 아래 보관함은 Probably Stolen과 구조가 거의 같다. 본인 제안으로 방 구조 자체를 바꿀 후보 네 가지(A 사이버 전파사 열린 매대, B 방탄창 거래 창구, C 바 카운터식, D 구룡성채식 단면도)를 같은 조건으로 그려 비교한다. 코드 스케치는 `layouts/structure-options.png`(`tools/make_structure_options.py`). 고르기 전까지 8-17(0C)은 넣지 않는다.
+**방식:** 새 대화 하나에서 A → B → C → D 순서로 한 장씩. 첨부는 `palette-tone-v2.png` 한 장. 저장 `generated/0D-concept-A.png` ~ `-D.png`. 게임 재료가 아니다.
+요청문은 이 대화에서 준 네 문장(공통 STYLE 블록을 각각 끝에 붙임).
+
+### 8-19. 기준 화면 0F(의체 가게 정체성) + 손님 8명 시트 (ChatGPT, 0E와 같은 대화, 2026-11-18 요청문 작성)
+
+**스타일 비교 판정(0E, 11-18):** ① 플랫 평평한 칸 64%·32색 차이 3.4, ② 리뉴 클레르 54%·4.1, ③ 셀화 57%·4.5. 숫자는 ①이 가장 평평했지만 확대하면 빛 번짐·에어브러시가 남았고, ②는 같은 굵기 선·평평한 면·딱 잘린 빛 도형으로 가장 깔끔했다. 따로 얹을 그림이 많아 경계가 분명하고 판정이 쉬운 ②로 확정(본인). 규칙은 art-spec 0-2절. 세 장 모두 손님이 흔한 AI 애니 소년이고 손목 포트 케이블이 흐지부지 끝났다.
+**① 0F:** ②를 바탕으로 의체 가게 정체성(셔터 밑 의수·손·다리 걸이, 진열장 의안 칸과 빈 가격표, 왼쪽 벽 엑스레이 판독등, 인공 피부 두루마리, 셔터 위 빈 손글씨 간판, 왼쪽 전경 의족, 손님 손목 포트에 꽂힌 빨간 케이블), 손님을 지친 40대 배달 라이더(산업용 의수)로. 참고: 2077·에지러너스 리퍼닥, 알리타 이도 진료소, 블레이드 러너 츄 작업장, 의수족 보장구 가게, 안경점, 치과 기공소, 원단 가게, 세운상가 손글씨 간판. 저장 `generated/0F-styleframe-01.png`.
+**② 손님 8명:** 같은 스타일, 2x4, 같은 크기·눈높이, 마젠타 배경. 흔한 한국 직업 + 그 일 때문에 단 의체(배달 라이더, 시장 할머니, 고등학생, 공사장 반장, 회사원, 택시 기사, 조직원, 야간 간호사), 사실적인 만화 비율, 작은 눈, 실루엣 하나·포인트 색 하나. 참고: 에지러너스, 2077 갱단, 아키라, 공각기동대, 블레이드 러너 2049, 뫼비우스·에르제. 저장 `generated/6A-customers-01.png`.
+요청문 원문은 이 대화에서 준 것.
+
+### 8-20. 0F 판정과 3차 방향(빛·색, 화면 속 UI, 손님을 사펑 의뢰인으로) (2026-11-18 밤)
+
+**0F-01 판정(`0F-styleframe-01.png`):** 본인 "왼쪽 상자가 사펑스럽지 않고 너무 어수선, 전등이 공부용, 선이 이상하게 연결". 3x3 구역 디테일이 65~93%로 고르게 빽빽하고 손님 구역이 가장 낮았다(50%). 작업판에 떼어 낸 의수 + 손님 의수 + 사람 손목 케이블로 이야기가 꼬였다.
+**0F-02 판정(`0F-styleframe-02.png`, 같은 대화 수정):** 전체 디테일 69% → 56%, 오른쪽 87 → 56%, 왼쪽 상자 대신 회선 랙, 링 확대경 조명, 팔 하나, 걸이 둘, 공구 그림자판. **남은 것:** ① 손님 구역이 여전히 가장 덜 그려지고(40%) 왼쪽 랙이 가장 빽빽·밝음(72~76%, L 38 > 손님 얼굴 25) ② 색 다양성 1.59, 강한 색 0.7%로 회청색 일색이 되어 깨끗하지만 밋밋함 ③ 빨간 케이블이 작업판 모서리에서 끝나 손목 포트에 안 꽂힘 ④ 손님이 배달 가방을 멘 일반인이라 "의체를 고치러 온 사펑 세계 사람"으로 안 보임(본인).
+**3차 방향:** 가게 안 자체 네온(분홍·청록 관, 글자는 코드)으로 손님 테두리빛과 색을 주고, 랙은 어둡고 단순하게, 손님 얼굴과 의수를 가장 밝게. 화면 속 UI(엑스레이 판독등 = 이번 손님 부위 스캔, 분석기 화면, POS, 번호판, 간판, 연체 시 셔터의 빨간 압류 딱지, 맞은편 셔터가 하나씩 내려가는 시계). 화면 아래 가장자리에 주인의 손(한쪽 의수). 손님은 의체가 몸의 일부인 거리 사람(손상된 부위가 보임). 요청문은 이 대화에서 준 것(0F-03, 손님 8명 2차).
+
 ## 9. 수리 장면 요청문 (제미나이, 2026-11-15, 아래 9-4가 실제로 쓴 최종본)
 
 수리 미니게임(코드 시연: `../prototype/repair-demo.html`)의 자리표시를 그림으로 바꾸기 위한 요청이다. 동작은 코드가 하고, 그림은 **고정된 물건 한 장씩**만 필요하다. 상세한 이유는 core 1-2-3과 HANDOFF 3절.
