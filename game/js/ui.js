@@ -56,22 +56,25 @@
   }
   const strip = h => String(h).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 
-  // ── 서랍 위 줄(보관함) ──
+  // ── 서랍장(6열 x 4줄 그림). 위 줄 6칸이 보관함, 아래 세 줄은 잠김 ──
   let selSlot = -1;
+  const img = (src, x, y, cls) => { const i = document.createElement('img'); i.src = 'img/' + src; i.alt = ''; if (cls) i.className = cls; Object.assign(i.style, { left: x + 'px', top: y + 'px' }); return i; };
   function drawers() {
     const D = W.drawer, box = $('drawers'); box.innerHTML = '';
-    s.slots.forEach((p, i) => {
-      if (i >= 6) return;   // 아래 줄은 잠긴 칸(그림 그대로)
-      const x = Math.round(D.x0 + i * D.dx), cell = document.createElement('div');
-      cell.className = 'cell'; Object.assign(cell.style, { left: x + 'px', top: D.y0 + (selSlot === i ? 2 : 0) + 'px', width: D.w + 'px', height: D.h + 'px' });
-      cell.innerHTML = (p ? '<div class="led ' + p.grade + '"></div>' : '') + (selSlot === i ? '<div class="lamp"></div>' : '');
-      cell.onmouseenter = () => tip(x, D.y0, p ? G.partName(p) : '빈 칸', '');
+    D.rows.forEach((y, r) => { for (let i = 0; i < 6; i++) {
+      const x = Math.round(D.x0 + i * D.dx);
+      box.appendChild(img('drawer-slot.png', x, y));
+      if (r > 0) { box.appendChild(img('drawer-locked.png', x, y)); continue; }
+      const p = s.slots[i], open = selSlot === i;
+      box.appendChild(img(open ? 'drawer-open.png' : 'drawer-closed.png', x, open ? y - 1 : y));
+      const cell = document.createElement('div');
+      cell.className = 'cell'; Object.assign(cell.style, { left: x + 'px', top: y + 'px', width: D.w + 'px', height: D.h + 'px' });
+      cell.innerHTML = (p ? '<div class="led ' + p.grade + '"></div>' : '') + (open ? '<div class="lamp"></div>' : '');
+      cell.onmouseenter = () => tip(x, y, p ? G.partName(p) : '빈 칸', '');
       cell.onmouseleave = () => tip();
       cell.onclick = () => use('drawer');
       box.appendChild(cell);
-    });
-    // 아래 줄(잠김): 칸마다 작은 자물쇠
-    D.rows.slice(1).forEach(y => { for (let i = 0; i < 6; i++) { const l = document.createElement('div'); l.className = 'lock'; l.style.left = Math.round(D.x0 + i * D.dx + D.w - 8) + 'px'; l.style.top = (y + 6) + 'px'; box.appendChild(l); } });
+    } });
   }
 
   // ── 물건 ──
@@ -82,7 +85,25 @@
   }
   // 그림이 아직 없는 물건: 자리만 점선으로 표시한다(물건 그림을 뽑으면 img로 바꾼다)
   const ph = (x, y, w, h, name, parent) => { const d = document.createElement('div'); d.className = 'ph'; Object.assign(d.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); d.title = name + ' (그림 예정)'; $(parent).appendChild(d); };
-  W.deco.forEach(([x, y, w, h, n]) => ph(x, y, w, h, n, 'decos'));
+  // 장식 물건(누르지 않음): 분석 장비, 작업등, 자격패 진열장
+  W.deco.forEach(([x, y, art, n]) => { const i = img(art, x, y, 'art'); i.title = n; $('decos').appendChild(i); });
+  // 빛(코드): 창 위 흰 조명 원뿔(두 단계, 경계가 딱 끊김), 작업등 빛 웅덩이(두 단계). 그림에 굽지 않아 끄고 켤 수 있다.
+  (function lights() {
+    const L = W.light, box = $('lights'), sp = L.spot;
+    [[0, .07], [9, .06]].forEach(([inset, a]) => {
+      const d = document.createElement('div'); d.className = 'spot';
+      const t = sp.top, bt = sp.bottom, x0 = bt[0] + inset, x1 = bt[2] - inset;
+      d.style.clipPath = 'polygon(' + (t[0] + inset / 4) + 'px ' + t[1] + 'px,' + (t[2] - inset / 4) + 'px ' + t[1] + 'px,' + x1 + 'px ' + bt[1] + 'px,' + x0 + 'px ' + bt[1] + 'px)';
+      d.style.background = 'rgba(220,235,240,' + a + ')'; box.appendChild(d);
+    });
+    const [px, py, pw, ph2] = L.lamp.pool;
+    [[0, .16], [18, .14]].forEach(([inset, a]) => {
+      const d = document.createElement('div'); d.className = 'pool';
+      Object.assign(d.style, { left: px + inset + 'px', top: py + inset / 6 + 'px', width: pw - inset * 2 + 'px', height: ph2 - inset / 3 + 'px', background: 'rgba(242,178,87,' + a + ')' });
+      box.appendChild(d);
+    });
+    const g = document.createElement('div'); g.className = 'bulb'; Object.assign(g.style, { left: L.lamp.bulb[0] - 3 + 'px', top: L.lamp.bulb[1] - 2 + 'px' }); box.appendChild(g);
+  })();
   Object.values(W.obj).forEach(o => {
     if (!o.art) return ph(...o.r, o.name, 'decos');
     // 바닥 그림자: 받침 아래 어두운 띠(물건이 카운터에 놓여 보이게)
@@ -155,7 +176,7 @@
   // ── 하루 ──
   function customerIn(on) { $('cust').hidden = !on; }
   function newDay() {
-    $('shutter').classList.remove('down'); $('paper').hidden = true;
+    $('shutter').classList.remove('down'); $('lights').classList.remove('off'); $('paper').hidden = true;
     G.startDay(s); hud(); money();
     const rentLeft = C.rentEvery - ((s.day - 1) % C.rentEvery);
     slip(s.news ? '입소문\n' + s.news.replace(/^.*평판 /, '평판 ') : rentLeft === 1 ? '오늘 납부\n' + G.rentTotal() : rentLeft === 2 ? '내일 납부\n' + G.rentTotal() : '');
@@ -353,7 +374,7 @@
   }
 
   function closeDay() {
-    customerIn(false); mode = 'closed'; $('shutter').classList.add('down');
+    customerIn(false); mode = 'closed'; $('shutter').classList.add('down'); $('lights').classList.add('off');
     const note1 = G.endDay(s); hud(); money();
     if (s.over) { mode = 'over'; return sub([note('실패. ' + s.over, 'err'), note('벨을 누르면 처음부터.')]); }
     sub([note('셔터를 내렸다. ' + note1), note('벨을 누르면 다음 날.')]);

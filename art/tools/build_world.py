@@ -1,24 +1,29 @@
 """본게임 그림을 월드 해상도(480x270, 점 하나 = 1px)로 만든다. 결과는 game/img/.
 
-사용: art 폴더에서 `python tools/build_world.py`  (필요한 것: pillow, numpy)
+사용: art 폴더에서 `python tools/build_world.py`  (필요한 것: pillow, numpy, scipy)
 
-원칙(2026-11-18 결정): 월드는 480x270이고 화면에는 정수배로만 키운다. 모든 그림을 이 격자로 줄여서
-재료마다 다르던 점 크기를 하나로 맞춘다. 줄일 때는 넓이 평균(BOX)을 쓰고, 투명도는 0 또는 255로 자른다.
+원칙: 월드는 480x270이고 화면에는 정수배로만 키운다. 모든 그림을 이 격자로 줄여서 재료마다 다르던 점 크기를
+하나로 맞춘다. 줄일 때는 넓이 평균(BOX)을 쓰고, 투명도는 0 또는 255로 자른다.
 
-- shop.png      실제 배경 1A(가게 안). 창 구멍(마젠타)은 투명하게, 오른쪽 아래 Gemini 반짝이는 지운다.
-                기준 화면 0A는 목표 그림이라 재료로 쓰지 않는다(art-spec). 카운터 물건, 서랍장, 손님은 따로 뽑아 얹는다.
-- view.png      창밖 풍경 1C(전체를 깔고 가게 그림의 창 구멍으로 보인다).
-- ledge.png     창 바닥 선반 1D.
-- terminal.png  벽 단말기(1L-terminal-03).   slip.png  감열지(1M-slip-short).   crt.png  CRT(4F-crt-03).  bell.png, recorder.png(4G).
-좌표는 game/js/stage.js의 W 상수와 맞춘다.
+톤앤매너 v2(11-18, art-spec 0절). 기준 화면 0B는 목표 그림이라 재료로 쓰지 않고, 층마다 따로 뽑은 그림을 쓴다(요청서 8-14, 8-15).
+- shop.png      빈 가게 껍데기 5A-shell-02(1672x941 → 480x270). 창 구멍(마젠타)은 투명. 창 바닥은 카운터 윗면과 한 면.
+- view.png      창밖 풍경. v2 창밖은 나중에 따로 만든다. 그때까지 옛 1C를 쓴다.
+- 물건          5B-* 그림에서 누끼(cutout_ui의 load, defringe, pieces) → 폭을 정해 줄인다. 폭은 아래 SIZES.
+                점 비율과 글자 시험으로 정한 폭이다(판정 기록은 요청서 8-15).
+- slip.png      감열지. v2로 다시 뽑기 전까지 옛 1M-slip-short.
+마지막에 화면 유리, 표시등 같은 코드용 좌표를 찍는다. 이 값과 크기는 game/js/stage.js의 W 상수에 옮긴다.
 """
 from pathlib import Path
+import sys
 import numpy as np
 from PIL import Image
 
 ART = Path(__file__).resolve().parent.parent
 OUT = ART.parent / 'game' / 'img'
+GEN = ART / 'generated'
 W, H = 480, 270
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from cutout_ui import load, defringe, pieces   # noqa: E402
 
 
 def shrink(im, size):
@@ -26,79 +31,98 @@ def shrink(im, size):
     im = im.convert('RGBA').resize(size, Image.BOX)
     a = np.asarray(im).copy()
     a[..., 3] = np.where(a[..., 3] >= 128, 255, 0)
-    return Image.fromarray(a, 'RGBA')
+    return Image.fromarray(a)
+
+
+def to_width(im, w):
+    return shrink(im, (w, max(1, round(im.height * w / im.width))))
 
 
 def shop():
-    im = Image.open(ART / 'generated/1A-shop-05.png').convert('RGBA')
-    a = np.asarray(im).copy()
+    """창 구멍(마젠타)만 투명하게. 가장자리가 벽이라 load()의 '테두리 색 = 배경' 규칙은 쓰지 않는다."""
+    a = np.asarray(Image.open(GEN / '5A-shell-02.png').convert('RGBA')).copy()
     R, G, B = (a[..., i].astype(int) for i in range(3))
-    a[(R > 170) & (B > 170) & (G < 90), 3] = 0          # 창 구멍(마젠타)
-    im = Image.fromarray(a, 'RGBA')
-    # 오른쪽 아래 Gemini 반짝이(원본 약 2560,1360~2752,1536): 바로 왼쪽의 어두운 바닥으로 덮는다
-    im.paste(im.crop((2360, 1360, 2552, 1536)), (2560, 1360))
-    return shrink(im, (W, H))
+    a[(R > 170) & (B > 170) & (G < 90), 3] = 0
+    return shrink(Image.fromarray(a), (W, H))
 
 
 def view():
-    return shrink(Image.open(ART / 'generated/1C-view-04.png'), (W, H))
+    return shrink(Image.open(GEN / '1C-view-04.png'), (W, H))
 
 
-def ledge():
-    im = Image.open(ART / 'generated/1D-ledge-01.png').convert('RGBA')   # 옛 장면 시험(11-17, 폐기)과 같은 비율: 화면 폭의 약 54%
-    a = np.asarray(im).copy()
-    R, G, B = (a[..., i].astype(int) for i in range(3))
-    a[(R > 170) & (B > 170) & (G < 110), 3] = 0          # 마젠타 배경
-    # 가장 큰 덩어리(선반)만 남긴다: 오른쪽 아래 분홍 별(Gemini 흔적) 같은 작은 조각을 지운다
+def cut(name):
+    """한 장에서 물건 조각들을 왼쪽부터 순서대로 꺼낸다(마젠타 누끼, 가장자리 분홍 정리)."""
+    a, obj = load(GEN / name)
+    items = pieces(a, defringe(a, obj))
+    items.sort(key=lambda t: t[1][0])
+    return [im for im, _ in items]
+
+
+# 월드 폭(px). 근거: 0B-02a에서 보이는 크기(1672폭 → 480폭은 ÷3.483)와 판정(요청서 8-15).
+SIZES = {
+    'terminal': 116,   # 글자 시험: 상태 3줄이 여백 있게 들어가는 폭(105면 양끝이 붙음)
+    'crt': 68,
+    'dev-l': 40, 'dev-r': 28,
+    'lamp': 50,
+    'bell': 22,
+    'recorder': 38,    # 28이면 버튼·스피커가 뭉개짐, 약 40이면 읽힘
+    'toolbox': 42, 'book': 43,
+    'case': 62,
+    'drawer': 38,      # 서랍 칸 폭. 높이는 그림 비율(약 10)
+}
+
+
+def box_of(mask):
+    """가장 큰 덩어리의 상자 [x, y, w, h]."""
     from scipy import ndimage as ndi
-    lab, n = ndi.label(a[..., 3] > 0)
-    if n > 1:
-        sizes = ndi.sum(a[..., 3] > 0, lab, range(1, n + 1))
-        a[lab != (sizes.argmax() + 1), 3] = 0
-    im = Image.fromarray(a, 'RGBA')
-    return shrink(im, (258, round(im.height * 258 / im.width)))
+    lab, n = ndi.label(mask)
+    if n == 0:
+        return None
+    sizes = ndi.sum(mask, lab, range(1, n + 1))
+    ys, xs = np.where(lab == sizes.argmax() + 1)
+    return [int(xs.min()), int(ys.min()), int(xs.max() - xs.min() + 1), int(ys.max() - ys.min() + 1)] if len(xs) else None
 
 
-def sprite(path, scale):
-    im = Image.open(path)
-    return shrink(im, (round(im.width * scale), round(im.height * scale)))
-
-
-# 방의 빛: 1A에서 물건이 놓이는 벽 주변의 평균색. 물건 그림을 이 빛 쪽으로 당겨 붙여 넣은 티를 줄인다.
-ROOM = np.array([37, 51, 70])
-
-
-def fit_room(im, amount=0.6, keep=None):
-    """물건 그림의 색을 방의 빛(ROOM) 쪽으로 채널별로 당긴다. 밝고 진한 빛(표시등, 화면 빛)과 keep 상자 안은 그대로 둔다."""
-    a = np.asarray(im).astype(float)
-    m = a[..., 3] > 0
-    gain = 1 + amount * (ROOM / a[m][:, :3].mean(0) - 1)
-    rgb = a[..., :3]
-    mx, mn = rgb.max(2), rgb.min(2)
-    glow = (mx > 150) & (mx - mn > 80)                  # 표시등처럼 밝고 채도 높은 점
-    out = np.clip(rgb * gain, 0, 255)
-    keepm = glow.copy()
-    if keep:
-        x0, y0, x1, y1 = keep; keepm[y0:y1, x0:x1] = True
-    out[keepm] = rgb[keepm]
-    return Image.fromarray(np.dstack([out, a[..., 3]]).astype(np.uint8), 'RGBA')
+def report(name, im):
+    a = np.asarray(im).astype(int); R, G, B, A = (a[..., i] for i in range(4)); op = A > 0
+    extra = ''
+    if name == 'terminal.png':       # 화면 유리: 어두운 호박·갈색
+        extra = ' 화면 ' + str(box_of(op & (R - B > 25) & (R < 115) & (R > 45)))
+    if name == 'crt.png':            # 화면 유리: 어두운 초록
+        extra = ' 화면 ' + str(box_of(op & (G > R + 8) & (G < 140)))
+    if name == 'recorder.png':       # 빨간 불
+        extra = ' 빨간 불 ' + str(box_of(op & (R > 150) & (G < 90) & (B < 90)))
+    if name == 'lamp.png':           # 전구(밝은 노랑)
+        extra = ' 전구 ' + str(box_of(op & (R > 200) & (G > 180) & (B < 150)))
+    print(f'{name:18s} {im.size}{extra}')
 
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)
+    dev_l, dev_r = cut('5B-devices-01.png')
+    bell, _old_rec = cut('5B-bell-recorder-01.png')     # 1차 녹음기는 정사각형이라 버림(8-15)
+    tool, book = cut('5B-toolbox-book-01.png')
+    closed, opened, locked, slot = cut('5B-drawers-02a.png')
+    k = SIZES['drawer'] / closed.width                  # 서랍 넷은 같은 배율(열린 서랍은 위로 조금 더 높다)
     jobs = {
         'shop.png': shop(),
         'view.png': view(),
-        'ledge.png': ledge(),
-        # 벽 단말기 3차(11-18 채택, 색 판정 통과). 폭 105px(배치 C의 자리).
-        'terminal.png': sprite(ART / 'processed/1L-terminal-03.png', 105 / 1007),
-        # 감열지 그림의 점은 약 8px → 폭 47px(점 약 1.1px).
-        'slip.png': sprite(ART / 'processed/1M-slip-short.png', 47 / 336),
-        # 카운터 물건. 크기는 기준 화면 0A의 같은 물건 비율. 색은 그림 단계에서 판정 통과(색 보정 없음).
-        'crt.png': sprite(ART / 'processed/4F-crt-03.png', 68 / 752),
-        'bell.png': sprite(ART / 'processed/4G-bell.png', 20 / 396),
-        'recorder.png': sprite(ART / 'processed/4G-recorder.png', 28 / 570),
+        'terminal.png': to_width(cut('5B-terminal-03.png')[0], SIZES['terminal']),
+        'crt.png': to_width(cut('5B-crt-01.png')[0], SIZES['crt']),
+        'dev-l.png': to_width(dev_l, SIZES['dev-l']),
+        'dev-r.png': to_width(dev_r, SIZES['dev-r']),
+        'lamp.png': to_width(cut('5B-lamp-01.png')[0], SIZES['lamp']),
+        'bell.png': to_width(bell, SIZES['bell']),
+        'recorder.png': to_width(cut('5B-recorder-02.png')[0], SIZES['recorder']),
+        'toolbox.png': to_width(tool, SIZES['toolbox']),
+        'book.png': to_width(book, SIZES['book']),
+        'case.png': to_width(cut('5B-license-case-01.png')[0], SIZES['case']),
+        'drawer-closed.png': shrink(closed, (round(closed.width * k), round(closed.height * k))),
+        'drawer-open.png': shrink(opened, (round(opened.width * k), round(opened.height * k))),
+        'drawer-locked.png': shrink(locked, (round(locked.width * k), round(locked.height * k))),
+        'drawer-slot.png': shrink(slot, (round(slot.width * k), round(slot.height * k))),
+        'slip.png': to_width(Image.open(ART / 'processed/1M-slip-short.png'), 47),
     }
     for name, im in jobs.items():
         im.save(OUT / name)
-        print(name, im.size)
+        report(name, im)

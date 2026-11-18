@@ -21,7 +21,6 @@ body { color: var(--ink); -webkit-font-smoothing: none; font-smooth: never; }
          font: calc(12px * var(--t)) / calc(14px * var(--t)) 'Galmuri11', sans-serif; user-select: none; }
 #world img { position: absolute; image-rendering: pixelated; image-rendering: crisp-edges; }
 #view, #shop { left: 0; top: 0; width: 480px; height: 270px; }
-#ledge { left: 114px; top: 161px; }
 
 /* 손님 자리: 손님 그림 전까지는 실루엣(기준 화면처럼 왼쪽 청록, 오른쪽 분홍 반사광). */
 #cust { position: absolute; left: 0; top: 0; width: 480px; height: 270px; }
@@ -32,9 +31,9 @@ body { color: var(--ink); -webkit-font-smoothing: none; font-smooth: never; }
   background: #0d1124; box-shadow: inset 1px 1px 0 #3fd8d8, inset -1px 1px 0 #d84fc8; }
 
 /* 셔터: 창 구멍 안을 위에서 덮는다(가게 그림 뒤라서 테두리는 창틀이 가린다). 낡은 철판 골. */
-#shutter { position: absolute; left: 132px; top: 55px; width: 218px; height: 0; transition: height .8s steps(12);
+#shutter { position: absolute; left: 139px; top: 60px; width: 202px; height: 0; transition: height .8s steps(12);
   background: repeating-linear-gradient(#2a3150 0 5px, #1b2038 5px 6px, #12162a 6px 7px); }
-#shutter.down { height: 128px; }
+#shutter.down { height: 126px; }
 
 /* 물건 그림. CRT 화면은 대기 중 약한 주사선과 깜빡이는 커서(코드). */
 .art { z-index: 3; }
@@ -52,9 +51,9 @@ body { color: var(--ink); -webkit-font-smoothing: none; font-smooth: never; }
 .ph { position: absolute; z-index: 3; outline: 1px dashed rgba(242, 178, 87, .35); outline-offset: -1px; }
 
 /* 벽 단말기 화면: 호박색 글자(Galmuri7, 8px) + 약한 주사선 */
-#terminal { left: 5px; top: 3px; z-index: 3; }
-#hud { position: absolute; left: 16px; top: 21px; width: 83px; height: 28px; z-index: 3; overflow: hidden;
-       font: calc(10px * var(--t)) / calc(14px * var(--t)) 'Galmuri9'; color: #f4a640; text-shadow: 0 0 2px rgba(244, 140, 40, .5); padding: 1px 0 0 3px; }
+#terminal { left: 4px; top: 4px; z-index: 3; }
+#hud { position: absolute; left: 18px; top: 17px; width: 82px; height: 33px; z-index: 3; overflow: hidden;
+       font: calc(10px * var(--t)) / calc(14px * var(--t)) 'Galmuri9'; color: #f4a640; text-shadow: 0 0 2px rgba(244, 140, 40, .5); padding: 3px 0 0 3px; }
 #hud::after { content: ''; position: absolute; inset: 0;
        background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .25) 0 1px, transparent 1px 2px); }
 #hud .dim { color: var(--amber-dim); text-shadow: none; }
@@ -64,7 +63,7 @@ body { color: var(--ink); -webkit-font-smoothing: none; font-smooth: never; }
 @keyframes hb { 50% { color: #ffd9a0; } }
 
 /* 감열지: 단말기 아래 틈에서 밀려 나온다. 누르면 찢어 간다. */
-#slipclip { position: absolute; left: 34px; top: 56px; width: 47px; height: 52px; overflow: hidden; z-index: 4; pointer-events: none; }
+#slipclip { position: absolute; left: 64px; top: 64px; width: 47px; height: 52px; overflow: hidden; z-index: 4; pointer-events: none; }
 #slip { position: absolute; inset: 0; transform: translateY(-100%); transition: transform .9s steps(9); pointer-events: auto; cursor: pointer; }
 #slip.out { transform: translateY(0); }
 #slip img { left: 0; top: 0; }
@@ -96,13 +95,13 @@ body { color: var(--ink); -webkit-font-smoothing: none; font-smooth: never; }
 
 /* 서랍 위 줄: 빈 칸은 속을 어둡게, 부품이 있으면 작은 부품 표시. 고른 칸은 빠져나오고 호박색 램프. */
 #drawers .cell { position: absolute; z-index: 3; cursor: pointer; }
-/* 부품이 든 칸: 서랍 앞면 오른쪽 위에 등급 표시등(기업 청록, 뒷골목 주황). 잠긴 칸: 손잡이 옆 작은 자물쇠. */
-#drawers .cell .led { position: absolute; right: 4px; top: 3px; width: 2px; height: 2px; }
+/* 부품이 든 칸: 서랍 앞면 오른쪽 위에 등급 표시등(기업 청록, 뒷골목 주황). 잠긴 칸은 그림(자물쇠)으로. */
+#drawers .cell .led { position: absolute; right: 3px; top: 2px; width: 2px; height: 2px; }
 #drawers .cell .led.corp { background: #5fe8f0; box-shadow: 0 0 2px #08e9ed; }
 #drawers .cell .led.alley { background: #f08a2a; box-shadow: 0 0 2px #f08a2a; }
-#drawers .lock { position: absolute; z-index: 3; width: 3px; height: 3px; background: #6b7090; box-shadow: 0 -2px 0 -0.5px #6b7090; pointer-events: none; }
+#drawers img { z-index: 3; }
 #drawers .cell:hover { backdrop-filter: brightness(1.4); -webkit-backdrop-filter: brightness(1.4); }
-#drawers .cell .lamp { position: absolute; left: 4px; top: 3px; width: 2px; height: 2px; background: #ffb347; box-shadow: 0 0 3px 1px rgba(255, 170, 60, .6); }
+#drawers .cell .lamp { position: absolute; left: 3px; top: 2px; width: 2px; height: 2px; background: #ffb347; box-shadow: 0 0 3px 1px rgba(255, 170, 60, .6); }
 
 /* 녹음기가 뽑아 준 녹취록 종이 */
 #paper { position: absolute; left: 150px; top: 28px; width: 190px; max-height: 216px; overflow: auto; z-index: 9;
@@ -154,3 +153,11 @@ tr.sel td { background: rgba(242, 178, 87, .14); color: var(--amber); }
 .toc { width: 100%; text-align: left; } .nav button { margin-right: .4em; }
 details { margin: .4em 0; } summary { cursor: pointer; color: var(--amber); }
 .memo { color: #4f4537; }
+
+/* 빛(코드, v2): 그림에는 빛을 굽지 않는다. 밝히기(screen)로 얹고, 단계는 두 개로 경계가 딱 끊긴다.
+   마감(셔터)하면 꺼진다. 상황별 화면 색(경보 등)도 여기에 얹을 예정. */
+#lights { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+#lights .spot { position: absolute; inset: 0; mix-blend-mode: screen; }
+#lights .pool { position: absolute; border-radius: 50%; mix-blend-mode: screen; }
+#lights .bulb { position: absolute; width: 6px; height: 4px; border-radius: 2px; background: rgba(255, 220, 140, .5); box-shadow: 0 0 4px 2px rgba(242, 178, 87, .35); }
+#lights.off .pool, #lights.off .bulb, #lights.off .spot { display: none; }
