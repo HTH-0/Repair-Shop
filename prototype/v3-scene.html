@@ -140,7 +140,7 @@ scene.addEventListener('click', () => { if (!zoomed && cur >= 0) use(cur); });
 function use(i) {
   const o = objs[i];
   if (o.k === 'lamp') { lampOn = !lampOn; draw(); return; }
-  if (o.k === 'ticket') { const n = $('number'); n.textContent = String(+n.textContent + 1).padStart(3, '0'); nextCustomer(); return; }
+  if (o.k === 'ticket') { if (nextCustomer() !== false) { const n = $('number'); n.textContent = String(+n.textContent + 1).padStart(3, '0'); } return; }
   zoom(i);
 }
 function zoom(i) {
@@ -164,6 +164,7 @@ function toggleAll() {
 
 addEventListener('keydown', e => {
   const c = e.code;
+  if (e.repeat) return;                               // 꾹 누를 때 반복 입력 무시
   if (c === 'Escape') { back(); return; }
   if (c === 'Backquote') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); return; }
   if (c === 'KeyH') { toggleAll(); return; }
@@ -178,11 +179,18 @@ draw();
 /* 손님: 번호표를 누르면 지금 손님은 왼쪽으로 나가고 다음 손님이 오른쪽에서 걸어 들어온다(열린 앞면 밖은 가게 겹이 가림) */
 const CX = 1000, cust = D.customers || []; let ci = -1, curEl = null;
 function walk(el, x, ms) {
+  // 지금 보이는 위치에서 출발(걸어오는 중에 눌러도 순간 이동하지 않게), 진행 중인 움직임은 멈춘다
+  const from = getComputedStyle(el).transform;
+  el.getAnimations().forEach(a => a.cancel());
+  el.style.transform = from === 'none' ? 'translateX(0px)' : from;
   return el.animate([{ transform: el.style.transform }, { transform: `translateX(${x}px)` }],
-    { duration: ms, easing: 'cubic-bezier(.35,.0,.25,1)', fill: 'forwards' }).finished.then(() => { el.style.transform = `translateX(${x}px)`; });
+    { duration: ms, easing: 'cubic-bezier(.35,.0,.25,1)', fill: 'forwards' }).finished
+    .then(() => { el.style.transform = `translateX(${x}px)`; }).catch(() => {});
 }
+let busy = false;
 function nextCustomer() {
-  if (!cust.length) return;
+  if (!cust.length || busy) return false;   // 교대 중에는 무시(1.1초)
+  busy = true; setTimeout(() => { busy = false; }, 1100);
   if (curEl) { const old = curEl; if (/[?&]nt=1/.test(location.search)) old.remove(); else walk(old, -900, 900).then(() => old.remove()); }
   ci = (ci + 1) % cust.length; const c = cust[ci];
   const el = document.createElement('div'); el.className = 'cust';
@@ -192,7 +200,7 @@ function nextCustomer() {
   if (/[?&]nt=1/.test(location.search)) el.style.transform = 'translateX(0px)'; else walk(el, 0, 1100);
 }
 const c0 = +(new URLSearchParams(location.search).get('c') || 1);
-for (let i = 0; i < c0; i++) nextCustomer();
+for (let i = 0; i < c0; i++) { busy = false; nextCustomer(); }
 
 // 시험용: ?hover=mat, ?zoom=rack, ?lamp=0, ?all=1
 const q = new URLSearchParams(location.search);
