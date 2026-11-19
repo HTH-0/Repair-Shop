@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>v3 화면 시제품</title>
+<!--
+  v3 화면 시제품 (11-19). 재료는 art/tools/build_v3.py가 v3/에 만든다.
+  겹(뒤 → 앞): 통로(시차) → 네온 빛 띠 → [손님 자리, 아직 없음] → 가게 → 일감 → 빛·네온·글자(코드) → 강조 윤곽
+  규칙은 art/art-spec.md 4절(겹, 카메라 확대), 6절(누르는 물건).
+-->
+<style>
+  :root { --hl: #F4EFE4; --gothic: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; --mono: "D2Coding", "JetBrains Mono", Menlo, monospace; }
+  html, body { margin: 0; height: 100%; background: #07080c; overflow: hidden; }
+  #stage { position: fixed; inset: 0; display: grid; place-items: center; }
+  #scene { position: relative; width: 1920px; height: 1080px; overflow: hidden; transform-origin: 0 0; position: absolute; left: 0; top: 0; background: #11131c; }
+  #cam { position: absolute; inset: 0; transform-origin: 0 0; transition: transform .65s cubic-bezier(.3, .0, .2, 1); }
+  #cam > * { position: absolute; }
+  #aisle { will-change: transform; }
+  .band { pointer-events: none; }
+  #shop, #job { left: 0; top: 0; pointer-events: none; }
+  #fx { left: 0; top: 0; pointer-events: none; }
+  #hl { pointer-events: none; display: none; filter: drop-shadow(0 0 0 transparent); }
+  .all { pointer-events: none; opacity: .75; }
+  #label { pointer-events: none; display: none; transform: translateX(-50%); white-space: nowrap; text-align: center; font-family: var(--gothic);
+           text-shadow: 0 2px 0 rgba(0,0,0,.75), 0 0 8px rgba(0,0,0,.9); }
+  #label b { display: block; color: var(--hl); font-size: 24px; font-weight: 700; letter-spacing: -.01em; }
+  #label span { display: block; color: rgba(244,239,228,.72); font-size: 17px; margin-top: 2px; }
+  #label kbd { font-family: var(--mono); font-size: 15px; border: 1.5px solid rgba(244,239,228,.55); border-radius: 4px; padding: 0 5px; margin-left: 6px; }
+  .screen { display: grid; place-items: center; font-family: var(--mono); pointer-events: none; }
+  #number { color: #ffb347; font-size: 58px; font-weight: 700; letter-spacing: .06em; }
+  #pos { color: #8fe3a8; font-size: 19px; }
+  #work { position: absolute; left: 40px; bottom: 34px; display: none; font-family: var(--gothic); color: var(--hl); font-size: 26px;
+          text-shadow: 0 2px 0 rgba(0,0,0,.8), 0 0 10px rgba(0,0,0,.9); }
+  #work small { display: block; font-size: 18px; opacity: .7; margin-top: 4px; }
+  #help { position: absolute; left: 24px; top: 18px; font-family: var(--gothic); font-size: 16px; color: rgba(244,239,228,.55);
+          text-shadow: 0 1px 0 #000; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="stage"><div id="scene">
+  <div id="cam">
+    <img id="aisle" src="v3/aisle.jpg" alt="">
+    <div id="bandC" class="band"></div><div id="bandM" class="band"></div>
+    <div id="customer"><!-- 손님 겹(조합식) 자리: 아직 없음 --></div>
+    <img id="shop" src="v3/shop.png" alt="">
+    <img id="job" src="v3/job-arm.png" alt="">
+    <canvas id="fx" width="1920" height="1080"></canvas>
+    <div id="number" class="screen">017</div>
+    <div id="pos" class="screen">₩ 12,400</div>
+    <div id="allwrap"></div>
+    <img id="hl" alt="">
+    <div id="label"><b></b><span></span></div>
+  </div>
+  <div id="work"></div>
+  <div id="help">마우스로 물건 고르기 · Tab/Enter · 단축키 · Esc 돌아가기 · H 누르는 물건 전부 보기 · ` 전체 화면</div>
+</div></div>
+<script src="v3/data.js"></script>
+<script>
+const D = window.V3, P = D.places, $ = id => document.getElementById(id);
+const scene = $('scene'), cam = $('cam'), fx = $('fx'), g = fx.getContext('2d');
+const KEY = { A: 'KeyA', X: 'KeyX', F: 'KeyF', L: 'KeyL', D: 'KeyD', R: 'KeyR', P: 'KeyP', Space: 'Space' };
+
+/* 화면 맞춤: 16:9를 창 안에 꽉 차게(남는 곳은 검은 띠) */
+let k = 1, ox = 0, oy = 0;
+function fit() {
+  k = Math.min(innerWidth / D.W, innerHeight / D.H);
+  ox = (innerWidth - D.W * k) / 2; oy = (innerHeight - D.H * k) / 2;
+  scene.style.transform = `translate(${ox}px,${oy}px) scale(${k})`;
+}
+addEventListener('resize', fit); fit();
+
+/* 겹 배치 */
+const aisle = $('aisle'), AX = (D.W - D.aisle[0]) / 2, AY = (D.H - D.aisle[1]) / 2;
+aisle.style.left = AX + 'px'; aisle.style.top = AY + 'px';
+Object.assign($('job').style, { left: D.arm.x + 'px', top: D.arm.y + 'px' });
+function box(el, [x0, y0, x1, y1]) { Object.assign(el.style, { left: x0 + 'px', top: y0 + 'px', width: (x1 - x0) + 'px', height: (y1 - y0) + 'px' }); }
+box($('number'), [P.number[0] + 6, P.number[1] + 4, P.number[2] - 6, P.number[3] - 4]);
+box($('pos'), P.posScreen);
+// 네온 빛이 열린 앞면 안(손님이 설 자리)에 떨어지는 딱 잘린 띠
+const O = P.opening;
+box($('bandC'), [O.a[0], O.a[1], O.a[0] + 150, O.b[1]]);
+box($('bandM'), [O.b[0] - 150, O.a[1], O.b[0], O.b[1]]);
+
+/* 코드로 그리는 빛: 링 조명 원뿔, 꺼짐, 네온 관 */
+const ringOff = new Image(); ringOff.onload = () => draw(); ringOff.src = 'v3/ring-off.png';
+let lampOn = true;
+const neon = { c: { on: true, t: 0 }, m: { on: true, t: 0 } };
+function draw() {
+  g.clearRect(0, 0, 1920, 1080);
+  if (lampOn) {                                         // 딱 잘린 반투명 사다리꼴(그러데이션 없음)
+    g.fillStyle = 'rgba(255,236,196,0.12)';
+    g.beginPath(); g.moveTo(654, 560); g.lineTo(788, 560); g.lineTo(1070, 904); g.lineTo(590, 904); g.closePath(); g.fill();
+  } else g.drawImage(ringOff, P.ringOff[0], P.ringOff[1]);
+  // 왼쪽 청록 띠(그림에 있음): 꺼질 때만 어둡게 덮는다
+  if (!neon.c.on) { g.fillStyle = '#26314a'; g.fillRect(P.cyan.a[0], P.cyan.a[1], P.cyan.b[0] - P.cyan.a[0], P.cyan.b[1] - P.cyan.a[1]); }
+  // 오른쪽 분홍 관(코드): 열린 앞면 오른쪽 기둥 안쪽 면(번호판 아래)에 붙은 관. 그림과 같은 어두운 윤곽선 + 평평한 색 + 밝은 심
+  const T = { x: 1581, y: 262, w: 16, h: 520 };
+  g.fillStyle = neon.m.on ? '#ff4fd2' : '#5a3a5c'; g.strokeStyle = '#231a2e'; g.lineWidth = 3;
+  g.beginPath(); g.roundRect(T.x, T.y, T.w, T.h, 7); g.fill(); g.stroke();
+  if (neon.m.on) { g.fillStyle = '#ffd6f3'; g.fillRect(T.x + T.w / 2 - 2, T.y + 8, 4, T.h - 16); }
+  g.fillStyle = '#231a2e'; g.fillRect(T.x - 3, T.y + 30, T.w + 6, 6); g.fillRect(T.x - 3, T.y + T.h - 36, T.w + 6, 6);   // 고정 집게
+  $('bandC').style.background = neon.c.on ? 'rgba(80,220,255,0.10)' : 'transparent';
+  $('bandM').style.background = neon.m.on ? 'rgba(255,79,210,0.10)' : 'transparent';
+}
+// 깜빡임: 몇 초마다 한 번, 짧게 두세 번 꺼졌다 켜짐
+function flicker(n) {
+  const s = neon[n]; let left = 2 + Math.floor(Math.random() * 3);
+  (function step() { s.on = !s.on; draw(); if (--left > 0 || !s.on) setTimeout(step, 40 + Math.random() * 90); })();
+  setTimeout(() => flicker(n), 2500 + Math.random() * 6000);
+}
+setTimeout(() => flicker('c'), 1800); setTimeout(() => flicker('m'), 4200);
+
+/* 통로 시차: 마우스를 따라 살짝(깊이) */
+let mx = 0, my = 0, px = 0, py = 0;
+(function loop() {
+  px += (mx - px) * 0.06; py += (my - py) * 0.06;
+  aisle.style.transform = `translate(${-px * 34}px,${-py * 14}px)`;
+  requestAnimationFrame(loop);
+})();
+
+/* 누르는 물건: id 지도로 판정, 따뜻한 흰색 윤곽 + 이름표 */
+const idc = document.createElement('canvas'); idc.width = D.W; idc.height = D.H;
+const idg = idc.getContext('2d', { willReadFrequently: true }); let ids = null;
+const idimg = new Image(); idimg.onload = () => { idg.drawImage(idimg, 0, 0); ids = idg.getImageData(0, 0, D.W, D.H).data; }; idimg.src = D.idmap;
+const objs = D.objs; let cur = -1, zoomed = null;
+function hit(x, y) { if (!ids || x < 0 || y < 0 || x >= D.W || y >= D.H) return -1; return ids[(Math.floor(y) * D.W + Math.floor(x)) * 4] - 1; }
+function show(i) {
+  cur = i; const hl = $('hl'), lb = $('label');
+  if (i < 0 || zoomed) { hl.style.display = lb.style.display = 'none'; scene.style.cursor = 'default'; return; }
+  const o = objs[i], [x0, y0, x1, y1] = o.box;
+  hl.src = `v3/o_${o.k}.png`; Object.assign(hl.style, { left: x0 + 'px', top: y0 + 'px', display: 'block' });
+  lb.querySelector('b').textContent = o.name;
+  lb.querySelector('span').innerHTML = o.job + (o.key ? `<kbd>${o.key}</kbd>` : '');
+  const above = y0 > 90;
+  Object.assign(lb.style, { left: ((x0 + x1) / 2) + 'px', top: (above ? y0 - 62 : y1 + 8) + 'px', display: 'block' });
+  scene.style.cursor = 'pointer';
+}
+scene.addEventListener('mousemove', e => {
+  const x = (e.clientX - ox) / k, y = (e.clientY - oy) / k;
+  mx = x / D.W * 2 - 1; my = y / D.H * 2 - 1;
+  if (!zoomed) { const i = hit(x, y); if (i !== cur) show(i); }
+});
+scene.addEventListener('click', () => { if (!zoomed && cur >= 0) use(cur); });
+
+/* 쓰기: 링 조명은 켜고 끄기, 번호표는 다음 번호, 나머지는 카메라 확대 */
+function use(i) {
+  const o = objs[i];
+  if (o.k === 'lamp') { lampOn = !lampOn; draw(); return; }
+  if (o.k === 'ticket') { const n = $('number'); n.textContent = String(+n.textContent + 1).padStart(3, '0'); return; }
+  zoom(i);
+}
+function zoom(i) {
+  const o = objs[i], [x0, y0, x1, y1] = o.box, w = x1 - x0, h = y1 - y0;
+  const s = Math.max(1.6, Math.min(D.W * 0.62 / w, D.H * 0.62 / h, 3.2));   // 가로로 긴 진열장도 최소 1.6배는 다가간다
+  let tx = D.W / 2 - s * (x0 + x1) / 2, ty = D.H / 2 - s * (y0 + y1) / 2;
+  tx = Math.min(0, Math.max(D.W - s * D.W, tx)); ty = Math.min(0, Math.max(D.H - s * D.H, ty));
+  zoomed = o; show(-1);
+  cam.style.transform = `translate(${tx}px,${ty}px) scale(${s})`;
+  const wk = $('work'); wk.innerHTML = `${o.job} — 작업 화면 자리<small>가까운 그림 + 코드 UI가 들어갈 곳 · Esc 돌아가기</small>`;
+  setTimeout(() => { if (zoomed === o) wk.style.display = 'block'; }, 500);
+}
+function back() { zoomed = null; cam.style.transform = ''; $('work').style.display = 'none'; }
+
+/* 전부 보기(H): 누르는 물건 윤곽을 한꺼번에 */
+let all = false;
+function toggleAll() {
+  all = !all; const w = $('allwrap'); w.innerHTML = '';
+  if (all) for (const o of objs) { const im = new Image(); im.src = `v3/o_${o.k}.png`; im.className = 'all'; Object.assign(im.style, { position: 'absolute', left: o.box[0] + 'px', top: o.box[1] + 'px' }); w.appendChild(im); }
+}
+
+addEventListener('keydown', e => {
+  const c = e.code;
+  if (c === 'Escape') { back(); return; }
+  if (c === 'Backquote') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); return; }
+  if (c === 'KeyH') { toggleAll(); return; }
+  if (zoomed) return;
+  if (c === 'Tab') { e.preventDefault(); show(((cur < 0 ? -1 : cur) + (e.shiftKey ? objs.length - 1 : 1)) % objs.length); return; }
+  if (c === 'Enter' && cur >= 0) { use(cur); return; }
+  const i = objs.findIndex(o => o.key && KEY[o.key] === c);
+  if (i >= 0) { e.preventDefault(); show(i); use(i); }
+});
+draw();
+// 시험용: ?hover=mat, ?zoom=rack, ?lamp=0, ?all=1
+const q = new URLSearchParams(location.search);
+idimg.addEventListener('load', () => {
+  if (q.get('nt')) cam.style.transition = 'none';
+  if (q.get('lamp') === '0') { lampOn = false; draw(); }
+  if (q.get('all')) toggleAll();
+  const f = k => objs.findIndex(o => o.k === k);
+  if (q.get('hover')) show(f(q.get('hover')));
+  if (q.get('zoom')) zoom(f(q.get('zoom')));
+});
+window.__v3 = { show, use, zoom, back, hit, toggleAll, state: () => ({ cur, zoomed: zoomed && zoomed.k, lampOn }) };
+</script>
+</body>
+</html>
