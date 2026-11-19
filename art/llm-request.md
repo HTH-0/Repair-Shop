@@ -907,6 +907,30 @@ DO NOT
 **0F-02 판정(`0F-styleframe-02.png`, 같은 대화 수정):** 전체 디테일 69% → 56%, 오른쪽 87 → 56%, 왼쪽 상자 대신 회선 랙, 링 확대경 조명, 팔 하나, 걸이 둘, 공구 그림자판. **남은 것:** ① 손님 구역이 여전히 가장 덜 그려지고(40%) 왼쪽 랙이 가장 빽빽·밝음(72~76%, L 38 > 손님 얼굴 25) ② 색 다양성 1.59, 강한 색 0.7%로 회청색 일색이 되어 깨끗하지만 밋밋함 ③ 빨간 케이블이 작업판 모서리에서 끝나 손목 포트에 안 꽂힘 ④ 손님이 배달 가방을 멘 일반인이라 "의체를 고치러 온 사펑 세계 사람"으로 안 보임(본인).
 **3차 방향:** 가게 안 자체 네온(분홍·청록 관, 글자는 코드)으로 손님 테두리빛과 색을 주고, 랙은 어둡고 단순하게, 손님 얼굴과 의수를 가장 밝게. 화면 속 UI(엑스레이 판독등 = 이번 손님 부위 스캔, 분석기 화면, POS, 번호판, 간판, 연체 시 셔터의 빨간 압류 딱지, 맞은편 셔터가 하나씩 내려가는 시계). 화면 아래 가장자리에 주인의 손(한쪽 의수). 손님은 의체가 몸의 일부인 거리 사람(손상된 부위가 보임). 요청문은 이 대화에서 준 것(0F-03, 손님 8명 2차).
 
+**11-18 밤 이후 바뀐 것:** 압류 딱지와 맞은편 셔터 시계는 뺐다(본인). 손님은 조합식으로 정해서 손님 8명 시트 2차는 보류한다(art-spec 5절).
+
+**0F-03 요청문 (0F-02를 뽑은 대화에서 이어서, 저장: `generated/0F-styleframe-03.png`):**
+```
+Keep this exact stall, camera, layout and style (one thin consistent line, flat colors, one hard shadow tone, no gradients, no glow blur, no gloss), same image size.
+It is clean now but too flat and gray. Change these:
+
+1. LIGHT AND COLOR: add the stall's own neon tube sign on the inner right wall (a blank glowing magenta tube frame, no letters) and a thin cyan neon strip
+   along the left edge of the opening. Their light gives the customer a magenta rim light on one side and cyan on the other, and colored highlights on metal.
+   Shadows stay dark and colorless.
+2. PRIORITY: the customer's face and the broken cyber arm on the mat are the brightest and most detailed things. Make the left line rack darker and simpler
+   (a calm dark shape with only a few small lit jacks) so it does not compete.
+3. THE CABLE: the single red cable from the rack must clearly PLUG INTO a port on the wrist of the cyber arm on the mat. Visible connector, no loose end.
+4. THE SHOPKEEPER'S HANDS at the bottom edge of the picture, cut off by the frame, reaching toward the arm: the left hand human in a worn fingerless glove
+   holding a thin probe, the right hand an old dull-metal cyber hand.
+5. NEW CUSTOMER instead of the delivery rider: a woman in her 30s from the cyberpunk streets, tired and wary, techwear jacket with unlit LED piping,
+   undercut hair, thin subdermal implant lines on her cheek and a small optic implant by one eye. Her own matte black cybernetic left arm rests on the mat;
+   it is cracked at the elbow with exposed orange wiring and a few tiny sparks. Realistic comic proportions, NOT a pretty anime face.
+6. Make the X-ray lightbox a clean bright panel (blank skeleton diagram of an arm), the number board and the signboard blank.
+Keep the glass trays of eyes, ears and fingers, the tool shadow board, the skin rolls, the ring magnifier lamp, the POS, the microphone.
+No text, letters, numbers or logos. No watermark, no sparkle mark.
+```
+**받으면 확인할 것:** ① 손님 얼굴과 의수가 랙보다 밝은지(상위 10% 밝기) ② 색 다양성 2.0 이상, 강한 색 3~8% ③ 케이블이 손목 포트에 꽂혔는지 ④ 의체가 몸의 일부이고 고장 부위가 보이는지, 애니 얼굴이 아닌지 ⑤ 스타일 ②(같은 굵기 선, 평평한 면, 번짐 없음)가 유지됐는지.
+
 ## 9. 수리 장면 요청문 (제미나이, 2026-11-15, 아래 9-4가 실제로 쓴 최종본)
 
 수리 미니게임(코드 시연: `../prototype/repair-demo.html`)의 자리표시를 그림으로 바꾸기 위한 요청이다. 동작은 코드가 하고, 그림은 **고정된 물건 한 장씩**만 필요하다. 상세한 이유는 core 1-2-3과 HANDOFF 3절.
@@ -986,3 +1010,35 @@ Style: chunky pixels, 2-3 flat shade steps, no gradients, no blur, no text, no w
 | UI 4종 | 공구 트레이(칸 5개), 게이지 틀과 글자 패널 틀(`inner area filled with solid flat magenta`로 안쪽을 비워 누끼 때 뚫림), 버튼(표면은 비움). 트레이는 `floats alone in the middle ... at least 150 pixels on every side`를 넣어야 아래가 작업대와 이어지지 않았다 |
 
 **시행착오:** 제미나이 미리보기와 내려받은 파일이 다를 수 있다(트레이는 내려받은 것이 아래가 작업대 면과 이어져 있었음). 이름 뒤에 `(1)`이 붙은 중복 다운로드는 같은 파일이다.
+
+### 8-21. 0F-03·0F-04 판정, 가게 겹 1차 (2026-11-19)
+
+**0F-03(`0F-styleframe-03.png`):** 강한 색 0.7 → 1.8%, 머리 테두리빛(청록·분홍), 랙 어두워짐(상위 10% L 38 → 35), 엑스레이·번호판·간판 비움은 됨. 불합격: 얼굴 상위 10% L 40으로 통로(48)·일감(55)보다 어두움, 케이블이 작업판 왼쪽에서 바늘처럼 끝남, 팔이 둘처럼 보임(0F-01과 같은 꼬임), 분홍 네온이 통로에 달림, 주인의 손이 진열장을 짚음, 유리 반사광.
+**0F-04(`0F-styleframe-04.png`, 같은 대화 수정):** 강한 색 3.2%로 합격, 팔 하나로 이어짐. 나머지(얼굴 L 39, 케이블은 팔꿈치에 따로 꽂힘, 네온 위치, 손, 반사)는 그대로. 같은 그림 수정은 원래 그림을 지키려는 성향이 강해 더 고치지 않기로 했다. **0F-04를 스타일·색·물건 자리 기준으로 쓰고, 케이블(코드), 손님 얼굴(손님 겹), 주인의 손(4겹)은 각 겹에서 맞춘다.**
+
+**가게 겹 요청문(0F-04 첨부, 같은 대화):**
+```
+Use the attached picture as the base and make the empty SHOP LAYER of it for a game.
+Keep exactly the same camera, size, layout, colors and drawing style (one thin consistent line, flat colors, one hard shadow tone).
+
+Remove these completely:
+1. The customer, and everything seen through the open front (the aisle, the shops across, the people, the neon signs out there).
+   Fill the whole opening with flat solid magenta #FF00FF, edge to edge, no gradient. Keep the hanging cyber arm and leg on their hooks in front of it.
+2. The cyber arm on the mat, both red cables (the rack jack stays empty), the sparks, and the shopkeeper's hands. The empty work mat stays.
+3. All baked light: no light beam under the ring lamp, no light pools, no glow around the neon tubes, no reflections or shine on the counter
+   and the glass. The counter top and the glass are matte. The ring lamp and the neon tubes are drawn as plain flat colored shapes.
+
+Change these:
+4. Add a blank magenta neon tube frame (no letters) INSIDE the stall on the right wall, above the tool board. Keep the cyan strip on the left edge of the opening.
+5. Leave a small clear gap between objects so none of them touch: the ring lamp base and the pen cup, the ticket dispenser, the microphone and its
+   recording deck, the POS register and its receipt printer. Each tray in the glass case is separate.
+
+Keep the X-ray panel, the number board and the signboard plain and blank.
+No text, letters, numbers or logos. No watermark, no sparkle mark.
+```
+**판정(`7A-shop-01.png`): 합격.** 마젠타는 한 덩어리(49만 점, 색 표준편차 3 이하, 떨어진 점 66개). 물건 자리는 0F-04와 0~2px 차이(링 조명 받침만 띄우느라 19px 이동). 빛 원뿔과 손·케이블·손님이 빠짐. 남은 것: 안쪽 분홍 네온은 안 생김(→ 깜빡임 움직임과 함께 코드로 그린다), 마이크·녹음 데크와 POS·영수증 프린터는 붙어 있음(→ 둘 다 한 기능이라 하나의 누르는 물건으로 묶는다), 진열장 유리 안에 딱 잘린 빛 띠가 남음(평평한 도형이라 허용). 램프 꺼짐 판은 빛을 굽지 않았으므로 그림 대신 코드(링 부분만 어둡게)로 한다.
+
+**통로 겹 판정(`7B-aisle-01.png`, 1671x941): 합격(11-19).** 사람·글자 없음, 소실점이 가게 겹의 열린 앞면 가운데와 맞음(겹쳐 보기). 손님 자리(아래 가운데) L 중앙 24·상위 10% 28로 차분하고 어두움. 통로 그림이 캔버스 전체라 열린 앞면(약 990px 폭)보다 넓어 시차 여유가 충분하다. 0.8배로 줄여 넣으면 양옆 가게의 분홍·주황 간판이 열린 앞면 안에 들어와 색이 더 산다(게임에서 배율을 정할 때 비교). 처리할 것: 가게 겹 마젠타 가장자리에 보라 번짐이 1~2px 남아 키잉 때 번짐 제거가 필요하다.
+
+**일감 시험 1차(`7C-job-arm-01`, 저장 안 함):** 스타일·마젠타는 맞았지만 열린 앞면 가운데에 950x280으로, 옆에서 본 팔(손바닥 위)로 그려져 작업판(위에서 비스듬히 본 판) 위에 얹으면 붕 뜸. 각도는 코드로 못 고쳐 다시 요청.
+**일감 시험 2차(`7C-job-arm-02.png`): 합격(11-19).** 손등이 위인 위에서 본 팔, 길이:높이 4.6, 손목 포트가 위를 봄, 마젠타 흔들림 2 이하. 코드로 폭 430px(작업판 약 530px)로 줄이고 **세로를 0.7배로 눌러** 작업판의 기울기에 맞추고 그림자 한 단계를 얹으니 작업판 위에 놓인 것으로 읽힌다(비교 그림은 임시). 눌러도 선 굵기 차이가 이 크기에서는 눈에 띄지 않는다. 일감은 앞으로 "위에서 본 모습, 크게 가운데, 마젠타, 그림자 없음"으로 뽑고 자리·크기·누르기·그림자는 코드가 맡는다.
