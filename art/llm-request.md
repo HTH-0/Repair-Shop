@@ -1132,3 +1132,115 @@ Do NOT draw the cyan outline or the red dots in the result. Do not change the ar
 Same flat solid magenta #FF00FF background. Same style (one thin consistent dark line, flat colors, one hard shadow tone). No text, no watermark, no sparkle mark.
 ```
   받으면: ① 덮개 밖이 열린 그림과 0~1px인지 ② 판이 청록 윤곽에 맞는지 ③ 나사 4개가 빨간 점 ±5px인지 ④ 별 나사인지 잰다. 맞으면 `tools/build_repair_v3.py`의 `SRC['closed']`를 04로, 덮개 자르기를 "두 그림이 다른 곳" 대신 `cover-guide-01.txt` 다각형(경계 몇 px 여유)으로, `SCREWS`를 위 네 점으로 바꾸고, 페이지의 덮개 누르는 범위를 판 모양(덮개 그림의 불투명한 곳)으로 줄인다. 나사가 십자로 오면 정답 비트를 십자로 바꿔도 된다(모델마다 나사 종류가 다르면 비트 고르기가 판단이 됨).
+
+
+### 8-24. 덮개를 따로 받기: 본인이 그린 선 기준 (2026-11-19)
+
+8-23의 "닫힌 팔을 통째로 다시 그리게 하는" 방식(`9A-arm-closed-02`, `-03`, 안내 그림 01)을 접고, **빈 팔(`9A-arm-empty-01`)은 그대로 바탕에 두고 덮개 판만 같은 캔버스에 따로 받아 코드로 얹는다.** 닫힌 팔을 다시 그리면 덮개 밖의 장갑이 매번 조금씩 변해 어긋났기 때문이다. 덮개만 받으면 바탕은 늘 같은 그림이다. 닫힘 = 빈 팔 + 덮개, 열림 = 빈 팔(+ 모듈).
+
+- **본인이 `9A-arm-empty-01` 위에 빨간 선을 직접 땄다**(`generated/제목 없음.png`). 칸 테두리 전체에 중앙 테두리의 나사 보스 4개까지 감싸는 선이다. 8-23의 01 안내 선(열린 그림 기준)과 달리 **이 선이 기준이다.**
+- **선을 다각형으로 정리했다:** `tools/make_cover_guide.py`가 빨간 선의 가운데를 따서 꼭짓점 35개로 단순화(허용 오차 1.6px)한다. 결과 `layouts/cover-guide-02.png`(빈 팔 + 청록 윤곽 + 빨간 점 4개), `layouts/cover-silhouette-02.png`(마젠타 바탕에 덮개 모양만), 좌표 `layouts/cover-guide-02.txt`(1672x941 기준).
+- **나사 자리 4곳**(보스 구멍의 어두운 덩어리 중심을 잰 값): (1042, 368) (1366, 369) (1035, 551) (1367, 553). 8-23의 값(1042,334 등)은 팔이 (5, 35)px 어긋난 열린 그림 기준이라 **이 그림에는 쓰지 않는다.**
+
+요청문(크롬 팔 대화, `layouts/cover-silhouette-02.png`와 `layouts/cover-guide-02.png` 첨부, 저장 `generated/9J-cover-03.png`):
+```
+Do not search the web; generate the image directly.
+Attached: (1) a flat gray SILHOUETTE on a magenta canvas with 4 red dots, (2) the open robotic forearm with a cyan outline and the same 4 red dots drawn on it.
+The cyan outline in (2) is exactly the silhouette in (1), at the same position on the same canvas.
+
+Draw ONLY the armored cover plate that closes that opening, as a separate object on the magenta canvas.
+Canvas 1672 x 941, same as (1). The plate must fill the gray silhouette in (1) EXACTLY: same outline, same position, same size.
+Do not draw the arm, the hand, or anything else. Everything outside the plate is flat solid magenta #FF00FF.
+
+The plate is seen from straight above, same view and same style as the arm in (2): same gunmetal chrome, one thin consistent dark outline, flat colors, one hard shadow tone.
+It is NOT a plain rectangle: lower on the left, taller in the middle where the four screws are, lower again on the right. Keep the notched corners of the silhouette.
+Give it a thin beveled edge along the whole outline and one or two simple panel seams. The surface is closed and solid: nothing of the inside is visible.
+Put exactly 4 screw heads, one centered on each red dot, at exactly those positions. Use star-head (Torx, six-pointed star socket) screws.
+Do NOT draw the red dots or the cyan outline in the result. No text, no watermark, no sparkle mark.
+```
+받으면 잰다: ① 판 바깥이 전부 마젠타인지(팔이 남지 않았는지) ② 판 윤곽이 실루엣과 몇 px 어긋나는지(어긋나도 코드가 실루엣 다각형으로 잘라 맞추므로 ±4px면 쓴다, 판이 더 작으면 불합격) ③ 나사 4개가 빨간 점 ±5px인지 ④ 별 나사인지. 맞으면 `tools/build_repair_v3.py`에서 닫힌 그림 대신 `9A-arm-empty-01` 위에 이 덮개를 얹고(자르기는 `cover-guide-02.txt` 다각형), `SCREWS`를 위 네 점으로 바꾼다. 나사가 십자로 오면 정답 비트를 십자로 바꿔도 된다(HANDOFF 5절).
+
+**8-24 결과 기록(11-19):** 1차(`9J-cover-03`)는 판이 윤곽보다 약 30% 크고 아랫줄 나사가 27px 아래(불합격). 2차(재요청, 안내 `layouts/cover-fix-01.png`)는 크기·모양은 거의 맞고(가로 770~1546, 세로 369~584) **판 전체가 약 20px 아래로 밀리고** 윗줄 나사가 구멍 23px 아래, 아랫줄 8px 어긋남(불합격). 모델은 첨부 윤곽을 따라 그리지 않고 참고해 새로 그려서 좌표가 몇십 px씩 틀린다. 3차는 "새로 그리지 말고 이전 그림을 고쳐라" + 좌표를 숫자와 비율로 전부 적는 요청문(아래, 첨부 `layouts/cover-fix-02.png`)으로 한다.
+
+요청문 3차(같은 대화에서, `cover-fix-02.png`(이전 결과 + 청록 윤곽 + 빨간 점)과 `cover-silhouette-02.png` 첨부, 저장 `generated/9J-cover-04.png`):
+```
+Do not search the web; generate the image directly. This is an EDIT of your previous plate, not a new drawing.
+
+Attached: (1) your previous result with a cyan TARGET outline and 4 red TARGET dots drawn on it, (2) the flat gray target silhouette on magenta with the same 4 red dots.
+Both attachments use the same 1672 x 941 canvas. Keep that canvas exactly: no crop, no resize, no margin change.
+
+KEEP: the design of the plate exactly as in your previous result (same chrome, same dark outline, same bevels and panel seams, same star-head screws, same lighting).
+CHANGE ONLY the position and size, as follows. Everything outside the plate stays flat solid magenta #FF00FF.
+
+1) The plate's OUTER EDGE must lie exactly on the cyan line (the edge of the gray silhouette in (2)), within 3 px all the way around.
+   Bounding box of the plate: left x = 766, right x = 1549, top y = 349, bottom y = 572 (pixels from the top-left corner).
+   That is 783 px wide and 223 px high. In percent of the canvas: left 45.8%, right 92.6%, top 37.1%, bottom 60.8%.
+   Your previous plate was 20 px too LOW at the top (top edge at y = 369) and 12 px too LOW at the bottom (bottom edge at y = 584): move it UP and make it slightly taller (about 4% more height). Width is almost right (previous 770 to 1546).
+2) The outline, walking clockwise from the left end (x, y in pixels):
+   left end is a vertical edge at x = 767 from y = 420 down to y = 511;
+   upper-left corner is cut diagonally from (769, 420) to (819, 391);
+   the upper-left shoulder runs almost flat from (833, 388) to (1010, 379);
+   then it steps UP along a short diagonal to the raised middle section: (1019, 362), (1033, 351);
+   the raised top edge is flat at y = 349 to 352 from x = 1033 to x = 1383;
+   then it steps DOWN along a short diagonal: (1393, 362), (1397, 375), (1403, 381);
+   the upper-right shoulder runs almost flat from (1403, 381) to (1466, 384), then (1477, 382);
+   upper-right corner is cut diagonally from (1477, 382) to (1541, 416);
+   right end is a vertical edge at x = 1548 from y = 424 to y = 511;
+   lower-right corner is cut diagonally from (1547, 511) to (1500, 548);
+   the lower-right shoulder is flat at y = 548 from x = 1500 to x = 1405;
+   then it steps DOWN along a short diagonal to the lowered middle section: (1386, 568), (1374, 572);
+   the lowered bottom edge is flat at y = 570 to 572 from x = 1374 to x = 1042;
+   then it steps UP along a short diagonal: (1026, 568), (1004, 547);
+   the lower-left shoulder is flat at y = 547 from x = 1004 to x = 820;
+   lower-left corner is cut diagonally from (814, 549) to (766, 511).
+   So the plate is higher in the middle (between x = 1010 and x = 1400, top at y = 349 and bottom at y = 572) and shorter at both ends (top at y = 379 to 391 and bottom at y = 547 to 548).
+3) The 4 screws: one star-head (Torx) screw centered on each red dot, each about 28 px across:
+   top-left (1042, 368), top-right (1366, 369), bottom-left (1035, 551), bottom-right (1367, 553).
+   In percent of the canvas: 62.3% / 39.1%, 81.7% / 39.2%, 61.9% / 58.6%, 81.8% / 58.8%.
+   Your previous screws were 23 px too low on the top row and the bottom row was 8 px off: move them onto the dots.
+   Each screw sits just inside the raised part of the plate, about 19 px from the plate's top edge (top row) or 21 px from its bottom edge (bottom row).
+   If the outline and the screws cannot both be exact, keep the outline exact and keep the screws as close to the dots as possible.
+
+Before you output, check: (a) the plate edge follows the cyan line, (b) the plate covers the whole gray silhouette and does not stick out of it, (c) each screw is centered on its red dot, (d) everything else is flat magenta.
+Do NOT draw the cyan line, the red dots or the gray silhouette in the result. No text, no watermark, no sparkle mark.
+```
+받으면 8-24의 "받으면 잰다" 네 항목으로 잰다(윤곽 ±4px, 나사 ±5px). 또 어긋나면 나사를 판에서 빼고 따로 받는다(나사는 수리 장면에서 풀리는 물건이라 판과 따로 움직여야 한다).
+
+**8-24 3차 결과(`9J-cover-04`, 11-19): 윤곽 합격, 나사는 코드에서 실제 위치를 쓴다.** 판 가로 770~1552, 세로 356~571, 실루엣과 겹침(IoU) 0.962. 판이 실루엣 밖으로 최대 5px, 덮이지 않은 곳은 4,762px(평균 2px 두께, 모서리 대각선에서 최대 13px). 나사는 빨간 점에서 8~14px 어긋났다: 실제 중심 (1048,376) (1357,377) (1043,545) (1356,545). 어긋난 나사는 판이 칸 구멍을 모두 덮으므로 보이지 않는다 → `SCREWS`를 이 네 점으로 쓴다. 코드에서 할 것: 실루엣 모양의 어두운 받침을 판 아래에 깔아 모서리 틈으로 칸 안쪽이 비치지 않게 하고, 판 바깥 5px는 실루엣으로 자른다.
+
+
+### 8-25. 덮인 모습과 열린 모습 (2026-11-19)
+
+본인 정리(11-19): **덮개, 덮인 모습, 열린 모습 셋을 모두 LLM 요청으로 받는다.** 덮개는 `9J-cover-04`로 끝(8-24). 세 그림은 같은 캔버스(1672x941)와 같은 위치여야 열고 닫을 때 어긋나지 않으므로 **기준을 모두 빈 팔 `9A-arm-empty-01`로 둔다**(기존 `9A-arm-open-01`은 이 빈 팔과 (5, 35)px 어긋나 있어 열린 모습도 다시 받는다).
+
+**8-25a. 덮인 모습** (크롬 팔 대화, 첨부 `processed/9A-arm-closed-comp-01.png`(빈 팔 + 덮개를 코드로 합친 것)와 `generated/9A-arm-empty-01.png`, 저장 `generated/9A-arm-closed-05.png`). 합성본의 약점은 판 가장자리에 검은 윤곽선이 없는 것과 판 색이 팔보다 밝고 평평한 것이다. 이를 고쳐 하나의 그림으로 마무리하게 한다. 받으면 **판 부분(`cover-guide-02.txt` 다각형 + 5px)만 잘라 빈 팔 위에 얹으므로 판 밖은 어긋나도 된다**(8-23의 실패 원인이 판 밖 장갑이 변하는 것이었다).
+```
+Do not search the web; generate the image directly. This is a FINISHING EDIT of the attached image (1), not a new drawing.
+
+Attached: (1) a robotic forearm with an armored cover plate already placed on it (a rough composite), (2) the same forearm WITHOUT the plate, for reference only.
+Canvas 1672 x 941. Keep the canvas, the arm, its position, size and angle EXACTLY as in (1), pixel for pixel.
+
+Everything outside the cover plate stays exactly as in (1): the hand, the fingers, the wrist, the brass bolts, the other armor pieces, the magenta background. Do not redraw or move any of it.
+
+The cover plate: keep its outline, position and size EXACTLY as in (1) (bounding box x 770 to 1552, y 356 to 571; the raised middle section between x 1010 and x 1400; the four star-head screws where they are in (1), at about (1048, 376), (1357, 377), (1043, 545), (1356, 545)). Keep the bevels, the panel seams and the screws as they are. Fix ONLY these three things:
+ 1) The plate has no dark outline on its edge. Draw one thin dark outline all around the plate's outer edge, with the same line weight (about 3 px) and the same near-black dark navy color as the outline of the arm's other armor pieces in (1). The outline must follow the plate's edge exactly; do not make the plate bigger.
+ 2) The plate is lighter, grayer and flatter than the arm. Recolor it to the arm's bluish gunmetal chrome: slightly darker and a little more blue, with the same flat shading style: light from the upper left, a lighter top half, a darker lower half, one hard shadow tone. Keep the bevel highlights.
+ 3) Add one thin hard shadow tone line just below the plate's lower edge, as the arm's other raised panels have.
+The plate is closed and solid: nothing of the inside is visible, no gaps between the plate and the arm, no magenta or pink edge pixels.
+
+Same flat solid magenta #FF00FF background. Same style (one thin consistent dark line, flat colors, one hard shadow tone). No text, no watermark, no sparkle mark.
+```
+
+**8-25b. 열린 모습** (크롬 팔 대화, 첨부 `generated/9A-arm-empty-01.png`(기준, 위치를 지킬 그림)와 `generated/9A-arm-open-01.png`(모듈 그림 참고용), 저장 `generated/9A-arm-open-02.png`). 받으면 칸 밖이 빈 팔과 0~1px인지, 모듈이 칸 안에 들어갔는지 잰다(판 밖이 어긋나면 `9A-arm-empty-01`의 칸 안쪽만 잘라 얹는다).
+```
+Do not search the web; generate the image directly. This is an EDIT of the attached image (1).
+
+Attached: (1) a robotic forearm with an open, empty cavity on the forearm, (2) the same kind of arm with four modules installed in the cavity, for reference of the modules' design only. The arm in (2) is NOT in the same position as (1): use (1) as the base.
+Canvas 1672 x 941. Keep the canvas, the arm, its position, size, angle and every line outside the cavity EXACTLY as in (1), pixel for pixel. Do not redraw the hand, fingers, wrist, other armor or the magenta background.
+
+Install the same four modules as in (2), inside the cavity of (1): a cylindrical motor with a small gear (left pocket), two stacked cylindrical pulleys or pistons with cables (center-left), a square circuit board with a microchip (center), a connector block with colored cables (right pocket).
+The cavity is between x 766 and x 1549 and between y 349 and y 572 (the empty cavity with the rim and the screw holes in (1)). Fit the modules to the cavity of (1): the motor in the left pocket, the circuit board in the middle between the four rim screw holes, the connector in the right pocket, sitting on the dark floor.
+The cavity's rim, its four rim screw holes and the existing red and blue wires of (1) stay where they are; connect the modules to those wires where they meet.
+Nothing may stick out of the cavity or cover the rim. Keep the same style as the arm: one thin consistent dark line, flat colors, one hard shadow tone, the same chrome and the same bluish gunmetal. Modules may use teal, brass and green circuit colors as in (2).
+Same flat solid magenta #FF00FF background. No text, no watermark, no sparkle mark.
+```
