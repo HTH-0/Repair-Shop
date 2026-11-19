@@ -29,7 +29,6 @@
   #label kbd { font-family: var(--mono); font-size: 15px; border: 1.5px solid rgba(244,239,228,.55); border-radius: 4px; padding: 0 5px; margin-left: 6px; }
   .screen { display: grid; place-items: center; font-family: var(--mono); pointer-events: none; }
   #number { color: #ffb347; font-size: 58px; font-weight: 700; letter-spacing: .06em; }
-  #pos { color: #8fe3a8; font-size: 19px; }
   #work { position: absolute; left: 40px; bottom: 34px; display: none; font-family: var(--gothic); color: var(--hl); font-size: 26px;
           text-shadow: 0 2px 0 rgba(0,0,0,.8), 0 0 10px rgba(0,0,0,.9); }
   #work small { display: block; font-size: 18px; opacity: .7; margin-top: 4px; }
@@ -41,13 +40,12 @@
 <div id="stage"><div id="scene">
   <div id="cam">
     <img id="aisle" src="v3/aisle.jpg" alt="">
-    <div id="bandC" class="band"></div><div id="bandM" class="band"></div>
+    <div id="bandC" class="band"></div>
     <div id="customer"><!-- 손님 겹(조합식) 자리: 아직 없음 --></div>
     <img id="shop" src="v3/shop.png" alt="">
     <img id="job" src="v3/job-arm.png" alt="">
     <canvas id="fx" width="1920" height="1080"></canvas>
     <div id="number" class="screen">017</div>
-    <div id="pos" class="screen">₩ 12,400</div>
     <div id="allwrap"></div>
     <img id="hl" alt="">
     <div id="label"><b></b><span></span></div>
@@ -76,16 +74,14 @@ aisle.style.left = AX + 'px'; aisle.style.top = AY + 'px';
 Object.assign($('job').style, { left: D.arm.x + 'px', top: D.arm.y + 'px' });
 function box(el, [x0, y0, x1, y1]) { Object.assign(el.style, { left: x0 + 'px', top: y0 + 'px', width: (x1 - x0) + 'px', height: (y1 - y0) + 'px' }); }
 box($('number'), [P.number[0] + 6, P.number[1] + 4, P.number[2] - 6, P.number[3] - 4]);
-box($('pos'), P.posScreen);
 // 네온 빛이 열린 앞면 안(손님이 설 자리)에 떨어지는 딱 잘린 띠
 const O = P.opening;
 box($('bandC'), [O.a[0], O.a[1], O.a[0] + 150, O.b[1]]);
-box($('bandM'), [O.b[0] - 150, O.a[1], O.b[0], O.b[1]]);
 
 /* 코드로 그리는 빛: 링 조명 원뿔, 꺼짐, 네온 관 */
 const ringOff = new Image(); ringOff.onload = () => draw(); ringOff.src = 'v3/ring-off.png';
 let lampOn = true;
-const neon = { c: { on: true, t: 0 }, m: { on: true, t: 0 } };
+const neon = { c: { on: true, t: 0 } };
 function draw() {
   g.clearRect(0, 0, 1920, 1080);
   if (lampOn) {                                         // 딱 잘린 반투명 사다리꼴(그러데이션 없음)
@@ -94,14 +90,7 @@ function draw() {
   } else g.drawImage(ringOff, P.ringOff[0], P.ringOff[1]);
   // 왼쪽 청록 띠(그림에 있음): 꺼질 때만 어둡게 덮는다
   if (!neon.c.on) { g.fillStyle = '#26314a'; g.fillRect(P.cyan.a[0], P.cyan.a[1], P.cyan.b[0] - P.cyan.a[0], P.cyan.b[1] - P.cyan.a[1]); }
-  // 오른쪽 분홍 관(코드): 열린 앞면 오른쪽 기둥 안쪽 면(번호판 아래)에 붙은 관. 그림과 같은 어두운 윤곽선 + 평평한 색 + 밝은 심
-  const T = { x: 1581, y: 262, w: 16, h: 520 };
-  g.fillStyle = neon.m.on ? '#ff4fd2' : '#5a3a5c'; g.strokeStyle = '#231a2e'; g.lineWidth = 3;
-  g.beginPath(); g.roundRect(T.x, T.y, T.w, T.h, 7); g.fill(); g.stroke();
-  if (neon.m.on) { g.fillStyle = '#ffd6f3'; g.fillRect(T.x + T.w / 2 - 2, T.y + 8, 4, T.h - 16); }
-  g.fillStyle = '#231a2e'; g.fillRect(T.x - 3, T.y + 30, T.w + 6, 6); g.fillRect(T.x - 3, T.y + T.h - 36, T.w + 6, 6);   // 고정 집게
   $('bandC').style.background = neon.c.on ? 'rgba(80,220,255,0.10)' : 'transparent';
-  $('bandM').style.background = neon.m.on ? 'rgba(255,79,210,0.10)' : 'transparent';
 }
 // 깜빡임: 몇 초마다 한 번, 짧게 두세 번 꺼졌다 켜짐
 function flicker(n) {
@@ -109,7 +98,7 @@ function flicker(n) {
   (function step() { s.on = !s.on; draw(); if (--left > 0 || !s.on) setTimeout(step, 40 + Math.random() * 90); })();
   setTimeout(() => flicker(n), 2500 + Math.random() * 6000);
 }
-setTimeout(() => flicker('c'), 1800); setTimeout(() => flicker('m'), 4200);
+setTimeout(() => flicker('c'), 1800);   // 오른쪽 분홍 관은 뺐다(11-19, 본인: 짜침)
 
 /* 통로 시차: 마우스를 따라 살짝(깊이) */
 let mx = 0, my = 0, px = 0, py = 0;
