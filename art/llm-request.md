@@ -1042,3 +1042,60 @@ No text, letters, numbers or logos. No watermark, no sparkle mark.
 
 **일감 시험 1차(`7C-job-arm-01`, 저장 안 함):** 스타일·마젠타는 맞았지만 열린 앞면 가운데에 950x280으로, 옆에서 본 팔(손바닥 위)로 그려져 작업판(위에서 비스듬히 본 판) 위에 얹으면 붕 뜸. 각도는 코드로 못 고쳐 다시 요청.
 **일감 시험 2차(`7C-job-arm-02.png`): 합격(11-19).** 손등이 위인 위에서 본 팔, 길이:높이 4.6, 손목 포트가 위를 봄, 마젠타 흔들림 2 이하. 코드로 폭 430px(작업판 약 530px)로 줄이고 **세로를 0.7배로 눌러**(→ 11-19 시제품에서 길쭉해 보여 폭 370px, 세로 0.92배로 바꿈. 길이:두께 6.5 → 4.9, 0F-04는 약 4) 작업판의 기울기에 맞추고 그림자 한 단계를 얹으니 작업판 위에 놓인 것으로 읽힌다(비교 그림은 임시). 눌러도 선 굵기 차이가 이 크기에서는 눈에 띄지 않는다. 일감은 앞으로 "위에서 본 모습, 크게 가운데, 마젠타, 그림자 없음"으로 뽑고 자리·크기·누르기·그림자는 코드가 맡는다.
+
+### 8-22. 손님 조합식 1차: 몸과 머리 (2026-11-19)
+
+규격은 art-spec 5절 "규격 1차". 0F-02~04를 뽑은 같은 대화에서 이어서 하고 `0F-styleframe-04.png`를 다시 첨부한다(스타일과 손님 크기 기준).
+
+**① 몸 한 판** (저장: `generated/8A-body-mid-01.png`)
+```
+In EXACTLY the same style as the attached picture (one thin consistent dark line, flat colors, one hard shadow tone, no gradients, no glow blur, no gloss),
+draw a CHARACTER BODY SHEET for a game on a perfectly flat solid magenta #FF00FF background. No head: these bodies get separate heads later.
+
+Two bodies side by side, the SAME person and the SAME pose, front view, waist up, same size, a wide magenta gap between them:
+- medium build adult, standing straight, both arms hanging down at the sides, hands not visible (the picture ends at the waist).
+- clothes: a dark gray-green techwear jacket with a TALL STAND-UP COLLAR that is open at the top like an empty ring (the neck hole is empty, filled with magenta),
+  unlit LED piping along the zipper, a small chest strap. Simple, readable shapes.
+- LEFT body: both arms are human arms in the jacket sleeves.
+- RIGHT body: identical, but the person's LEFT arm (on the viewer's right) is a matte black cybernetic arm from the shoulder down, the sleeve cut off
+  at the shoulder, with a visible joint ring where it meets the shoulder.
+The bottom edge of both bodies is a straight horizontal cut at the waist. Nothing else in the picture.
+No text, letters, numbers or logos. No watermark, no sparkle mark.
+```
+
+**② 머리 4개** (①을 받은 뒤 같은 대화, 저장: `generated/8B-heads-01.png`)
+```
+Same style. Draw 4 HEADS for the same game on a perfectly flat solid magenta #FF00FF background, in one row, same size, same eye height, wide gaps.
+Each head is front view with a LONG NECK that ends in a straight horizontal cut (the neck will slide into a tall jacket collar).
+Realistic comic proportions, NOT pretty anime faces, tired or wary expressions, people of a cyberpunk street:
+1. a woman in her 30s, undercut dark hair, thin implant lines on one cheek;
+2. a man in his 40s, stubble, short gray-streaked hair, a small metal plate at the temple;
+3. a woman in her 70s, short permed gray hair, deep wrinkles, one glowing optic eye;
+4. a man in his 20s, shaved sides with a short mohawk, a scarred lip, a neural jack behind the ear.
+Same lighting as the stall: soft front light from the work lamp, a thin cyan rim light on the left side of each head. No hair or shoulders touching the cut edge.
+No text, letters, numbers or logos. No watermark, no sparkle mark.
+```
+**받으면 확인할 것:** ① 몸 두 판의 자세·크기·옷깃이 같은지(차이 지도) ② 옷깃 구멍이 비었는지(마젠타) ③ 머리 4개의 크기·눈높이·목 굵기가 고른지 ④ 머리를 옷깃 뒤에 넣었을 때 이음매가 안 보이는지(시제품에 끼워 봄) ⑤ 얼굴 밝기가 가게 물건보다 높은지 ⑥ 스타일 ②.
+
+**결과와 방향 변경(11-19):** 몸 시트(`8A-body-mid-01`)와 머리 4개(`8B-heads-01`)는 받았지만, 머리를 따로 그리니 목이 원기둥이라 끼우면 기괴했다(본인). 이어서 "몸은 픽셀 그대로, 머리만 추가"(목적 설명 포함)로 요청한 40대 남성(`8C-bust-02`)은 인물은 좋았지만 몸을 다시 그렸다(폭 638 → 778px, 55px 이동, 일치 0.38). → **조합식을 접고 통 인물 4명씩 한 줄 시트로 바꿨다**(art-spec 5절). 시험 요청에 쓴 몸 하나짜리 첨부는 `layouts/body-mid-human.png`.
+
+**통 인물 시트 요청문(0F-04와 8C-bust-02 첨부, 저장 `8D-customers-01.png`):**
+```
+Context: these are customers for a game set in the attached cyberware repair stall. Each customer appears alone behind the counter, seen from the head
+down to the hips; everything lower is hidden behind the counter. I need a lineup where every person has the SAME scale and framing,
+to cut them apart and use them one by one. The second attached picture (the man in the gray-green jacket) is the reference for scale, pose and style.
+
+Draw a LINEUP of 4 different customers side by side on a perfectly flat solid magenta #FF00FF background, with a wide magenta gap between them.
+Same style as the references: one thin consistent dark line, flat colors, one hard shadow tone, no gradients, no glow blur, no gloss.
+Every person: front view, standing straight, arms hanging down at the sides, drawn from the top of the head down to the upper thighs,
+the bottom edge a straight horizontal cut across the upper thighs (hands may show at the sides of the thighs).
+The same eye height and the same shoulder height as the reference man, a natural neck. Soft front light, a thin cyan rim light on the left side.
+Each person has their own clothes, silhouette and one accent color. Cybernetics are part of the body (plates under the skin, implant lines, optics, ports).
+Realistic comic proportions, varied ages and body types, tired or wary expressions, NOT pretty anime faces.
+1. a cargo worker woman in her 30s, broad build, undercut dark hair, implant lines on her cheek, a sleeveless padded vest over a work shirt, matte black cyber arm;
+2. a market grandmother in her 70s, small and thin, short permed gray hair, one glowing amber optic eye, a flowered scarf and a quilted coat;
+3. a gang member in his 20s, lean, short mohawk, a scarred metal jaw plate, a red bomber jacket, a chrome arm up to the shoulder;
+4. a night-shift nurse in her 30s, tied-back hair, a neural port on her neck, scrubs under a light blue puffer jacket, tired eyes.
+No text, letters, numbers or logos. No watermark, no sparkle mark.
+```
+**판정(`8D-customers-01.png`): 합격.** 머리 위 y 174~247(키 차이 자연스러움, 할머니가 가장 작음), 아래끝 모두 y 892 일직선, 간격 18~25px로 좁지만 떨어져 있음, 얼굴 상위 10% L 64~67로 가게 물건보다 밝음. 머리 크기가 0F-04 손님과 같아 1.15배로 시제품에 넣었다. ChatGPT가 이 요청에서 남의 캐릭터 그림 2장을 웹에서 찾아 함께 보여 줬다(작가 워터마크 있음) — 저장하지 않았고, 다음부터 요청문 첫머리에 "Do not search the web; generate the image directly."를 넣는다.

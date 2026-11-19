@@ -34,6 +34,10 @@
   #work small { display: block; font-size: 18px; opacity: .7; margin-top: 4px; }
   #help { position: absolute; left: 24px; top: 18px; font-family: var(--gothic); font-size: 16px; color: rgba(244,239,228,.55);
           text-shadow: 0 1px 0 #000; pointer-events: none; }
+  #customer { left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; }
+  .cust { position: absolute; transform-origin: 50% 100%; }
+  .cust > img { display: block; animation: breathe 4.2s ease-in-out infinite; transform-origin: 50% 100%; }
+  @keyframes breathe { 0%, 100% { transform: translateY(0) scaleY(1); } 50% { transform: translateY(-3px) scaleY(1.004); } }
 </style>
 </head>
 <body>
@@ -41,7 +45,7 @@
   <div id="cam">
     <img id="aisle" src="v3/aisle.jpg" alt="">
     <div id="bandC" class="band"></div>
-    <div id="customer"><!-- 손님 겹(조합식) 자리: 아직 없음 --></div>
+    <div id="customer"><!-- 손님 겹: 통 인물(art-spec 5절). 번호표로 바꿈 --></div>
     <img id="shop" src="v3/shop.png" alt="">
     <img id="job" src="v3/job-arm.png" alt="">
     <canvas id="fx" width="1920" height="1080"></canvas>
@@ -136,7 +140,7 @@ scene.addEventListener('click', () => { if (!zoomed && cur >= 0) use(cur); });
 function use(i) {
   const o = objs[i];
   if (o.k === 'lamp') { lampOn = !lampOn; draw(); return; }
-  if (o.k === 'ticket') { const n = $('number'); n.textContent = String(+n.textContent + 1).padStart(3, '0'); return; }
+  if (o.k === 'ticket') { const n = $('number'); n.textContent = String(+n.textContent + 1).padStart(3, '0'); nextCustomer(); return; }
   zoom(i);
 }
 function zoom(i) {
@@ -170,6 +174,26 @@ addEventListener('keydown', e => {
   if (i >= 0) { e.preventDefault(); show(i); use(i); }
 });
 draw();
+
+/* 손님: 번호표를 누르면 지금 손님은 왼쪽으로 나가고 다음 손님이 오른쪽에서 걸어 들어온다(열린 앞면 밖은 가게 겹이 가림) */
+const CX = 1000, cust = D.customers || []; let ci = -1, curEl = null;
+function walk(el, x, ms) {
+  return el.animate([{ transform: el.style.transform }, { transform: `translateX(${x}px)` }],
+    { duration: ms, easing: 'cubic-bezier(.35,.0,.25,1)', fill: 'forwards' }).finished.then(() => { el.style.transform = `translateX(${x}px)`; });
+}
+function nextCustomer() {
+  if (!cust.length) return;
+  if (curEl) { const old = curEl; if (/[?&]nt=1/.test(location.search)) old.remove(); else walk(old, -900, 900).then(() => old.remove()); }
+  ci = (ci + 1) % cust.length; const c = cust[ci];
+  const el = document.createElement('div'); el.className = 'cust';
+  Object.assign(el.style, { left: (CX - c.w / 2) + 'px', top: c.y + 'px', transform: 'translateX(900px)' });
+  const im = new Image(); im.src = 'v3/' + c.f; im.style.animationDelay = (-Math.random() * 4) + 's'; el.appendChild(im);
+  $('customer').appendChild(el); curEl = el;
+  if (/[?&]nt=1/.test(location.search)) el.style.transform = 'translateX(0px)'; else walk(el, 0, 1100);
+}
+const c0 = +(new URLSearchParams(location.search).get('c') || 1);
+for (let i = 0; i < c0; i++) nextCustomer();
+
 // 시험용: ?hover=mat, ?zoom=rack, ?lamp=0, ?all=1
 const q = new URLSearchParams(location.search);
 idimg.addEventListener('load', () => {

@@ -140,6 +140,33 @@ def masks(src, rgba, sx, sy):
     return meta
 
 
+def customers():
+    """손님: 통 인물(11-19, 조합식 대신). 시트에서 사람마다 잘라 가게 크기로 맞춘다.
+    배율 1.06 = 0F-04 손님 머리(약 140px)보다 8% 작게(1.15는 부담스럽게 컸음). 시트 안의 키 차이는 그대로 둔다.
+    화면 y = 305 + (시트 y - 174) * 배율 (174 = 시트에서 가장 큰 사람의 머리 위)."""
+    out = []
+    sheets = [('8D-customers-01.png', 4, 1.06, 174, 305),            # 1.15는 조금 부담스럽게 커서 8% 줄임(11-19, 본인)
+              ('8C-bust-02.png', 1, 0.46, 22, 414)]                  # 허리에서 잘린 기준 남성: 아래끝이 카운터(822) 밑으로 가게 조금 낮춤
+    for name, k, s, ref, top in sheets:
+        rgba = unmagenta(np.asarray(Image.open(GEN / name).convert('RGB')))
+        m = rgba[..., 3] > 128
+        lab, n = ndi.label(m)
+        sz = ndi.sum(m, lab, range(1, n + 1))
+        ids = sorted([i + 1 for i in np.argsort(-sz)[:k]], key=lambda i: np.where(lab == i)[1].min())
+        for i in ids:
+            mm = ndi.binary_dilation(lab == i, iterations=2)
+            ys, xs = np.where(mm)
+            x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
+            c = rgba[y0:y1, x0:x1].copy(); c[~mm[y0:y1, x0:x1], 3] = 0
+            im = Image.fromarray(c, 'RGBA')
+            im = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
+            f = f'cust-{len(out) + 1}.png'
+            im.save(OUT / f, optimize=True)
+            out.append(dict(f=f, w=im.width, h=im.height, y=round(top + (y0 - ref) * s)))
+            print(f, im.size, 'y', out[-1]['y'], '아래끝', out[-1]['y'] + im.height)
+    return out
+
+
 if __name__ == '__main__':
     src, rgba = shop_layer()
     sx, sy = W / src.shape[1], H / src.shape[0]
@@ -167,7 +194,8 @@ if __name__ == '__main__':
     places['ringOff'] = [x0, y0]
     places['number'] = [1450, 149, 1620, 232]
     places['posScreen'] = [1659, 664, 1758, 718]
-    json.dump(dict(W=W, H=H, aisle=[aw, ah], arm=arm, places=places, objs=meta),
+    cust = customers()
+    json.dump(dict(W=W, H=H, aisle=[aw, ah], arm=arm, places=places, objs=meta, customers=cust),
               open(OUT / 'meta.json', 'w'), ensure_ascii=False, indent=1)
     # file://로 열어도 되게: 위치 정보 + id 지도(data URI)를 js 하나로
     import base64
