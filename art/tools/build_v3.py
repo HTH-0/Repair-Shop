@@ -147,13 +147,16 @@ def customers():
     out = []
     sheets = [('8D-customers-01.png', 4, 1.06, 174, 305),
               ('8D-customers-02.png', 4, 1.06, 174, 305),             # 시트 2·3: 머리 폭이 01과 같은 범위(128~174px)라 같은 배율·같은 기준
-              ('8D-customers-03.png', 4, 1.06, 174, 305)]            # 1.15는 조금 부담스럽게 커서 8% 줄임(11-19, 본인). 8C-bust-02는 크기가 안 맞아 뺌(본인)
-    for name, k, s, ref, top in sheets:
+              ('8D-customers-03.png', 4, 1.06, 174, 305),
+              ('8D-customers-04.png', 4, 1.06, 174, 305, [1, 3])]    # 04는 요청과 다른 "용병" 넷: 넷러너와 겹치는 둘을 빼고 노란 재킷 남자·보라 모히칸만(본인)            # 1.15는 조금 부담스럽게 커서 8% 줄임(11-19, 본인). 8C-bust-02는 크기가 안 맞아 뺌(본인)
+    for name, k, s, ref, top, *pick in sheets:
         rgba = unmagenta(np.asarray(Image.open(GEN / name).convert('RGB')))
         m = rgba[..., 3] > 128
         lab, n = ndi.label(m)
         sz = ndi.sum(m, lab, range(1, n + 1))
         ids = sorted([i + 1 for i in np.argsort(-sz)[:k]], key=lambda i: np.where(lab == i)[1].min())
+        if pick:
+            ids = [ids[j] for j in pick[0]]
         for i in ids:
             mm = ndi.binary_dilation(lab == i, iterations=2)
             ys, xs = np.where(mm)

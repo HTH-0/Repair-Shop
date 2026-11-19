@@ -26,10 +26,9 @@
            text-shadow: 0 2px 0 rgba(0,0,0,.75), 0 0 8px rgba(0,0,0,.9); }
   #label b { display: block; color: var(--hl); font-size: 24px; font-weight: 700; letter-spacing: -.01em; }
   #label span { display: block; color: rgba(244,239,228,.72); font-size: 17px; margin-top: 2px; }
-  #label kbd { font-family: var(--mono); font-size: 15px; border: 1.5px solid rgba(244,239,228,.55); border-radius: 4px; padding: 0 5px; margin-left: 6px; }
   .screen { display: grid; place-items: center; font-family: var(--mono); pointer-events: none; }
   #number { color: #ffb347; font-size: 58px; font-weight: 700; letter-spacing: .06em; }
-  #work { position: absolute; left: 40px; bottom: 34px; display: none; font-family: var(--gothic); color: var(--hl); font-size: 26px;
+  #work { position: absolute; left: 40px; bottom: 34px; display: none; pointer-events: auto; font-family: var(--gothic); color: var(--hl); font-size: 26px;
           text-shadow: 0 2px 0 rgba(0,0,0,.8), 0 0 10px rgba(0,0,0,.9); }
   #work small { display: block; font-size: 18px; opacity: .7; margin-top: 4px; }
   #help { position: absolute; left: 24px; top: 18px; font-family: var(--gothic); font-size: 16px; color: rgba(244,239,228,.55);
@@ -55,13 +54,11 @@
     <div id="label"><b></b><span></span></div>
   </div>
   <div id="work"></div>
-  <div id="help">마우스로 물건 고르기 · Tab/Enter · 단축키 · Esc 돌아가기 · H 누르는 물건 전부 보기 · ` 전체 화면</div>
 </div></div>
 <script src="v3/data.js"></script>
 <script>
 const D = window.V3, P = D.places, $ = id => document.getElementById(id);
 const scene = $('scene'), cam = $('cam'), fx = $('fx'), g = fx.getContext('2d');
-const KEY = { A: 'KeyA', X: 'KeyX', F: 'KeyF', L: 'KeyL', D: 'KeyD', R: 'KeyR', P: 'KeyP', Space: 'Space' };
 
 /* 화면 맞춤: 16:9를 창 안에 꽉 차게(남는 곳은 검은 띠) */
 let k = 1, ox = 0, oy = 0;
@@ -124,7 +121,7 @@ function show(i) {
   const o = objs[i], [x0, y0, x1, y1] = o.box;
   hl.src = `v3/o_${o.k}.png`; Object.assign(hl.style, { left: x0 + 'px', top: y0 + 'px', display: 'block' });
   lb.querySelector('b').textContent = o.name;
-  lb.querySelector('span').innerHTML = o.job + (o.key ? `<kbd>${o.key}</kbd>` : '');
+  lb.querySelector('span').textContent = o.job;
   const above = y0 > 90;
   Object.assign(lb.style, { left: ((x0 + x1) / 2) + 'px', top: (above ? y0 - 62 : y1 + 8) + 'px', display: 'block' });
   scene.style.cursor = 'pointer';
@@ -150,7 +147,8 @@ function zoom(i) {
   tx = Math.min(0, Math.max(D.W - s * D.W, tx)); ty = Math.min(0, Math.max(D.H - s * D.H, ty));
   zoomed = o; show(-1);
   cam.style.transform = `translate(${tx}px,${ty}px) scale(${s})`;
-  const wk = $('work'); wk.innerHTML = `${o.job} — 작업 화면 자리<small>가까운 그림 + 코드 UI가 들어갈 곳 · Esc 돌아가기</small>`;
+  const wk = $('work'); wk.innerHTML = `${o.job} — 작업 화면 자리<small id="backbtn" style="cursor:pointer;text-decoration:underline">돌아가기</small>`;
+  $('backbtn').onclick = e => { e.stopPropagation(); back(); };
   setTimeout(() => { if (zoomed === o) wk.style.display = 'block'; }, 500);
 }
 function back() { zoomed = null; cam.style.transform = ''; $('work').style.display = 'none'; }
@@ -162,18 +160,8 @@ function toggleAll() {
   if (all) for (const o of objs) { const im = new Image(); im.src = `v3/o_${o.k}.png`; im.className = 'all'; Object.assign(im.style, { position: 'absolute', left: o.box[0] + 'px', top: o.box[1] + 'px' }); w.appendChild(im); }
 }
 
-addEventListener('keydown', e => {
-  const c = e.code;
-  if (e.repeat) return;                               // 꾹 누를 때 반복 입력 무시
-  if (c === 'Escape') { back(); return; }
-  if (c === 'Backquote') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); return; }
-  if (c === 'KeyH') { toggleAll(); return; }
-  if (zoomed) return;
-  if (c === 'Tab') { e.preventDefault(); show(((cur < 0 ? -1 : cur) + (e.shiftKey ? objs.length - 1 : 1)) % objs.length); return; }
-  if (c === 'Enter' && cur >= 0) { use(cur); return; }
-  const i = objs.findIndex(o => o.key && KEY[o.key] === c);
-  if (i >= 0) { e.preventDefault(); show(i); use(i); }
-});
+// 단축키는 쓰지 않는다(11-19, 본인). 확대 화면에서 돌아오기는 "돌아가기" 글자 또는 오른쪽 클릭.
+scene.addEventListener('contextmenu', e => { e.preventDefault(); if (zoomed) back(); });
 draw();
 
 /* 손님: 번호표를 누르면 지금 손님은 왼쪽으로 나가고 다음 손님이 오른쪽에서 걸어 들어온다(열린 앞면 밖은 가게 겹이 가림) */

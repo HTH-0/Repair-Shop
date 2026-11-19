@@ -1101,3 +1101,34 @@ No text, letters, numbers or logos. No watermark, no sparkle mark.
 **판정(`8D-customers-01.png`): 합격.** 머리 위 y 174~247(키 차이 자연스러움, 할머니가 가장 작음), 아래끝 모두 y 892 일직선, 간격 18~25px로 좁지만 떨어져 있음, 얼굴 상위 10% L 64~67로 가게 물건보다 밝음. 머리 크기가 0F-04 손님과 같아 1.15배로 시제품에 넣었다. ChatGPT가 이 요청에서 남의 캐릭터 그림 2장을 웹에서 찾아 함께 보여 줬다(작가 워터마크 있음) — 저장하지 않았고, 다음부터 요청문 첫머리에 "Do not search the web; generate the image directly."를 넣는다.
 
 **시트 2·3 (11-19):** 처음 준 시트 2·3 요청문(배달 라이더, 학생, 회사원, 택시 기사 / 노점상, 부두 노동자, 노인, 스트리머)은 직업이 앞에 있어 평범한 옷의 손님이 나온다는 본인 지적("세계관에 맞게, 아까 고글 단발녀처럼")으로 버리고, **겉모습 먼저** 쓰는 요청문으로 바꿨다(art-spec 5절 디자인 원칙: 머리의 기계 하나, 좌우 비대칭, 하네스·끈·케이블, 강조색 하나, 머리 모양 실루엣). 넷러너·경호원·해결사·크롬 중독 청년(`8D-customers-02`), 고물상·클럽 가수·회사 도망자·퇴역 군인(`8D-customers-03`). **판정: 둘 다 합격.** 머리 폭(위에서 60px 아래) 128~174px로 01(109~192)과 같은 범위라 같은 배율 1.06·같은 기준으로 넣었다. 아래끝 911·908 일직선, 사람 사이 떨어져 있음, 얼굴 부근 상위 10% L 60~70. 해결사는 담배 든 손을 올려 손이 보이지만 자연스럽다. 시제품 손님 12명.
+
+**01 다시 뽑기 1차(`8D-customers-04.png`, 원본 webp는 옆에 둠):** 요청한 네 명(화물 노동자, 할머니, 갱단원, 의사) 대신 젊고 마른 "용병" 넷이 나왔다(크기·잘림·마젠타는 합격, 얼굴 상위 10% L 57~64). 02 넷러너와 겹치는 둘(빨간 바이저 여자, 청록 단발 마스크 여자)은 빼고 **노란 재킷 남자·보라 모히칸만 풀에 넣었다**(본인). 같은 대화에 "목록을 안 따랐다, 나이·체형·옷 종류를 다르게, 짧은 상의 금지, 하네스는 한 명만"을 덧붙인 재요청문을 줬다(저장 예정 `8D-customers-05.png`). 시제품 손님 14명.
+
+### 8-23. 수리 v3 그림 (2026-11-19)
+
+크롬 팔을 뽑은 대화에서 이어서 받았다(요청문 원문은 대화에 있음, 요지만 적음).
+- `9A-arm-closed-01`, `9A-arm-open-01`: 위에서 본 큰 크롬 팔, 덮개 판 + 별 머리 나사 4개 / 같은 팔의 모듈 4개(모터, 풀리, 칩, 단자). 위치는 0~1px로 맞고 윤곽선만 살짝 다시 그려짐(덮개를 열 때 0.25초 겹쳐 바꿈).
+- `9B-parts-faults-01`: 교체 부품 4개 + 고장 덧그림 6개(그을음, 녹, 실금, 냉각액, 오염, 휜 핀). 반투명 얼룩의 보라 기운은 처리 스크립트에서 뺌.
+- `9C-mat-close-01`: 작업판 가까운 배경.
+- `9D-meter-01` 측정기, `9E-manual-01` 정비 지침서(빈 표 + 빨강·노랑·파랑 탭), `9F-plate-port-01` 명판·낡은 명판·진단 포트, `9G-tools-01` 공구 8개(비트 셋은 끝 모양과 손잡이 색으로 구분), `9H-parts-02` 부품 두 번째 모델, `9I-tray-tags-01·02` 쟁반·가격표·메모 카드. 모두 합격. 확대경 렌즈에 비친 마젠타는 유리색으로 바꿈. 본인: "없던 파츠들 직접 만들지 말고 요청문으로 자료 뽑아서 쓰는게 좋아보임".
+- `9A-arm-empty-01`: 모듈을 뺀 빈 칸 판. 팔을 다시 그려 연 그림과 (5, 35)px 어긋나고 칸 모양도 달라 통째로는 못 씀 → 칸마다 같은 자리를 잘라 덧댐 조각(`empty-*.png`)으로 씀. 이음매는 칸 안쪽이라 눈에 거슬리지 않음.
+- `9A-arm-closed-02`(11-19): 작은 덮개(01)는 열린 칸보다 작아 덮개 밖까지 열렸다(본인: "완성 기준의 저 부분에 그 파인 부분만큼"). 열린 그림을 첨부해 "열린 칸 전체를 덮는 판으로만 닫아라"고 다시 받음 → 열린 그림과 0~1px 일치. 바탕은 늘 열린 그림, 덮개는 두 그림이 다른 곳만 잘라 냄. 단 잘라 낸 덮개에 주변 장갑 조각과 꼬리가 붙어 치웠을 때 들쭉날쭉 → 덮개만 따로(같은 캔버스·같은 자리, 나사 구멍 빈 채) `9J-cover-02`로 요청 중.
+- `9K-meter-probes-01`: 선 없는 측정기(빨강·검정 소켓) + 탐침 둘. 측정기는 작업판 오른쪽에 늘 놓이고, 잴 때 탐침이 대상(진단 포트, 모듈, 부품함 부품)에 꽂히며 선은 코드로 그림(두 점을 잇는 줄이라 그림으로 받기 어려움).
+- **덮개 다시 받기(진행 중, 다른 컴퓨터에서 이어서):** `9A-arm-closed-02`(판 위 장갑 조각이 덮개에 딸려 옴), `-03`(판은 깔끔하지만 나사가 십자이고 위쪽 장갑이 살짝 다시 칠해짐)은 둘 다 열린 그림과 0~1px로 맞지만 덮개 모양이 기준과 달랐다. 본인: "덮개는 사이즈가 정확하게 재어져야지", "대놓고 선으로 가이드라인 있지 않아?" → 열린 그림의 칸 윤곽선을 그대로 따서(검은 선을 벽으로 장갑을 칠해 나가고 남은 곳) 안내 그림을 만들었다. 가운데 나사 테두리는 나사를 박아야 하므로 테두리 바깥선까지 넓혔고, 전선 칸 오른쪽 위는 비스듬한 모서리선을 따라 고쳤다(본인 지적). 안내 그림 `layouts/cover-guide-01.png`, 꼭짓점 좌표 `layouts/cover-guide-01.txt`(1672x941 기준, 팔 밖 0점). 나사 자리 = 칸 테두리에 실제로 뚫린 구멍 (1042,334) (1361,334) (1042,526) (1362,525).
+
+  요청문(크롬 팔 대화, `9A-arm-open-01.png`와 `layouts/cover-guide-01.png` 첨부, 저장 `generated/9A-arm-closed-04.png`):
+```
+Do not search the web; generate the image directly.
+Attached: (1) the open arm, (2) the same open arm with a GUIDE drawn on it: a cyan outline and 4 red dots.
+
+Make the CLOSED version of the open arm (1). Keep everything outside the cyan outline EXACTLY as in picture (1), pixel for pixel:
+same arm, same position, same size, same angle, same colors and lines. The canvas stays 1672 x 941.
+
+Inside the cyan outline, draw ONE armored cover plate that fills the outline EXACTLY and follows its shape: it is NOT a plain rectangle —
+it is lower on the left (over the motor recess), taller in the middle (over the rim with the 4 holes) and lower again on the right (over the connector and cables).
+Same chrome as the arm, a thin beveled edge along the whole outline, one or two simple panel seams. Nothing of the inside may be visible.
+Put exactly 4 star-head (Torx, six-pointed star socket) screws, one centered on each red dot, at exactly those positions.
+Do NOT draw the cyan outline or the red dots in the result. Do not change the armor outside the outline.
+Same flat solid magenta #FF00FF background. Same style (one thin consistent dark line, flat colors, one hard shadow tone). No text, no watermark, no sparkle mark.
+```
+  받으면: ① 덮개 밖이 열린 그림과 0~1px인지 ② 판이 청록 윤곽에 맞는지 ③ 나사 4개가 빨간 점 ±5px인지 ④ 별 나사인지 잰다. 맞으면 `tools/build_repair_v3.py`의 `SRC['closed']`를 04로, 덮개 자르기를 "두 그림이 다른 곳" 대신 `cover-guide-01.txt` 다각형(경계 몇 px 여유)으로, `SCREWS`를 위 네 점으로 바꾸고, 페이지의 덮개 누르는 범위를 판 모양(덮개 그림의 불투명한 곳)으로 줄인다. 나사가 십자로 오면 정답 비트를 십자로 바꿔도 된다(모델마다 나사 종류가 다르면 비트 고르기가 판단이 됨).
