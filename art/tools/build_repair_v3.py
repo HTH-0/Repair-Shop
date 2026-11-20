@@ -18,19 +18,28 @@ ART = Path(__file__).resolve().parent.parent
 GEN = ART / 'generated'
 OUT = ART.parent / 'prototype' / 'v3' / 'repair'
 OUT.mkdir(parents=True, exist_ok=True)
-SRC = {'closed': '9A-arm-closed-02.png',   # 11-19: 열린 그림을 그대로 덮은 판(0~1px 일치). 01은 작은 덮개라 안 맞았음
-        'open': '9A-arm-open-01.png', 'sheet': '9B-parts-faults-01.png', 'mat': '9C-mat-close-01.png'}
+# 11-20: 세 장 모두 빈 팔(9A-arm-empty-01) 위치 기준. 덮인 모습 closed-05는 빈 팔과 0~1px.
+# 열린 모습은 open-01을 (5, 35)px 옮겨 칸 안쪽(덮개 윤곽에서 14px 안)만 빈 팔에 얹은 합성본을 만든다(새로 받지 않음).
+SRC = {'closed': '9A-arm-closed-05.png', 'empty': '9A-arm-empty-01.png', 'open': '9A-arm-open-01.png',
+       'sheet': '9B-parts-faults-01.png', 'mat': '9C-mat-close-01.png'}
+OPEN_SHIFT = (5, 35)
+GUIDE = ART / 'layouts' / 'cover-guide-02.txt'
 
 # 원본(1672x941) 좌표
-PLATE = (775, 309, 1551, 598)                                   # 덮개가 덮는 범위(닫힌 그림과 열린 그림이 다른 곳)
-SCREWS = [(832, 392), (1485, 390), (832, 501), (1487, 502)]      # 별 머리 나사(9A-arm-closed-02)
+PLATE = (755, 335, 1565, 590)                                   # 덮개 그림을 잘라 낼 범위(안내 다각형 + 여유)
+SCREWS = [(1048, 377), (1357, 377), (1043, 545), (1355, 546)]    # closed-05의 실제 나사 중심
 SCREW_R = 19
-SLOTS = {                                                       # 연 그림의 모듈 칸
-    'motor': (775, 370, 948, 497),
-    'pulley': (995, 362, 1180, 512),
-    'chip': (1180, 355, 1352, 507),
-    'connector': (1372, 355, 1432, 507),
+SLOTS = {                                                       # 모듈 칸(빈 팔 위치 = open-01 좌표 + (5, 35))
+    'motor': (780, 405, 953, 532),
+    'pulley': (1000, 397, 1185, 547),
+    'chip': (1185, 390, 1357, 542),
+    'connector': (1377, 390, 1437, 542),
 }
+
+
+def guide_poly():
+    import ast
+    t = GUIDE.read_text(); return ast.literal_eval(t[:t.index(']') + 1])
 
 
 def load(name, size=(1672, 941)):
@@ -91,17 +100,22 @@ def cut_sheets():
 
 def main():
     closed = unmagenta(np.asarray(load(SRC['closed'])))
-    opened = unmagenta(np.asarray(load(SRC['open'])))
+    empty_rgb = np.asarray(load(SRC['empty'])).astype(float)
+    poly = Image.new('L', (1672, 941), 0); ImageDraw.Draw(poly).polygon(guide_poly(), fill=255); poly = np.asarray(poly) > 0
+
+    # 열린 모습 = 빈 팔 + open-01의 칸 안쪽(옮겨서)
+    o = np.asarray(load(SRC['open'])).astype(float); dx, dy = OPEN_SHIFT
+    sh = np.zeros_like(o); sh[dy:, dx:] = o[:-dy, :-dx]
+    soft = ndi.gaussian_filter(ndi.binary_erosion(poly, iterations=14).astype(float), 2)[..., None]
+    open_rgb = (sh * soft + empty_rgb * (1 - soft)).astype(np.uint8)
+    Image.fromarray(open_rgb).save(ART / 'processed' / '9A-arm-open-comp-01.png')
+    opened = unmagenta(open_rgb)
     Image.fromarray(closed, 'RGBA').save(OUT / 'arm-closed.png', optimize=True)
     Image.fromarray(opened, 'RGBA').save(OUT / 'arm-open.png', optimize=True)
 
-    # 덮개: 닫힌 그림이 열린 그림과 달라지는 곳(= 덮개 판)만 남긴다. 덮개 밖은 두 그림이 같으므로 바탕은 늘 열린 그림
-    diff = np.abs(closed[..., :3].astype(int) - opened[..., :3].astype(int)).sum(-1)
-    m = ndi.binary_opening(diff > 90, iterations=3)
-    m = ndi.binary_fill_holes(ndi.binary_closing(m, iterations=12))
-    lab, n = ndi.label(m); sz = ndi.sum(m, lab, range(1, n + 1)); m = lab == (sz.argmax() + 1)
-    m = ndi.binary_dilation(m, iterations=4)
-    soft = ndi.gaussian_filter(m.astype(float), 1.5)
+    # 덮개: closed-05에서 안내 다각형(+5px) 모양대로 잘라 낸다. 나사 자리는 구멍으로 칠함(나사는 따로 얹음)
+    m = ndi.binary_dilation(poly, iterations=5)
+    soft = ndi.gaussian_filter(m.astype(float), 1.2)
     x0, y0, x1, y1 = PLATE
     cover = closed[y0:y1, x0:x1].copy()
     cover[..., 3] = (np.minimum(cover[..., 3] / 255, soft[y0:y1, x0:x1]) * 255).astype(np.uint8)
@@ -156,11 +170,10 @@ def main():
 
     load(SRC['mat'], (1920, 1080)).save(OUT / 'mat.jpg', quality=90)
 
-    # 빈 칸: 9A-arm-empty-01은 팔을 다시 그려 연 그림과 (5, 35)px 어긋나고 칸 모양도 달라서, 칸마다 같은 자리를 잘라 덧댐 조각으로 쓴다
-    empty = np.asarray(load('9A-arm-empty-01.png'))
-    EDX, EDY = 5, 35
+    # 빈 칸: 바탕과 같은 위치의 빈 팔에서 칸 자리를 그대로 잘라 덧댐 조각으로
+    empty = empty_rgb.astype(np.uint8)
     for sl, (x0, y0, x1, y1) in SLOTS.items():
-        Image.fromarray(empty[y0 + EDY:y1 + EDY, x0 + EDX:x1 + EDX]).save(OUT / f'empty-{sl}.png')
+        Image.fromarray(empty[y0:y1, x0:x1]).save(OUT / f'empty-{sl}.png')
 
     # 도구·측정기·지침서·명판·두 번째 모델 부품·쟁반 (11-19, 코드로 그리던 것을 그림으로)
     for name, size in cut_sheets().items():

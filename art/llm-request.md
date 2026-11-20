@@ -1244,3 +1244,6 @@ The cavity's rim, its four rim screw holes and the existing red and blue wires o
 Nothing may stick out of the cavity or cover the rim. Keep the same style as the arm: one thin consistent dark line, flat colors, one hard shadow tone, the same chrome and the same bluish gunmetal. Modules may use teal, brass and green circuit colors as in (2).
 Same flat solid magenta #FF00FF background. No text, no watermark, no sparkle mark.
 ```
+
+
+**8-25 결과(11-20): 열린 모습은 새로 받지 않고 합성.** 본인: "열린 모습을 기반으로 만들었는데 기존 9A-arm-open-01 이거 쓰면 되잖아", "마젠타 따면 비슷하잖아". 재 보니 `closed-05`는 빈 팔과 0~1px인데 `open-01`과는 부위마다 (−15~12, 23~31)px로 달라 통째로는 못 쓴다. 대신 `open-01`을 (5, 35)px 옮겨 **칸 안쪽(`cover-guide-02.txt` 다각형에서 14px 안)만** 빈 팔에 얹었더니 이음매 없이 맞았다 → `processed/9A-arm-open-comp-01.png`(처리 스크립트가 매번 만듦). 8-25b 요청은 필요 없다. 커밋 "1"의 `generated/마젠타 배경의 사이버네틱 손.png`는 `closed-05`와 같은 자리의 덮인 모습 다른 판(쓰지 않음).
