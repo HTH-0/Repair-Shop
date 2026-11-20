@@ -37,6 +37,30 @@
   .cust { position: absolute; transform-origin: 50% 100%; }
   .cust > img { display: block; animation: breathe 4.2s ease-in-out infinite; transform-origin: 50% 100%; }
   @keyframes breathe { 0%, 100% { transform: translateY(0) scaleY(1); } 50% { transform: translateY(-3px) scaleY(1.004); } }
+  /* 대화 띠(11-20): 아래쪽 어두운 바닥 + 최근 세 줄. 손님 왼쪽, 나 오른쪽 파란색. 글자 자리는 처음부터 고정 */
+  #sub { position: absolute; left: 0; width: 1920px; top: 776px; height: 304px; pointer-events: none; opacity: 0; transition: opacity .3s; z-index: 25;
+         background: linear-gradient(to top, rgba(7,8,12,.93) 0%, rgba(7,8,12,.88) 62%, rgba(7,8,12,0) 100%); }
+  #sub.on { opacity: 1; }
+  #sub .ln { position: absolute; left: 230px; right: 230px; font-family: var(--gothic); font-size: 28px; line-height: 1.35; color: var(--hl); transition: top .25s, opacity .25s; }
+  #sub .ln small { display: block; font-size: 16px; opacity: .55; margin-bottom: 1px; letter-spacing: .02em; }
+  #sub .ln.me { text-align: right; color: #9fd3ff; }
+  #sub .ln.old { opacity: .38; font-size: 22px; } #sub .ln.old small { display: none; }
+  #sub .ln .hid { visibility: hidden; }
+  #choices { position: absolute; right: 230px; top: 968px; display: none; text-align: right; z-index: 30; }
+  #choices div { font-family: var(--gothic); font-size: 24px; color: #9fd3ff; padding: 3px 0; cursor: pointer; }
+  #choices div:hover { color: #F4EFE4; }
+  #note { position: absolute; left: 0; width: 1920px; top: 96px; text-align: center; font-family: var(--gothic); font-size: 22px; color: var(--hl); opacity: 0; transition: opacity .3s; pointer-events: none; text-shadow: 0 2px 0 #000, 0 0 10px #000; z-index: 30; }
+  #log { position: absolute; left: 1250px; top: 90px; width: 560px; max-height: 620px; overflow-y: auto; display: none; z-index: 35;
+         background: #ece6d6; color: #2a2a30; border: 2px solid #2a2a30; box-shadow: 8px 10px 0 rgba(8,8,14,.5); padding: 18px 22px 22px; box-sizing: border-box;
+         font-family: var(--mono); font-size: 17px; line-height: 1.55; transform: rotate(-.6deg); }
+  #log h4 { margin: 0 0 8px; font-family: var(--gothic); font-size: 19px; border-bottom: 1.5px dashed #2a2a30; padding-bottom: 6px; }
+  #log .sep { text-align: center; opacity: .55; margin: 10px 0 4px; font-size: 14px; }
+  #log p { margin: 3px 0; } #log p b { font-family: var(--gothic); font-size: 14px; opacity: .65; margin-right: 6px; } #log p.me { color: #1d4f86; }
+  #money { position: absolute; left: 28px; top: 22px; font-family: var(--mono); font-size: 22px; color: var(--hl); text-shadow: 0 2px 0 #000; pointer-events: none; }
+  #repair { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; border: 0; opacity: 0; transition: opacity .3s; z-index: 50; background: #15171f; }
+  .gain { position: absolute; font-family: var(--mono); font-size: 34px; font-weight: 700; pointer-events: none; text-shadow: 0 2px 0 #000;
+          animation: gain 1.8s ease-out forwards; z-index: 40; }
+  @keyframes gain { from { translate: 0 0; opacity: 0; } 15% { opacity: 1; } to { translate: 0 -90px; opacity: 0; } }
 </style>
 </head>
 <body>
@@ -54,8 +78,14 @@
     <div id="label"><b></b><span></span></div>
   </div>
   <div id="work"></div>
+  <div id="sub"></div>
+  <div id="choices"></div>
+  <div id="note"></div>
+  <div id="log"></div>
+  <div id="money"></div>
 </div></div>
 <script src="v3/data.js"></script>
+<script src="v3/jobs.js"></script>
 <script>
 const D = window.V3, P = D.places, $ = id => document.getElementById(id);
 const scene = $('scene'), cam = $('cam'), fx = $('fx'), g = fx.getContext('2d');
@@ -131,15 +161,28 @@ scene.addEventListener('mousemove', e => {
   mx = x / D.W * 2 - 1; my = y / D.H * 2 - 1;
   if (!zoomed) { const i = hit(x, y); if (i !== cur) show(i); }
 });
-scene.addEventListener('click', () => { if (!zoomed && cur >= 0) use(cur); });
+scene.addEventListener('click', () => { if (logOpen && !(cur >= 0 && objs[cur].k === 'mic')) { toggleLog(false); return; }
+  if (!zoomed && cur >= 0) use(cur); else skipLine(); });
 
 /* 쓰기: 링 조명은 켜고 끄기, 번호표는 다음 번호, 나머지는 카메라 확대 */
 function use(i) {
   const o = objs[i];
   if (o.k === 'lamp') { lampOn = !lampOn; draw(); return; }
+  if (o.k === 'mic') { toggleLog(!logOpen); return; }
+  if (o.k === 'mat') {
+    if (!job) { say('', '손님을 먼저 부르세요(번호표).'); return; }
+    if (job.served) { say('', '이 손님 일은 끝났다. 다음 손님을 부르세요.'); return; }
+    startRepair(); return;
+  }
   if (o.k === 'ticket') { if (nextCustomer() !== false) { const n = $('number'); n.textContent = String(+n.textContent + 1).padStart(3, '0'); } return; }
-  zoom(i);
+  if (o.k === 'rack' || o.k === 'case') {
+    if (!job) { say('', '손님을 먼저 부르세요(번호표).'); return; }
+    say('', `${o.k === 'rack' ? '패킷 분석' : '커스터마이징'} · 아직 준비 중`); return;
+  }
+  if (TUTORIAL) { zoom(i); return; }                       // 확대는 튜토리얼에서만(11-20, 본인). 평소엔 누르면 바로 작동
+  say('', `${o.name} · 아직 준비 중`);
 }
+const TUTORIAL = new URLSearchParams(location.search).get('tutorial') === '1';
 function zoom(i) {
   const o = objs[i], [x0, y0, x1, y1] = o.box, w = x1 - x0, h = y1 - y0;
   const s = Math.max(1.6, Math.min(D.W * 0.62 / w, D.H * 0.62 / h, 3.2));   // 가로로 긴 진열장도 최소 1.6배는 다가간다
@@ -153,6 +196,113 @@ function zoom(i) {
 }
 function back() { zoomed = null; cam.style.transform = ''; $('work').style.display = 'none'; }
 
+/* 손님 일감, 자막, 소지금 (11-20) */
+let job = null, money = 1000;
+function showMoney() { $('money').textContent = `소지금 ₩${money.toLocaleString()}`; }
+/* ── 대화(11-20): 주고받기 + 고르는 질문 + 녹음 데크 ── */
+let typing = null, queue = [], lineDone = null, curLine = null, after = null;
+const LOG = [];                                               // 녹음: { who, text, cust }
+// 자막 한 줄: 한 글자씩. '나'는 오른쪽 파란색. 끝나면 다음 줄, 다 끝나면 after()
+function play(lines, then) { clearTimeout(typing); queue = lines.slice(); after = then || null; next(); }
+function next() {
+  hideChoices();
+  if (!queue.length) { const f = after; after = null; if (f) f(); return; }
+  const [who, text] = queue.shift(); curLine = { who, text, n: 0 };
+  LOG.push({ who, text, cust: job ? job.no : 0 }); if (logOpen) renderLog();
+  shown.push(curLine); if (shown.length > 3) shown.shift(); layoutLines();
+  const step = () => { const c = curLine; c.n++; paint(c);
+    if (c.n < text.length) typing = setTimeout(step, /[.,…?!]/.test(text[c.n - 1]) ? 150 : 34);
+    else typing = setTimeout(next, who === '나' ? 650 : 1100); };
+  step();
+}
+// 대화 띠: shown = 최근 줄들. 맨 아래가 지금 줄, 위로 지난 줄(흐리게). 고르는 질문이 뜨면 한 칸 위로 밀림
+let shown = [];
+function paint(c) {                                            // 글자 자리를 고정한 채 한 글자씩 드러냄
+  if (!c.el) return; c.el.querySelector('.tx').innerHTML = esc(c.text.slice(0, c.n)) + `<span class="hid">${esc(c.text.slice(c.n))}</span>`;
+}
+const esc = t => t.replace(/[&<>]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[m]));
+function layoutLines() {
+  const band = $('sub'); band.classList.add('on');
+  const keep = new Set(shown); [...band.querySelectorAll('.ln')].forEach(e => { if (!keep.has(e._line)) e.remove(); });
+  const choicesUp = $('choices').style.display === 'block' ? $('choices').children.length * 34 + 6 : 0;
+  let y = 1040 - choicesUp;                                    // 맨 아래 줄의 아래끝(장면 좌표)
+  for (let k = shown.length - 1; k >= 0; k--) {
+    const c = shown[k];
+    if (!c.el) { c.el = document.createElement('div'); c.el._line = c; c.el.innerHTML = `<small>${c.who}</small><span class="tx"></span>`; band.appendChild(c.el); paint(c); }
+    c.el.className = 'ln' + (c.who === '나' ? ' me' : '') + (k < shown.length - 1 ? ' old' : '');
+    const h = c.el.offsetHeight || 40; y -= h; c.el.style.top = (y - 776) + 'px'; y -= 10;
+  }
+}
+function clearTalk() { shown = []; $('sub').innerHTML = ''; $('sub').classList.remove('on'); }
+function skipLine() {                                         // 빈 곳을 누르면 지금 줄을 바로 다 보여 주고, 다 보였으면 다음 줄로
+  if (!curLine) return; clearTimeout(typing);
+  if (curLine.n < curLine.text.length) { curLine.n = curLine.text.length; paint(curLine); typing = setTimeout(next, 700); }
+  else next();
+}
+let noteT = null;
+function say(who, text) { const n = $('note'); if (!text) return; n.textContent = text; n.style.opacity = 1; clearTimeout(noteT); noteT = setTimeout(() => { n.style.opacity = 0; }, 2200); }   // 알림(대화와 따로, 기록 안 함)
+
+// 고르는 질문(오른쪽 파란 글씨)
+function showChoices(list) {
+  const box = $('choices'); box.innerHTML = '';
+  list.forEach(([label, fn]) => { const d = document.createElement('div'); d.textContent = '▸ ' + label; d.onclick = e => { e.stopPropagation(); hideChoices(); fn(); }; box.appendChild(d); });
+  box.style.display = 'block'; box.style.top = (1040 - list.length * 34) + 'px'; layoutLines();
+}
+function hideChoices() { if ($('choices').style.display !== 'none') { $('choices').style.display = 'none'; if (shown.length) layoutLines(); } }
+function askMenu() {
+  const L = JOBS.lines, opts = [];
+  L.me.ask.forEach((q, k) => { if (!job.asked[k]) opts.push([q, () => { job.asked[k] = true;
+    play([['나', q], [job.who, L.ans[job.p][k][JOBS.reg[job.tone]]]], askMenu); }]); });
+  // 일은 고르는 글이 아니라 가게 물건을 눌러 정한다(11-20, 본인): 작업판 의수 = 수리, 분석 랙 = 패킷 분석, 진열장 = 커스터마이징
+  if (opts.length) showChoices(opts); else hideChoices();
+}
+let custNo = 0;
+function newJobFor() {
+  const p = Math.floor(Math.random() * JOBS.problems.length), r = Math.random() < 0.3 ? Math.floor(Math.random() * JOBS.requests.length) : -1;
+  const k = ci % JOBS.customers.length, c = JOBS.customers[k], L = JOBS.lines;
+  job = { p, r, served: false, who: c.who, tone: c.tone, asked: [false, false], no: ++custNo, talked: false };
+  const lines = [[c.who, L.greet[c.tone]], ['나', L.me.open], [c.who, L.talk[k]], [c.who, L.sym[p][c.tone]]];
+  if (r >= 0) lines.push([c.who, L.req[r][c.tone]]);
+  const mine = job;
+  setTimeout(() => { if (job === mine) play(lines, () => { mine.talked = true; askMenu(); }); }, 1000);
+}
+function startRepair() {
+  if (!job || job.served || $('repair')) return;
+  play([['나', JOBS.lines.me.start]], () => { if (TUTORIAL) { zoom(objs.findIndex(o => o.k === 'mat')); setTimeout(openRepair, 650); } else openRepair(); });
+}
+function openRepair() {
+  hideChoices();
+  const fr = document.createElement('iframe'); fr.id = 'repair';
+  fr.src = `repair-v3.html?embed=1&p=${job.p}&r=${job.r}&t=${job.tone}&who=${encodeURIComponent(job.who)}`; $('scene').appendChild(fr);
+  fr.onload = () => { fr.style.opacity = 1; };
+}
+function closeRepair() { const fr = $('repair'); if (!fr) return; fr.style.opacity = 0; setTimeout(() => fr.remove(), 300); if (zoomed) back(); }
+
+// 녹음 데크: 오늘 대화를 감열지처럼 출력
+let logOpen = false;
+function renderLog() {
+  const p = $('log'); let html = '<h4>녹음 데크 · 오늘</h4>', last = -1;
+  for (const l of LOG) { if (l.cust !== last) { html += `<div class="sep">— 손님 ${l.cust} —</div>`; last = l.cust; }
+    html += `<p class="${l.who === '나' ? 'me' : ''}"><b>${l.who}</b> ${l.text}</p>`; }
+  if (!LOG.length) html += '<p style="opacity:.6">아직 녹음된 대화가 없다.</p>';
+  p.innerHTML = html; p.scrollTop = p.scrollHeight;
+}
+function toggleLog(on) { logOpen = on; $('log').style.display = on ? 'block' : 'none'; if (on) renderLog(); }
+addEventListener('message', e => {
+  const m = e.data || {};
+  if (m.type === 'repair-cancel') { closeRepair(); return; }
+  if (m.type !== 'repair-done') return;
+  closeRepair(); job.served = true; money += m.net; showMoney();
+  setTimeout(() => {
+    play([[job.who, m.line]]);
+    const pos = objs.find(o => o.k === 'pos'), g = document.createElement('div'); g.className = 'gain';
+    g.textContent = (m.net >= 0 ? '+' : '−') + '₩' + Math.abs(m.net); g.style.color = m.net >= 0 ? '#9ff0c0' : '#ffb36b';
+    Object.assign(g.style, { left: (pos.box[0] + pos.box[2]) / 2 - 60 + 'px', top: pos.box[1] - 10 + 'px' });
+    $('scene').appendChild(g); setTimeout(() => g.remove(), 1900);
+  }, 650);
+});
+showMoney();
+
 /* 전부 보기(H): 누르는 물건 윤곽을 한꺼번에 */
 let all = false;
 function toggleAll() {
@@ -161,7 +311,7 @@ function toggleAll() {
 }
 
 // 단축키는 쓰지 않는다(11-19, 본인). 확대 화면에서 돌아오기는 "돌아가기" 글자 또는 오른쪽 클릭.
-scene.addEventListener('contextmenu', e => { e.preventDefault(); if (zoomed) back(); });
+scene.addEventListener('contextmenu', e => { e.preventDefault(); if (zoomed && !$('repair')) back(); });
 draw();
 
 /* 손님: 번호표를 누르면 지금 손님은 왼쪽으로 나가고 다음 손님이 오른쪽에서 걸어 들어온다(열린 앞면 밖은 가게 겹이 가림) */
@@ -184,7 +334,7 @@ function nextCustomer() {
   const el = document.createElement('div'); el.className = 'cust';
   Object.assign(el.style, { left: (CX - c.w / 2) + 'px', top: c.y + 'px', transform: 'translateX(900px)' });
   const im = new Image(); im.src = 'v3/' + c.f; im.style.animationDelay = (-Math.random() * 4) + 's'; el.appendChild(im);
-  $('customer').appendChild(el); curEl = el;
+  $('customer').appendChild(el); curEl = el; clearTimeout(typing); queue = []; after = null; curLine = null; hideChoices(); clearTalk(); newJobFor();
   if (/[?&]nt=1/.test(location.search)) el.style.transform = 'translateX(0px)'; else walk(el, 0, 1100);
 }
 const c0 = +(new URLSearchParams(location.search).get('c') || 1);

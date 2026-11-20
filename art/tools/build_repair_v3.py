@@ -179,7 +179,7 @@ def main():
     for name, size in cut_sheets().items():
         sizes[name] = size
 
-    data = dict(src=[1672, 941], plate=PLATE, screws=SCREWS, screwR=SCREW_R, slots=SLOTS, sizes=sizes)
+    data = dict(src=[1672, 941], plate=PLATE, screws=SCREWS, screwR=SCREW_R, slots=SLOTS, sizes=sizes, coverPoly=guide_poly())   # 덮개 누르는 범위(file://에서도 되게 좌표로)
     (OUT / 'data.js').write_text('window.RV3 = ' + json.dumps(data) + ';\n')
     print('ok', OUT)
 

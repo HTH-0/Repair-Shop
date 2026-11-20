@@ -1247,3 +1247,58 @@ Same flat solid magenta #FF00FF background. No text, no watermark, no sparkle ma
 
 
 **8-25 결과(11-20): 열린 모습은 새로 받지 않고 합성.** 본인: "열린 모습을 기반으로 만들었는데 기존 9A-arm-open-01 이거 쓰면 되잖아", "마젠타 따면 비슷하잖아". 재 보니 `closed-05`는 빈 팔과 0~1px인데 `open-01`과는 부위마다 (−15~12, 23~31)px로 달라 통째로는 못 쓴다. 대신 `open-01`을 (5, 35)px 옮겨 **칸 안쪽(`cover-guide-02.txt` 다각형에서 14px 안)만** 빈 팔에 얹었더니 이음매 없이 맞았다 → `processed/9A-arm-open-comp-01.png`(처리 스크립트가 매번 만듦). 8-25b 요청은 필요 없다. 커밋 "1"의 `generated/마젠타 배경의 사이버네틱 손.png`는 `closed-05`와 같은 자리의 덮인 모습 다른 판(쓰지 않음).
+
+
+### 8-26. 의안 수리 그림 (2026-11-20)
+
+순서(본인 11-20: "기본 의안부터 만들고 의안 열린 거, 덮개"): **① 기본 의안(덮인 모습) → ② 같은 그림에서 덮개를 연 모습 → ③ 같은 그림에서 모듈을 뺀 빈 칸 → ④ 덮개(①과 ②가 다른 곳을 잘라 씀, 모양이 지저분하면 ③ 위에 본인이 선을 따서 덮개만 요청)**. 겉모양(나중에 커스터마이징할 바깥)이 먼저 정해진다. ②·③은 편집 요청이고 같은 캔버스(1672x941)·같은 위치여야 한다. 어긋나면 의수처럼 칸 안쪽만 합성한다. 새 대화에서 시작하고 스타일 기준으로 `generated/9A-arm-closed-05.png`를 첨부한다. 나사는 십자(의수는 별).
+
+**1차(11-20) 판정:** 길쭉한 캡슐형으로 나와 카메라·손전등처럼 보였다(본인: "눈에 넣기엔 너무 긴 거 아닌가요"). → **구형 의안 + 시계 뒷뚜껑식 둥근 뒷덮개**로 다시 받는다. 앞 반은 흰 실리콘 공막(사람 눈), 뒤 반은 크롬 기계, 홍채는 금속 조리개 날, 렌즈 둘레 꺼진 발광 고리(코드로 켬), 꼰 시신경 케이블.
+
+**① 기본 의안** (같은 대화, 저장 `generated/9M-eye-closed-01.png`)
+```
+Do not search the web; generate the image directly.
+This is a NEW design, not an edit. That eye was too long, like a camera or a flashlight. An eye must be a SPHERE that fits in an eye socket.
+
+Same style as before (one thin consistent dark line, flat colors, one hard shadow tone, no gradients, no glow blur, no gloss),
+same canvas 1672 x 941, perfectly flat solid magenta #FF00FF background, the object lying on a workbench seen from above at a slight angle.
+
+Draw ONE cybernetic eyeball, a sphere about 60% of the canvas height in diameter, centered:
+- the FRONT half (lower left) looks like a human eye: white silicone sclera with a few fine scratches, a clear glass cornea dome,
+  and an iris made of thin overlapping metal aperture blades in steel blue around a dark pupil, with a thin unlit ring around the iris;
+- the BACK half (upper right) is a round chrome CASEBACK, like the back of a mechanical watch: a flat round cover with a beveled edge
+  and a visible seam where it meets the front half, held by 4 cross-head (Phillips) screws evenly spaced near its rim, a little worn around the screws;
+- from the very back, a short neck and a braided optic-nerve cable bundle of thin colored fibers leaves toward the right edge and is cut off there;
+- a small blank metal tag on the neck (no text).
+The caseback is closed: nothing inside is visible.
+No text, letters or numbers. No watermark, no sparkle mark.
+```
+
+**② 열린 모습** (같은 대화, 저장 `generated/9M-eye-open-01.png`)
+```
+Now the SAME picture, pixel for pixel the same eyeball, size, position and angle. Change ONLY the round caseback:
+remove the caseback and its 4 screws, leaving 4 empty screw holes on the rim, and show the inside like a watch movement,
+with 4 clearly separate modules in a round chamber:
+1. in the CENTER, a lens stack: a short metal barrel holding round glass lenses;
+2. around it, an iris drive ring: a ring with a small gear and tiny linkage arms to the aperture blades;
+3. on one side, a small focus motor with fine teeth;
+4. on the side toward the cable, a signal connector block with a row of small brass pins, wired to the optic-nerve cable.
+Everything outside the caseback area stays exactly the same. Same magenta background. No text, no watermark, no sparkle mark.
+```
+
+**③ 빈 칸** (같은 대화, 저장 `generated/9M-eye-empty-01.png`)
+```
+Now the SAME picture as the open eye, pixel for pixel, with all 4 modules removed:
+the round chamber is empty, showing its dark metal floor, mounting holes, small bolt points and cut wire ends where each module sat.
+Everything else stays exactly the same. Same magenta background. No text, no watermark, no sparkle mark.
+```
+
+**받으면 잰다:** ① 캔버스·마젠타·구형인지·뒷덮개와 십자 나사 4개·꼬리표 ② ①과 덮개 밖 0~1px, 모듈이 칸마다 하나씩 떨어져 있는지 ③ ②와 칸 밖이 맞는지.
+
+**8-26 진행(11-20):** 처음 길쭉한 캡슐(`9M-eye-closed-01`)은 카메라 같아 버림 → 받침 컵에 엎어 놓고 위에서 본 뒷면 `9M-eye-closed-02`, 구형으로 보이게 다듬은 `9M-eye-closed-03`(확정). 앞면 `9M-eye-front-01`(컵 겹침 0.998, 홍채·각막 정면 원), 조리개 오므린 `9M-eye-front-iris-01`(공막 실핏줄이 다시 그려져 홍채 원 안쪽만 잘라 얹는다). 열린 뒷면 `9M-eye-open-01`은 안쪽 무브먼트는 좋았지만 목·꼬리표가 사라지고 방이 작아져, 방 안쪽(반지름 276)만 닫힌 뒷면에 합성(`processed/9M-eye-open-comp-01`). 그런데 가운데에 유리 렌즈가 보여 앞면을 연 것처럼 읽혀(본인 지적) 가운데를 "렌즈 통 뒤 끝 + 이미지 센서 기판"으로 고쳐 다시 받는다(`9M-eye-open-02`).
+
+**8-26 정리(11-20 밤, 다른 컴퓨터에서 이어서):**
+- 받은 것: 뒷면 닫힘 `9M-eye-closed-03`(확정), 앞면 `9M-eye-front-01`(합격, 컵 겹침 0.998), 조리개 오므린 앞면 `9M-eye-front-iris-01`(홍채 원 안쪽만 잘라 얹기), 빈 칸 `9M-eye-empty-01`(합격, 나사 구멍 0~3px), 열린 모습 `9M-eye-open-01`(안쪽 무브먼트는 좋았음, 방 안쪽만 닫힌 뒷면에 합성 → `processed/9M-eye-open-comp-01.png`, 다만 가운데에 유리 렌즈가 보여 **앞면을 연 것처럼 읽혀 불합격**). 재요청 `9M-eye-open-02`도 가운데 렌즈가 그대로 남아 불합격(나사 구멍도 7~25px 어긋남).
+- **방향 전환:** 열린 모습을 통째로 다시 받지 않고, **빈 칸(`9M-eye-empty-01`)을 바탕으로 두고 모듈 낱개 그림을 칸에 얹는다**(의수의 교체 부품 9B와 같은 방식). 모듈 시트 `9N-eye-parts-01`(렌즈·센서 뒷모습 / 조리개 구동부 / 초점 모터 / 신호 단자)를 요청해 받음.
+- **9N 판정:** 마젠타 깨끗(흔들림 1 이하), 부품 4개가 따로 떨어져 있고 화풍이 맞다. 렌즈·센서는 뒤에서 본 모습(유리 없음, 센서 칩과 녹색 기판, 십자 나사 4개, 띠 케이블)이라 요청대로다. **다만 크기 점검이 필요**하다: 렌즈 뭉치 314x361(원형), 조리개 377x253, 모터 398x166, 단자 138x326. 빈 칸의 모듈 자리(대략 가운데 260x260, 위 270x130, 아래 300x110, 오른쪽 100x170)에 맞춰 코드가 **줄여서** 얹는다. 비율이 칸과 크게 다르면(모터·단자) 칸 안에서 회전·축소로 맞추고, 안 맞으면 재요청.
+- **다음 순서(이어서):** (1) 9N 부품을 빈 칸 칸 자리마다 얹어 열린 모습 합성 시험, 가운데 칸에서 유리가 안 보이는지 확인 (2) 덮개 = 닫힌 뒷면 `9M-eye-closed-03`에서 둥근 덮개 원(중심 약 (836,459), 반지름 약 288)과 나사 4개(12·3·6·9시)를 잘라 씀. 덮개는 원이라 의수처럼 선을 따지 않아도 됨 (3) `tools/build_repair_v3.py`에 의안 입력(앞면, 오므린 앞면, 빈 칸, 모듈 4개, 덮개, 나사) 추가, 의안 부품 수치(렌즈·센서=선명, 조리개=밝기, 초점 모터=초점, 신호 단자=신호)와 교체 부품 두 번째 모델 (4) `prototype/repair-v3.html`을 의안도 받도록 일반화(의수 고정 좌표·부품 그림을 데이터로), **뒤집기**와 **빛 시험**(링 조명 → 조리개 오므림, 앞면 그림 두 장 교대) 추가 (5) 의안 증상·대사를 `prototype/v3/jobs.js`에 추가(렌즈 흐림, 렌즈 금, 조리개 걸림, 초점 느림, 신호 끊김).
