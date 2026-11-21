@@ -18,14 +18,27 @@
   재고: 새것 100% / A 85~95 / B 70~84 / C 55~69 / 고물 35~54. 떼어 낸 손님 부품도 재고로(값 0).
   돈: 받는 돈 = 일감 값 + 남은 인내 × 15, 남는 돈 = 받는 돈 − 쓴 재고 값. 요구치에 딱 맞출수록 남는다.
   값은 모두 임시. 단축키 없음(11-19, 본인).
+  의안(11-21): ?k=eye 로 연다(기본은 의수). 종류별 설정은 KINDS, 의수·의안이 같은 코드를 쓴다.
+    의안은 앞면에서 시작한다(증상 보기). 뒤집으면 뒷면 = 의수와 같은 흐름(덮개 + 나사 4개 + 모듈 4개).
+    시운전은 다시 앞면으로 뒤집어 빛 시험을 보여 준 뒤 결과판이 뜬다(의수의 흔들림 자리).
+    앞면에서 렌즈 선명이 모자라면 흐려 보이고, 빛 시험에서 조리개·초점·신호가 모자라면 굼뜨거나 깜박인다. 뒤집은 뒤에는 앞면으로 돌아오지 않는다.
+    둘째 모델 그림(9O)이 아직 없어 ready:false 모델은 첫째 모델 그림을 대신 쓴다.
 -->
 <style>
   :root { --hl: #F4EFE4; --gothic: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; --mono: "D2Coding", "JetBrains Mono", Menlo, monospace;
           --ok: #9ff0c0; --bad: #ffb36b; --ink: #2a2a30; --panel: rgba(16,18,26,.78); --line: rgba(244,239,228,.22); }
   html, body { margin: 0; height: 100%; background: #07080c; overflow: hidden; user-select: none; }
   #scene { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; transform-origin: 0 0; background: #15171f; }
-  #scene > *, #work > *, #armwrap > *, #inner > *, #outer > *, #screws > *, #magin > *, #trayin > *, #tools > *, #bits > * { position: absolute; }
-  #armwrap, #inner, #outer, #screws { left: 0; top: 0; width: 1920px; height: 1080px; }
+  #scene > *, #work > *, #armwrap > *, #frontwrap > *, #inner > *, #outer > *, #screws > *, #magin > *, #trayin > *, #tools > *, #bits > * { position: absolute; }
+  #armwrap, #inner, #outer, #screws, #frontwrap { left: 0; top: 0; width: 1920px; height: 1080px; }
+  #frontwrap { display: none; } #frontwrap > * { position: absolute; }
+  #armwrap, #frontwrap { transition: scale .16s ease-in; } .sq { scale: .02 1; }
+  #frontwrap.flick { animation: flick .3s steps(2) 5; } @keyframes flick { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+  .hs { filter: drop-shadow(3px 4px 0 rgba(12,14,24,.5)); }
+  .sbtn { display: none; padding: 6px 16px; border: 1.5px solid var(--hl); border-radius: 8px; background: var(--panel); font-size: 19px; cursor: pointer; z-index: 12; }
+  #flipbtn { pointer-events: auto; }
+  #flipbtn { font-size: 24px; padding: 10px 22px; background: rgba(244,239,228,.16); animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(244,239,228,.5); } 50% { box-shadow: 0 0 0 9px rgba(244,239,228,0); } }   /* .t가 pointer-events를 끄므로 id로 덮음 */
   #work { left: 0; top: 0; width: 1920px; height: 1080px; }
   .arm, #inner { transition: opacity .25s; pointer-events: none; }
   .ov, .screw, #cover, .part, .hole, #plate, #plateTxt, #port { pointer-events: none; }
@@ -140,6 +153,7 @@
       <div id="screws"></div>
       <div id="outer"><img id="plate" alt=""><div id="plateTxt"></div><img id="port" src="v3/repair/port.png" alt=""></div>
     </div>
+    <div id="frontwrap"><img id="frontImg" alt=""><img id="irisImg" alt=""></div>
     <div id="manual"><img src="v3/repair/manual.png" alt=""></div>
   </div>
   <div id="meter"><img src="v3/repair/meter2.png" alt=""><div id="lcd"></div></div>
@@ -149,6 +163,7 @@
   <div id="quote" class="t"></div>
   <div id="status" class="t"></div>
   <div id="msg" class="t"></div>
+  <div id="flipbtn" class="t sbtn" style="left:40px;top:222px">↻ 뒤집어서 뒷면 열기</div>
   <div id="tools"></div>
   <div id="bits"></div>
   <div id="box"><div class="tabs"></div><img class="tray" src="v3/repair/tray.png" alt=""><div id="trayin"></div></div>
@@ -170,24 +185,17 @@ function fit() { k = Math.min(innerWidth / 1920, innerHeight / 1080); ox = (inne
 addEventListener('resize', fit); fit();
 const stop = e => e.stopPropagation();
 
-/* 팔 배치 */
+/* 배치: 의수·의안 모두 1672x941 캔버스를 같은 배율·자리에 둔다. 종류별 설정은 KINDS, applyKind가 적용 */
 const K = 0.84, AX = 100, AY = 165;
 const S = (x, y) => [AX + x * K, AY + y * K];
-for (const id of ['armO']) Object.assign($(id).style, { left: AX + 'px', top: AY + 'px', width: R.src[0] * K + 'px', height: R.src[1] * K + 'px' });
-const [px0, py0] = S(R.plate[0], R.plate[1]);
-const coverHome = { x: px0, y: py0 }, coverPark = { x: 640, y: 104 }, PARK_S = 0.8;   // 연 덮개는 팔 위쪽 빈 작업판에 크게 내려놓음
-Object.assign($('cover').style, { left: '0px', top: '0px', width: (R.plate[2] - R.plate[0]) * K + 'px' });
+let coverHome, coverPark, PARK_S, PLATE, PORT;
 function placeCover(p, s = 1, rot = 0) { $('cover').style.transform = `translate(${p.x}px,${p.y}px) rotate(${rot}deg) scale(${s})`; }
-const PLATE = { cx: 1280, cy: 607, w: 96 }, PORT = { cx: 1617, cy: 455, d: 66 };   // 빈 팔 기준(11-20)
-{ const [x, y] = S(PLATE.cx, PLATE.cy), w = PLATE.w * K, h = w * 229 / 452;
-  Object.assign($('plate').style, { left: x - w / 2 + 'px', top: y - h / 2 + 'px', width: w + 'px' });
-  Object.assign($('plateTxt').style, { left: x - w / 2 + 'px', top: y - 9 + 'px', width: w + 'px' });
-  const [qx, qy] = S(PORT.cx, PORT.cy), d = PORT.d * K; Object.assign($('port').style, { left: qx - d / 2 + 'px', top: qy - d / 2 + 'px', width: d + 'px' }); }
 
 /* ── 수치 ── */
-const SLOTS = ['motor', 'pulley', 'chip', 'connector'];
-const NAME = { motor: '모터', pulley: '힘줄', chip: '칩', connector: '단자' };
-const STAT = { motor: '힘', pulley: '정밀', chip: '반응', connector: '감각' };
+const E = R.eye;
+const NAME = { motor: '모터', pulley: '힘줄', chip: '칩', connector: '단자', ...E.names };
+const STAT = { motor: '힘', pulley: '정밀', chip: '반응', connector: '감각', ...E.stats };
+const SHORT = { ...NAME, lens: '렌즈', iris: '조리개', focus: '모터', signal: '단자' };   // 측정기 화면·지침서 칸처럼 좁은 곳
 const MODELS = {
   'M-40': { slot: 'motor', base: 48, heat: 3, price: 120, img: 'part-motor' },
   'M-60': { slot: 'motor', base: 64, heat: 4, price: 200, img: 'part2-motor' },
@@ -197,12 +205,16 @@ const MODELS = {
   'C-12': { slot: 'chip', base: 68, heat: 4, price: 240, img: 'part2-chip' },
   'N-05': { slot: 'connector', base: 40, heat: 1, price: 80, img: 'part-connector' },
   'N-03': { slot: 'connector', base: 55, heat: 2, price: 140, img: 'part2-connector' },
+  ...E.models,
 };
-const REVS = {
+// 그림이 아직 없는 모델(ready:false)은 같은 칸 첫째 모델 그림을 대신 쓴다
+const imgOf = model => { const m = MODELS[model]; return m.ready === false ? Object.values(MODELS).find(x => x.slot === m.slot && x.ready !== false).img : m.img; };
+const REVS_ARM = {
   A: { req: { motor: 40, pulley: 35, chip: 40, connector: 30 }, heat: 12, stock: ['M-40', 'P-35', 'C-20', 'N-05'], fee: 250, tab: 'red' },
   B: { req: { motor: 45, pulley: 35, chip: 50, connector: 35 }, heat: 13, stock: ['M-60', 'P-35', 'C-12', 'N-03'], fee: 320, tab: 'yellow' },
   C: { req: { motor: 50, pulley: 40, chip: 55, connector: 35 }, heat: 14, stock: ['M-60', 'P-50', 'C-12', 'N-03'], fee: 400, tab: 'blue' },
 };
+let SLOTS, REVS, PROBLEMS, REQUESTS, C = null;   // 지금 종류(의수/의안)의 설정. applyKind가 채운다
 const TIERS = [['새것', 1, 1], ['A', 0.85, 0.95], ['B', 0.70, 0.84], ['C', 0.55, 0.69], ['고물', 0.35, 0.54]];
 const tierOf = c => (TIERS.find(([, lo]) => c >= lo - 1e-9) || TIERS[4])[0];
 const RISK = { '새것': 0, 'A': 0.03, 'B': 0.08, 'C': 0.18, '고물': 0.35 };
@@ -210,45 +222,89 @@ function val(p) { if (!p) return 0; if (p.bent) return MODELS[p.model].base * p.
 function heat(p) { if (!p) return 0; const t = p.tune || 0; return MODELS[p.model].heat * (t > 0 ? 1 + 5 * t + 30 * t * t : 1 + 2 * t); }
 const tuneMax = p => Math.max(0, Math.round((0.20 * p.cond - 0.05) * 100) / 100);   // 상태가 나쁠수록 덜 올라감
 const priceOf = (m, c) => Math.round(MODELS[m].price * (0.15 + 0.85 * c * c) / 5) * 5;
+const eul = w => (w.charCodeAt(w.length - 1) - 0xAC00) % 28 ? '을' : '를';   // 받침에 따라 을/를
 const pick1 = a => a[Math.floor(Math.random() * a.length)], rnd = (a, b) => a + Math.random() * (b - a);
 function newPart(model, cond) { cond = Math.round(cond * 100) / 100; return { model, cond, tune: 0, dirt: 0, price: priceOf(model, cond), known: false }; }
 function randTier() { const r = Math.random(); const t = r < 0.15 ? TIERS[0] : r < 0.35 ? TIERS[1] : r < 0.65 ? TIERS[2] : r < 0.88 ? TIERS[3] : TIERS[4]; return rnd(t[1], t[2]); }
 
 /* 재고(이 페이지를 연 동안 유지). 처음 부위마다 4개, 일감마다 2개씩 들어옴(상인 대신 임시) */
 const STOCK = [];
-function restock(n) { for (let i = 0; i < n; i++) STOCK.push(newPart(pick1(Object.keys(MODELS)), randTier())); }
-for (const sl of SLOTS) for (let i = 0; i < 4; i++) STOCK.push(newPart(pick1(Object.keys(MODELS).filter(m => MODELS[m].slot === sl)), randTier()));
+function restock(n) { for (let i = 0; i < n; i++) STOCK.push(newPart(pick1(Object.keys(MODELS).filter(m => SLOTS.includes(MODELS[m].slot))), randTier())); }
+for (const sl of [...REVS_ARM.A.stock.map(m => MODELS[m].slot), ...E.slots]) for (let i = 0; i < 4; i++) STOCK.push(newPart(pick1(Object.keys(MODELS).filter(m => MODELS[m].slot === sl)), randTier()));
 
 /* ── 일감 ── */
-const PROBLEM_SET = [               // JOBS.problems와 같은 순서
+const polyHit = (P, px, py) => { let inside = false;
+  for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > py) !== (yj > py) && px < (xj - xi) * (py - yi) / (yj - yi) + xi) inside = !inside; }
+  return inside; };
+const ARM_SET = [                   // JOBS.problems와 같은 순서
   p => { p.cond = rnd(0.45, 0.6); }, p => { p.dirt = 1; }, p => { p.cond = rnd(0.45, 0.6); }, p => { p.dirt = 1; },
   p => { p.cond = rnd(0.5, 0.65); }, p => { p.cond = 0.08; p.scorch = true; }, p => { p.bent = true; }, null,
 ];
-const PROBLEMS = JOBS.problems.map((x, i) => ({ ...x, set: PROBLEM_SET[i] }));
-const REQUESTS = JOBS.requests;
+// 의안 고장을 만드는 코드(JOBS.eye.problems와 같은 순서). 증상 대사는 v3/jobs.js
+const EYE_SET = [
+  p => { p.cond = rnd(0.45, 0.6); }, p => { p.dirt = 1; }, p => { p.cond = rnd(0.45, 0.6); }, p => { p.dirt = 1; },
+  p => { p.cond = rnd(0.5, 0.65); }, p => { p.cond = 0.08; p.scorch = true; }, p => { p.bent = true; }, null,
+];
+const LENS_RECT = (() => { const v = E.install.lens; return [v.cx - v.w / 2, v.cy - v.h / 2, v.cx + v.w / 2, v.cy + v.h / 2].map(Math.round); })();
+const KINDS = {
+  arm: { id: 'arm', model: 'CA-7', label: '의수', whole: '팔', slots: ['motor', 'pulley', 'chip', 'connector'], rects: R.slots, openImg: 'arm-open', holePre: 'empty-', overlayOnly: [],
+    cover: { img: 'cover', box: [R.plate[0], R.plate[1], R.plate[2] - R.plate[0], R.plate[3] - R.plate[1]], hit: (px, py) => polyHit(R.coverPoly, px, py) },
+    screws: R.screws.map(([x, y], i) => ({ cx: x, cy: y, w: 2 * R.screwR, r: R.screwR, img: `screw-${i}` })), bit: 'T', parkScrew: 'side',
+    plate: { cx: 1280, cy: 607, w: 96 }, port: { cx: 1617, cy: 455, d: 66 }, showPort: true, park: { x: 640, y: 104, s: 0.8 },   // 연 덮개는 팔 위쪽 빈 작업판에 크게 내려놓음
+    revs: REVS_ARM, rustSlot: 'motor',
+    problems: JOBS.problems.map((x, i) => ({ ...x, set: ARM_SET[i] })), requests: JOBS.requests },
+  eye: { id: 'eye', model: 'EY-3', label: '의안', whole: '눈', slots: E.slots, rects: { ...E.slotRects, lens: LENS_RECT }, openImg: 'eye-open', holePre: 'eye-empty-', overlayOnly: ['lens'],   // 렌즈·센서는 열린 그림에서 빼고 늘 덧그림
+    cover: { img: 'eye-cover', box: E.cover.box, hit: (px, py) => Math.hypot(px - E.cover.center[0], py - E.cover.center[1]) < E.cover.radius },
+    screws: E.screws.map((sc, i) => ({ cx: sc.cx, cy: sc.cy, w: 60, r: sc.r, img: `eye-screw-${i}` })), bit: 'X', parkScrew: 'below',   // 의안 나사는 십자
+    plate: { cx: 836, cy: 815, w: 96 }, port: { cx: 838, cy: 450, d: 70 }, showPort: false, park: { x: 60, y: 300, s: 0.62 },   // 진단 포트 = 덮개 가운데 점 다섯 개, 명판 = 컵 아래 테두리
+    revs: E.revs, rustSlot: null,
+    problems: JOBS.eye.problems.map((x, i) => ({ ...x, set: EYE_SET[i] })), requests: JOBS.eye.requests },
+};
+function applyKind(id) {
+  C = KINDS[id]; SLOTS = C.slots; REVS = C.revs; PROBLEMS = C.problems; REQUESTS = C.requests;
+  Object.assign($('armO').style, { left: AX + 'px', top: AY + 'px', width: R.src[0] * K + 'px', height: R.src[1] * K + 'px' }); $('armO').src = `v3/repair/${C.openImg}.png`;
+  const [bx, by, bw] = C.cover.box, [px0, py0] = S(bx, by);
+  coverHome = { x: px0, y: py0 }; coverPark = { x: C.park.x, y: C.park.y }; PARK_S = C.park.s; PLATE = C.plate; PORT = C.port;
+  $('cover').src = `v3/repair/${C.cover.img}.png`; Object.assign($('cover').style, { left: '0px', top: '0px', width: bw * K + 'px' });
+  { const [x, y] = S(PLATE.cx, PLATE.cy), w = PLATE.w * K, h = w * 229 / 452;
+    Object.assign($('plate').style, { left: x - w / 2 + 'px', top: y - h / 2 + 'px', width: w + 'px' });
+    Object.assign($('plateTxt').style, { left: x - w / 2 + 'px', top: y - 9 + 'px', width: w + 'px' });
+    const [qx, qy] = S(PORT.cx, PORT.cy), d = PORT.d * K; Object.assign($('port').style, { left: qx - d / 2 + 'px', top: qy - d / 2 + 'px', width: d + 'px', display: C.showPort ? '' : 'none' }); }
+  const cx = S(836, 456); for (const id of ['armwrap', 'frontwrap']) $(id).style.transformOrigin = `${cx[0]}px ${cx[1]}px`;   // 뒤집을 때 눈 가운데를 축으로
+  if (id === 'eye') {
+    Object.assign($('frontImg').style, { left: AX + 'px', top: AY + 'px', width: E.src[0] * K + 'px', height: E.src[1] * K + 'px' }); $('frontImg').src = 'v3/repair/eye-front.png';
+    const [ix, iy, iw] = E.iris.box, [sx, sy] = S(ix, iy); Object.assign($('irisImg').style, { left: sx + 'px', top: sy + 'px', width: iw * K + 'px', opacity: 0 }); $('irisImg').src = 'v3/repair/eye-iris-closed.png';
+  }
+  buildTabs();
+}
 const EMBED = new URLSearchParams(location.search).get('embed') === '1';
 const TONE = new URLSearchParams(location.search).get('t') || 'polite', WHO = new URLSearchParams(location.search).get('who') || '손님';   // 손님 말투(jobs.js)   // 메인 화면 안에서 열렸는지
 let st;
-function newJob(pi, ri) {
-  let pr0 = PROBLEMS[pi != null ? pi : Math.floor(Math.random() * PROBLEMS.length)];
+function newJob(pi, ri, kind) {
+  if (kind) applyKind(kind);
+  const pr0 = PROBLEMS[pi != null ? pi : Math.floor(Math.random() * PROBLEMS.length)];
   let revK = pick1(Object.keys(REVS)); if (pr0.sl === 'heat' && revK === 'A') revK = 'B';   // 열 문제는 열 여유가 적은 개정판에서만
   const rev = REVS[revK];
   const arm = {}; SLOTS.forEach((sl, i) => { arm[sl] = newPart(rev.stock[i], rnd(0.9, 0.98)); arm[sl].orig = true; });
   const pr = pr0;
-  if (pr.sl === 'heat') { arm.motor.tune = 0.07; arm.chip.tune = 0.07; } else pr.set(arm[pr.sl]);   // 앞 주인이 무리하게 올려 둠
-  if (Math.random() < 0.35) { const o = pick1(SLOTS.filter(s => s !== pr.sl && s !== 'connector')); arm[o].dirt = 0.5; }
+  if (pr.sl === 'heat') { arm[SLOTS[0]].tune = 0.07; arm[SLOTS[2]].tune = 0.07; } else pr.set(arm[pr.sl]);   // 앞 주인이 무리하게 올려 둠
+  if (Math.random() < 0.35) { const o = pick1(SLOTS.filter(s => s !== pr.sl && s !== SLOTS[3])); arm[o].dirt = 0.5; }
   const rq = ri != null ? (ri >= 0 ? REQUESTS[ri] : null) : (Math.random() < 0.3 ? pick1(REQUESTS) : null);
-  st = { revK, arm, pr, rq, patience: 6, open: false, opened: false, screws: [0, 0, 0, 0].map(() => ({ out: false, stripped: false })),
-         spent: 0, custParts: [], done: false, page: null, worn: Math.random() < 0.4, meterTarget: null, bit: null, picked: null, boxTab: 'motor', boxPage: 0 };
+  st = { revK, arm, pr, rq, patience: 6, open: false, opened: false, screws: [0, 0, 0, 0].map(() => ({ out: false, stripped: false })), side: C.id === 'eye' ? 'front' : 'back', lit: false, flipping: false,
+         spent: 0, custParts: [], done: false, page: null, worn: Math.random() < 0.4, meterTarget: null, bit: null, picked: null, boxTab: SLOTS[0], boxPage: 0 };
   restock(2);
-  const L = JOBS.lines, pi2 = PROBLEMS.indexOf(pr), ri2 = REQUESTS.indexOf(rq);
+  const L = C.id === 'arm' ? JOBS.lines : JOBS.eye.lines, pi2 = PROBLEMS.indexOf(pr), ri2 = REQUESTS.indexOf(rq);
   $('quote').innerHTML = `<small>${WHO}</small>“${L.sym[pi2][TONE]}${rq ? ' ' + L.req[ri2][TONE] : ''}”` + (rq ? `<div class="rqn">요청: ${STAT[rq.sl]} 기준보다 ${rq.add} 더</div>` : '');
   $('plate').src = `v3/repair/${st.worn ? 'plate-worn' : 'plate'}.png`;
-  $('plateTxt').innerHTML = `CA-7 rev.${revK}<br><span style="font-size:6.5px">S/N ${4000 + Math.floor(Math.random() * 5999)}</span>`;
+  $('plateTxt').innerHTML = `${C.model} rev.${revK}<br><span style="font-size:6.5px">S/N ${4000 + Math.floor(Math.random() * 5999)}</span>`;
   $('plateTxt').style.opacity = st.worn ? 0.5 : 0.85;
   $('result').style.display = 'none'; $('veil').style.display = 'none'; $('armwrap').classList.remove('shake');
-  $('inner').style.opacity = 0; placeCover(coverHome);
-  buildScrews(); buildOverlays(); openPage(null); pullProbes(); say(''); setTool(null); renderBox(); status(); syncMag();
+  { const eyeFront = st.side === 'front'; $('armwrap').style.display = eyeFront ? 'none' : 'block'; $('frontwrap').style.display = eyeFront ? 'block' : 'none'; $('armwrap').classList.remove('sq'); $('frontwrap').classList.remove('sq'); }
+  $('frontwrap').style.filter = ''; $('frontwrap').classList.remove('flick'); $('irisImg').style.opacity = 0;
+  $('inner').style.opacity = 0;
+  { const cv = $('cover'); cv.style.transition = 'none'; placeCover(coverHome); void cv.offsetWidth; cv.style.transition = ''; }   // 일감을 시작할 때는 덮개를 미끄러뜨리지 않고 바로 제자리에
+  buildScrews(); buildOverlays(); openPage(null); pullProbes(); say(''); setTool(null); renderBox(); status(); syncMag(); syncSide();
+  if (C.id === 'eye') { frontUpdate(); say('눈을 뒤집어 뒷면을 열어야 한다.'); }
 }
 function req(sl) { return REVS[st.revK].req[sl] + (st.rq && st.rq.sl === sl ? st.rq.add : 0); }
 function heatSum() { return SLOTS.reduce((a, sl) => a + heat(st.arm[sl]), 0); }
@@ -261,9 +317,10 @@ const TABS = { red: [1330, 71, 1379, 218], yellow: [1332, 231, 1382, 373], blue:
 function cell(side, row, col, html, cls = '') {
   const [x0, x1] = COLS[side][col], [y0, y1] = ROWS[row], d = document.createElement('div'); d.className = 'c ' + cls; d.innerHTML = html;
   Object.assign(d.style, { left: x0 * MS + 4 + 'px', top: y0 * MS + 'px', width: (x1 - x0) * MS - 8 + 'px', height: (y1 - y0) * MS + 'px', justifyContent: col === 1 ? 'flex-start' : col === 0 ? 'center' : 'flex-start' });
+  if (cls === 'lb' && html.length > 2) d.style.fontSize = '11px';   // 세 글자 이름은 좁은 칸에 맞춤
   d.dataset.pg = 1; $('manual').appendChild(d);
 }
-for (const [revK, rv] of Object.entries(REVS)) { const [x0, y0, x1, y1] = TABS[rv.tab]; const d = document.createElement('div'); d.className = 'tab'; d.id = 'tab' + revK;
+for (const [revK, rv] of Object.entries(REVS_ARM)) { const [x0, y0, x1, y1] = TABS[rv.tab]; const d = document.createElement('div'); d.className = 'tab'; d.id = 'tab' + revK;
   Object.assign(d.style, { left: x0 * MS - 2 + 'px', top: y0 * MS + 'px', width: (x1 - x0) * MS + 6 + 'px', height: (y1 - y0) * MS + 'px' });
   d.onclick = e => { e.stopPropagation(); openPage(st.page === revK ? null : revK); }; $('manual').appendChild(d); }
 function bigManual(on) { $('manual').classList.toggle('big', on); $('veil2').style.display = on ? 'block' : 'none'; }
@@ -275,10 +332,10 @@ function openPage(revK) {
   st.page = revK; document.querySelectorAll('#manual .tab').forEach(t => t.classList.toggle('on', t.id === 'tab' + revK));
   document.querySelectorAll('#manual [data-pg]').forEach(e => e.remove());
   // 두 쪽이 한 표: 같은 줄에서 왼쪽 = 부위(맡는 수치), 오른쪽 = 최소 기준. 손님 요청은 적지 않는다(지침서는 기준만)
-  if (!revK) { cell('L', 1, 2, 'CA-7 정비 지침', 'h'); cell('L', 2, 2, '색 탭으로 개정판을 고른다', 'lb'); }
+  if (!revK) { cell('L', 1, 2, `${C.model} 정비 지침`, 'h'); cell('L', 2, 2, '색 탭으로 개정판을 고른다', 'lb'); }
   else { const rv = REVS[revK];
-    cell('L', 1, 2, `CA-7 rev.${revK} 정비 기준`, 'h'); cell('R', 1, 2, '최소값', 'h');
-    SLOTS.forEach((sl, i) => { cell('L', 2 + i, 0, NAME[sl], 'lb'); cell('L', 2 + i, 1, `${STAT[sl]}을 맡는 부품`); cell('R', 2 + i, 0, STAT[sl], 'lb'); cell('R', 2 + i, 1, `${rv.req[sl]} 이상`); });
+    cell('L', 1, 2, `${C.model} rev.${revK} 정비 기준`, 'h'); cell('R', 1, 2, '최소값', 'h');
+    SLOTS.forEach((sl, i) => { cell('L', 2 + i, 0, SHORT[sl], 'lb'); cell('L', 2 + i, 1, `${STAT[sl]}${eul(STAT[sl])} 맡는 부품`); cell('R', 2 + i, 0, STAT[sl], 'lb'); cell('R', 2 + i, 1, `${rv.req[sl]} 이상`); });
     cell('L', 6, 0, '전체', 'lb'); cell('L', 6, 1, '부품 열의 합'); cell('R', 6, 0, '열', 'lb'); cell('R', 6, 1, `${rv.heat} 이하`); }
   if (st.meterTarget === 'port') meterShow('port');
   syncMag();
@@ -287,58 +344,56 @@ function openPage(revK) {
 /* 나사 */
 function buildScrews() {
   const w = $('screws'); w.innerHTML = '';
-  R.screws.forEach(([x, y], i) => { const im = new Image(); im.src = `v3/repair/screw-${i}.png`; im.className = 'screw'; im.id = 'sc' + i;
-    const [sx, sy] = S(x - R.screwR, y - R.screwR); Object.assign(im.style, { left: sx + 'px', top: sy + 'px', width: 2 * R.screwR * K + 'px' }); w.appendChild(im); });
+  C.screws.forEach((sc, i) => { const im = new Image(); im.src = `v3/repair/${sc.img}.png`; im.className = 'screw'; im.id = 'sc' + i;
+    const [sx, sy] = S(sc.cx - sc.w / 2, sc.cy - sc.w / 2); Object.assign(im.style, { left: sx + 'px', top: sy + 'px', width: sc.w * K + 'px' }); w.appendChild(im); });
 }
 function renderScrews() {
   st.screws.forEach((sc, i) => { const el = $('sc' + i);
     if (!sc.out) { el.style.transform = 'rotate(0deg)'; el.style.opacity = 1; }
     else if (!st.open) { el.style.transform = 'rotate(-720deg) translateY(-8px)'; el.style.opacity = 0.5; }
     else {                                                    // 덮개를 들면 풀린 나사는 덮개 옆 작업판에 놓인다
-      const [hx, hy] = S(...R.screws[i]), tx = coverPark.x + (R.plate[2] - R.plate[0]) * K * PARK_S + 26 + (i % 2) * 34, ty = coverPark.y + 40 + Math.floor(i / 2) * 36;
+      const s = C.screws[i], [hx, hy] = S(s.cx, s.cy), cw = C.cover.box[2] * K * PARK_S, ch = C.cover.box[3] * K * PARK_S;
+      const [tx, ty] = C.parkScrew === 'below' ? [coverPark.x + 30 + i * (cw - 60) / 3, coverPark.y + ch + 34] : [coverPark.x + cw + 26 + (i % 2) * 34, coverPark.y + 40 + Math.floor(i / 2) * 36];
       el.style.transform = `translate(${tx - hx}px,${ty - hy}px) rotate(${i * 40}deg)`; el.style.opacity = 1; } });
 }
-function screwAt(x, y) { return R.screws.findIndex(([sx, sy]) => { const [a, b] = S(sx, sy); return Math.hypot(x - a, y - b) < R.screwR * K + 6; }); }
+function screwAt(x, y) { return C.screws.findIndex(s => { const [a, b] = S(s.cx, s.cy); return Math.hypot(x - a, y - b) < s.r * K + 6; }); }
 
 /* 덧그림 */
 function fitIn(name, slot, frac) {
-  const [w0, h0] = R.sizes[name], [x0, y0, x1, y1] = R.slots[slot];
+  const [w0, h0] = R.sizes[name], [x0, y0, x1, y1] = C.rects[slot];
   const sw = (x1 - x0) * K, sh = (y1 - y0) * K, rot = (sw < sh) !== (w0 < h0);
   const bw = rot ? h0 : w0, bh = rot ? w0 : h0, s = Math.min(sw * frac / bw, sh * frac / bh);
   const [cx, cy] = S((x0 + x1) / 2, (y0 + y1) / 2);
   return { left: cx - w0 * s / 2 + 'px', top: cy - h0 * s / 2 + 'px', width: w0 * s + 'px', transform: rot ? 'rotate(90deg)' : '' };
 }
+function partStyle(model, sl, frac = 1) {                      // 끼운 부품 그림의 자리: 의수는 칸에 맞춰 키우고, 의안은 정한 크기·중심
+  if (C.id === 'eye') { const v = E.install[sl], [cx, cy] = S(v.cx, v.cy); return { left: cx - v.w * K / 2 + 'px', top: cy - v.h * K / 2 + 'px', width: v.w * K + 'px', transform: '' }; }
+  return fitIn(imgOf(model), sl, frac);
+}
 function buildOverlays() {
   $('inner').innerHTML = '';
   const add = (name, style, id, op = 1) => { const im = new Image(); im.src = `v3/repair/${name}.png`; im.className = 'ov'; if (id) im.id = id;
     Object.assign(im.style, style, { opacity: op }); $('inner').appendChild(im); return im; };
-  for (const sl of SLOTS) { const p = st.arm[sl];
-    if (!p || !p.orig) { const [x0, y0, x1, y1] = R.slots[sl], [a, b] = S(x0, y0), [c, d] = S(x1, y1); const h = new Image(); h.src = `v3/repair/empty-${sl}.png`; h.className = 'hole';   // 빈 칸: 9A-arm-empty에서 잘라 덧댄 조각
+  for (const sl of SLOTS) { const p = st.arm[sl], bare = C.overlayOnly.includes(sl);   // bare = 열린 그림에 이 부품이 구워져 있지 않은 칸
+    if (!bare && (!p || !p.orig)) { const [x0, y0, x1, y1] = C.rects[sl], [a, b] = S(x0, y0), [c, d] = S(x1, y1); const h = new Image(); h.src = `v3/repair/${C.holePre}${sl}.png`; h.className = 'hole';   // 빈 칸: 빈 그림에서 잘라 덧댄 조각
       Object.assign(h.style, { left: a + 'px', top: b + 'px', width: c - a + 'px', height: d - b + 'px' }); $('inner').appendChild(h); }
     if (!p) continue;
-    if (!p.orig) { const im = new Image(); im.src = `v3/repair/${MODELS[p.model].img}.png`; im.className = 'part'; im.id = 'part-' + sl; Object.assign(im.style, fitIn(MODELS[p.model].img, sl, 1.0)); $('inner').appendChild(im); }
-    const ov = p.scorch ? 'scorch' : p.bent ? 'bent' : (p.cond < 0.62 && sl === 'motor' && p.orig) ? 'rust' : null;
+    if (bare || !p.orig) { const im = new Image(); im.src = `v3/repair/${imgOf(p.model)}.png`; im.className = 'part' + (C.id === 'eye' ? ' hs' : ''); im.id = 'part-' + sl; Object.assign(im.style, partStyle(p.model, sl)); $('inner').appendChild(im); }
+    const ov = p.scorch ? 'scorch' : p.bent ? 'bent' : (p.cond < 0.62 && sl === C.rustSlot && p.orig) ? 'rust' : null;
     if (ov && p.orig) add('fault-' + ov, fitIn('fault-' + ov, sl, ov === 'bent' ? 0.95 : 0.75), null, 0.9);
     if (p.dirt > 0) add('fault-grime', fitIn('fault-grime', sl, 0.7), 'dirt-' + sl, 0.85 * p.dirt);
   }
 }
-function slotAt(x, y) { for (const sl of SLOTS) { const [x0, y0, x1, y1] = R.slots[sl], [a, b] = S(x0, y0), [c, d] = S(x1, y1); if (x >= a && x <= c && y >= b && y <= d) return sl; } return null; }
+function slotAt(x, y) { for (const sl of [...SLOTS].reverse()) { const [x0, y0, x1, y1] = C.rects[sl], [a, b] = S(x0, y0), [c, d] = S(x1, y1); if (x >= a && x <= c && y >= b && y <= d) return sl; } return null; }
 function inBox(x, y, [a, b, c, d]) { return x >= a && x <= c && y >= b && y <= d; }
 // 덮개 누르는 범위 = 덮개 윤곽 다각형(cover-guide-02). 그림 픽셀을 읽으면 file://에서 막혀서 좌표로 판정
-function onPlate(x, y) {
-  const px = (x - AX) / K, py = (y - AY) / K, P = R.coverPoly; let inside = false;
-  for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
-    const [xi, yi] = P[i], [xj, yj] = P[j];
-    if ((yi > py) !== (yj > py) && px < (xj - xi) * (py - yi) / (yj - yi) + xi) inside = !inside;
-  }
-  return inside;
-}
+function onPlate(x, y) { return C.cover.hit((x - AX) / K, (y - AY) / K); }
 function onPort(x, y) { const [a, b] = S(PORT.cx, PORT.cy); return Math.hypot(x - a, y - b) < PORT.d * K * 0.7; }
-function onParked(x, y) { const w = (R.plate[2] - R.plate[0]) * K * PARK_S, h = (R.plate[3] - R.plate[1]) * K * PARK_S; return inBox(x, y, [coverPark.x, coverPark.y, coverPark.x + w, coverPark.y + h]); }
+function onParked(x, y) { const w = C.cover.box[2] * K * PARK_S, h = C.cover.box[3] * K * PARK_S; return inBox(x, y, [coverPark.x, coverPark.y, coverPark.x + w, coverPark.y + h]); }
 
 /* ── 공구 받침: 그림 + 이름. 드라이버는 누르면 비트 셋 중 고름 ── */
 const TOOLS = [['loupe', '확대경', 'tool-loupe', '물건을 자세히 본다'], ['driver', '드라이버', 'tool-bitT', '나사를 풀고 조인다(누르면 비트를 고름)'],
-  ['meter', '측정기', 'tool-meter', '의수 진단 포트에 꽂으면 부품별 수치와 열이 계속 보인다(탐침을 누르면 뗀다)'], ['brush', '솔', 'tool-brush', '오염을 문질러 닦는다'],
+  ['meter', '측정기', 'tool-meter', '진단 포트에 꽂으면 부품별 수치와 열이 계속 보인다(탐침을 누르면 뗀다)'], ['brush', '솔', 'tool-brush', '오염을 문질러 닦는다'],
   ['dial', '다이얼', 'tool-dial', '부품을 누르면 조정 창이 열린다(출력 ±15%, 올리면 열↑)'], ['tweezers', '핀셋', 'tool-swap', '부품을 빼거나, 부품함에서 고른 부품을 빈 칸에 끼운다']];
 const BITS = [['X', '십자', 'tool-bitX'], ['H', '육각', 'tool-bitH'], ['T', '별', 'tool-bitT']];
 let tool = null;
@@ -380,7 +435,7 @@ function meterShow(target) {
   const mark = (k, v) => { if (k in last && last[k] !== v) until[k] = now + 900; last[k] = v; return now < (until[k] || 0) ? 'fl' : ''; };
   L.innerHTML = SLOTS.map(sl => { const p = st.arm[sl], key = p ? `${Math.round(val(p))}/${Math.round(heat(p) * 10)}` : 'x';
       const c = mark(sl, key);
-      return p ? `<span class="${c}">${NAME[sl]} ${STAT[sl]} ${String(Math.round(val(p))).padStart(2)} 열${Math.round(heat(p) * 10) / 10}</span>` : `<span class="${c}">${NAME[sl]} 빈 칸</span>`; }).join('<br>')
+      return p ? `<span class="${c}">${SHORT[sl]} ${STAT[sl]} ${String(Math.round(val(p))).padStart(2)} 열${Math.round(heat(p) * 10) / 10}</span>` : `<span class="${c}">${SHORT[sl]} 빈 칸</span>`; }).join('<br>')
     + `<br><span class="${mark('heat', Math.round(heatSum() * 10))}">열 합계 ${Math.round(heatSum() * 10) / 10}</span>`;
   for (const sl of SLOTS) if (st.arm[sl]) st.arm[sl].known = true;     // 팔에 달린 채 잰 값은 뺀 뒤에도 가격표에 남음
 }
@@ -389,8 +444,9 @@ function meterRefresh() { const t = st && st.meterTarget; if (!t) return;
   if (t === 'port') meterShow('port'); else if (t.sl) meterShow({ p: st.arm[t.sl], where: t.where, sl: t.sl }); else meterShow(t); }
 
 /* ── 부품함: 부위 탭 + 쟁반 4칸 + 넘기기. 가격표 = 재기, 부품 = 고르기(핀셋으로 빈 칸에 끼움) ── */
-[...SLOTS, 'cust'].forEach(sl => { const d = document.createElement('div'); d.id = 'bt-' + sl; d.onclick = e => { e.stopPropagation(); st.boxTab = sl; st.boxPage = 0; renderBox(); };
-  document.querySelector('#box .tabs').appendChild(d); });
+function buildTabs() { document.querySelector('#box .tabs').innerHTML = '';
+  [...SLOTS, 'cust'].forEach(sl => { const d = document.createElement('div'); d.id = 'bt-' + sl; d.onclick = e => { e.stopPropagation(); st.boxTab = sl; st.boxPage = 0; renderBox(); };
+    document.querySelector('#box .tabs').appendChild(d); }); }
 const CELLX = [21, 156, 285, 414], CELLW = [123, 118, 119, 127];   // 트레이 그림의 칸 안쪽에 맞춤(11-20)
 function renderBox() {
   SLOTS.forEach(sl => { const n = STOCK.filter(p => MODELS[p.model].slot === sl).length; const d = $('bt-' + sl); d.innerHTML = `${NAME[sl]} <span class="n">${n}</span>`; d.classList.toggle('on', st.boxTab === sl); });
@@ -405,7 +461,7 @@ function renderBox() {
   items.slice(st.boxPage * 4, st.boxPage * 4 + 4).forEach((p, i) => {
     const c = document.createElement('div'); c.className = 'cell' + (st.picked === p ? ' picked' : ''); c.style.left = CELLX[i] + 'px'; c.style.width = CELLW[i] + 'px';
     const v = Math.round(val(p));
-    c.innerHTML = `<img class="pi" src="v3/repair/${MODELS[p.model].img}.png"><div class="tg"><b>${p.model}</b> ${p.orig ? '' : tierOf(p.cond)}<br>${p.orig ? '손님 것' : '₩' + p.price}<br>`
+    c.innerHTML = `<img class="pi" src="v3/repair/${imgOf(p.model)}.png"><div class="tg"><b>${p.model}</b> ${p.orig ? '' : tierOf(p.cond)}<br>${p.orig ? '손님 것' : '₩' + p.price}<br>`
       + (p.orig && !p.known ? `<span style="opacity:.55">안 잼</span>` : `${STAT[MODELS[p.model].slot]} ${v} <span style="font-size:12px;opacity:.7">열${MODELS[p.model].heat}</span>`) + `</div>`;
     c.querySelector('.tg').onclick = e => { e.stopPropagation(); c.querySelector('.pi').click(); };
     c.querySelector('.pi').onclick = e => { e.stopPropagation(); st.picked = st.picked === p ? null : p; if (st.picked) setTool('tweezers'); renderBox(); };
@@ -415,13 +471,13 @@ function renderBox() {
 
 /* 끼우고 빼는 느낌 */
 function slotFlash(sl) {
-  const [x0, y0, x1, y1] = R.slots[sl], [a, b] = S(x0, y0), [c, d] = S(x1, y1), el = document.createElement('div'); el.className = 'slotflash';
+  const [x0, y0, x1, y1] = C.rects[sl], [a, b] = S(x0, y0), [c, d] = S(x1, y1), el = document.createElement('div'); el.className = 'slotflash';
   Object.assign(el.style, { position: 'absolute', left: a - 3 + 'px', top: b - 3 + 'px', width: c - a + 6 + 'px', height: d - b + 6 + 'px' });
   $('inner').appendChild(el); setTimeout(() => { el.remove(); syncMag(); }, 650);
 }
 function liftOut(sl, p) {                                     // 빠지는 부품: 같은 모델 그림이 위로 들려 사라짐
-  const name = MODELS[p.model].img, im = new Image(); im.src = `v3/repair/${name}.png`; im.className = 'part lift';
-  Object.assign(im.style, fitIn(name, sl, 1.0)); $('inner').appendChild(im); setTimeout(() => { im.remove(); syncMag(); }, 420);
+  const name = imgOf(p.model), im = new Image(); im.src = `v3/repair/${name}.png`; im.className = 'part lift' + (C.id === 'eye' ? ' hs' : '');
+  Object.assign(im.style, partStyle(p.model, sl)); $('inner').appendChild(im); setTimeout(() => { im.remove(); syncMag(); }, 420);
 }
 function dropIn(sl) { const im = $('part-' + sl); if (im) { im.classList.remove('drop'); void im.offsetWidth; im.classList.add('drop'); } slotFlash(sl); }
 
@@ -450,14 +506,14 @@ function moveMag(x, y) { Object.assign($('mag').style, { left: x - MR + 'px', to
 /* 다이얼 조정 창: −/+ 버튼, 손잡이를 좌우로 끌기 */
 let dialing = null, knobDrag = null;
 function openDial(sl) {
-  if (!st.arm[sl]) return; dialing = sl; const [a, b] = S((R.slots[sl][0] + R.slots[sl][2]) / 2, R.slots[sl][3]);
+  if (!st.arm[sl]) return; dialing = sl; const [a, b] = S((C.rects[sl][0] + C.rects[sl][2]) / 2, C.rects[sl][3]);
   Object.assign($('dialw').style, { left: Math.min(1400, a - 125) + 'px', top: b + 14 + 'px', display: 'block' }); setTune(sl, st.arm[sl].tune);
 }
 function setTune(sl, t) {
   const p = st.arm[sl]; p.tune = Math.max(-0.15, Math.min(Math.max(tuneMax(p), p.tune > tuneMax(p) ? p.tune : 0), Math.round(t * 100) / 100));
   $('dialw').querySelector('.knob').style.setProperty('--a', (p.tune / 0.15 * 135) + 'deg');
   const hs = Math.round(heatSum() * 10) / 10, hl = REVS[st.revK].heat;
-  $('dialw').querySelector('.rd').innerHTML = `조정 ${p.tune > 0 ? '+' : ''}${Math.round(p.tune * 100)}% <span style="opacity:.6">(최대 +${Math.round(tuneMax(p) * 100)})</span><br>${STAT[sl]} ${Math.round(val(p))}<br>팔 열 ${hs}`;
+  $('dialw').querySelector('.rd').innerHTML = `조정 ${p.tune > 0 ? '+' : ''}${Math.round(p.tune * 100)}% <span style="opacity:.6">(최대 +${Math.round(tuneMax(p) * 100)})</span><br>${STAT[sl]} ${Math.round(val(p))}<br>${C.whole} 열 ${hs}`;
   meterRefresh();
 }
 $('dialw').addEventListener('click', stop); $('dialw').addEventListener('mousedown', stop);
@@ -483,14 +539,14 @@ scene.addEventListener('mousedown', e => { if (e.button === 0) { down = true; [l
 addEventListener('mouseup', () => { if (down && tool === 'brush') syncMag(); down = false; });
 scene.addEventListener('contextmenu', e => { e.preventDefault(); setTool(null); });
 scene.addEventListener('click', e => {
-  if (st.done) return;
+  if (st.done || st.side === 'front') return;
   const [x, y] = pos(e);
   if (tool === 'meter' && onPort(x, y)) { if (st.meterTarget === 'port') { pullProbes(); return; } probeTo(...S(PORT.cx, PORT.cy), () => { measureCost(); meterShow('port'); }); return; }
   const si = screwAt(x, y);
   if (si >= 0 && tool === 'driver' && !st.open) {
     if (!st.bit) { toggleBits(); return; }
     const sc = st.screws[si], el = $('sc' + si);
-    if (st.bit !== 'T') { sc.stripped = true; el.style.filter = 'sepia(1) saturate(3) hue-rotate(-20deg) brightness(.8)'; measureCost(); say('비트가 맞지 않아 나사 머리가 뭉개졌다.'); syncMag(); return; }
+    if (st.bit !== C.bit) { sc.stripped = true; el.style.filter = 'sepia(1) saturate(3) hue-rotate(-20deg) brightness(.8)'; measureCost(); say('비트가 맞지 않아 나사 머리가 뭉개졌다.'); syncMag(); return; }
     const dur = sc.stripped ? 1.6 : 0.6; el.style.transitionDuration = dur + 's'; sc.out = !sc.out; renderScrews(); say('');
     if (!sc.out && st.opened && st.screws.every(s => !s.out)) setTimeout(testRun, dur * 1000 + 200);
     setTimeout(syncMag, dur * 1000 + 50); return;
@@ -512,23 +568,25 @@ scene.addEventListener('click', e => {
 
 /* 시운전 */
 function testRun() {
-  st.done = true; $('armwrap').classList.add('shake'); setTool(null);
+  st.done = true; setTool(null); syncSide();
+  const eye = C.id === 'eye'; if (!eye) $('armwrap').classList.add('shake');
+  let pre = 0; if (eye) { say(''); swapSide(true, () => runLight()); pre = 260 + 300 + 2200; }   // 의안: 앞면으로 뒤집어 빛 시험을 보여 준 뒤 결과판
   const rv = REVS[st.revK]; let ok = true; const rows = [];
   for (const sl of SLOTS) { const v = st.arm[sl] ? Math.round(val(st.arm[sl])) : 0, r = req(sl), pass = !!st.arm[sl] && v >= r; ok = ok && pass; rows.push({ name: STAT[sl], v, r, pass, hi: true }); }
   const hs = Math.round(heatSum() * 10) / 10, hp = hs <= rv.heat; ok = ok && hp; rows.push({ name: '열', v: hs, r: rv.heat, pass: hp, hi: false });
   let risk = 0; for (const p of Object.values(st.arm)) { if (!p) continue; const r = (p.orig ? 0 : RISK[tierOf(p.cond)]) + 1.5 * Math.max(0, p.tune || 0); risk = 1 - (1 - risk) * (1 - r); }
   const fee = rv.fee + (st.rq ? st.rq.fee : 0), tipW = st.patience * 15, pay = ok ? fee + tipW : 0;
   st.result = { ok, fee, tipW, pay, risk };
-  const R = $('result'); R.innerHTML = `<h3>시운전 · CA-7 rev.${st.revK}</h3>` + rows.map((w, i) => {
+  const R = $('result'); R.innerHTML = `<h3>시운전 · ${C.model} rev.${st.revK}</h3>` + rows.map((w, i) => {
       const max = w.hi ? 80 : 20;   // 같은 눈금: 수치 0~80, 열 0~20
       return `<div class="row" id="rw${i}"><span>${w.name}</span><div class="bar"><i class="${w.pass ? '' : 'bad'}" data-w="${Math.min(100, w.v / max * 100)}"></i><b style="left:${w.r / max * 100}%"></b></div>`
         + `<span>${w.v} ${w.hi ? '≥' : '≤'} ${w.r}</span><span class="mk ${w.pass ? 'ok' : 'bad'}">${w.pass ? '✓' : '✗'}</span></div>`; }).join('')
     + `<div class="say"></div><div class="bill"></div>`;
   setTimeout(() => { R.style.display = 'block'; $('veil').style.display = 'block';
     rows.forEach((w, i) => setTimeout(() => { const el = $('rw' + i); el.classList.add('on'); el.querySelector('i').style.width = el.querySelector('i').dataset.w + '%';
-      $('armwrap').classList.remove('shake'); void $('armwrap').offsetWidth; $('armwrap').classList.add('shake'); }, 350 + i * 420));
+      if (!eye) { $('armwrap').classList.remove('shake'); void $('armwrap').offsetWidth; $('armwrap').classList.add('shake'); } }, 350 + i * 420));
     setTimeout(showBill, 350 + rows.length * 420 + 300);
-  }, 700);
+  }, 700 + pre);
 }
 function showBill() {
   const r = st.result, R = $('result'), offer = p => Math.round(priceOf(p.model, p.cond) * 0.5 / 5) * 5;
@@ -554,7 +612,42 @@ function showBill() {
 }
 
 const q = new URLSearchParams(location.search);
-newJob(q.get('p') != null ? +q.get('p') : null, q.get('r') != null ? +q.get('r') : null);
+/* 의안: 앞면에서 시작 → 증상을 보고 → 뒤집어서 뒷면을 열어 수리 → 시운전은 다시 앞면에서 한다(의수의 흔들림과 같은 자리) */
+function syncSide() {
+  const front = C.id === 'eye' && !st.done && st.side === 'front';
+  $('flipbtn').style.display = front ? 'block' : 'none';
+}
+function frontUpdate() {                                           // 앞면: 렌즈 선명이 기준보다 모자라면 그만큼 흐려 보인다
+  const lens = st.arm.lens, deficit = Math.max(0, 1 - (lens ? val(lens) : 0) / req('lens'));
+  $('frontwrap').style.filter = deficit > 0 ? `blur(${(deficit * 9).toFixed(1)}px)` : ''; $('irisImg').style.opacity = 0;
+}
+function swapSide(toFront, after) {                                // 눈을 뒤집는 연출: 가운데 축으로 납작해졌다가 반대 면이 펴진다
+  st.flipping = true;
+  const from = $(toFront ? 'armwrap' : 'frontwrap'), into = $(toFront ? 'frontwrap' : 'armwrap');
+  from.classList.add('sq');
+  setTimeout(() => { from.style.display = 'none'; from.classList.remove('sq'); into.classList.add('sq'); into.style.display = 'block'; void into.offsetWidth; into.classList.remove('sq');
+    st.side = toFront ? 'front' : 'back'; if (toFront) frontUpdate(); st.flipping = false; syncSide(); setTimeout(syncMag, 250); if (after) setTimeout(after, 300); }, 260);
+}
+function flip() {                                                  // 앞면 → 뒷면(한 번만. 수리를 시작하면 되돌리지 않는다)
+  if (!st || st.done || C.id !== 'eye' || st.flipping || st.side !== 'front') return;
+  setTool(null); say(''); swapSide(false, () => say('뒷면이다. 나사를 풀고 덮개를 연다.'));
+}
+function runLight() {                                              // 시운전의 빛 시험: 조리개·초점·신호가 기준에 못 미치면 앞면 반응이 굼뜨거나 깜박인다
+  const ir = st.arm.iris, f = st.arm.focus, sg = st.arm.signal, ratio = ir ? Math.min(1, val(ir) / req('iris')) : 0, img = $('irisImg'), badSig = !sg || val(sg) < req('signal');
+  img.style.transition = `opacity ${ratio >= 1 ? 0.25 : 1.3}s`; img.style.opacity = ratio >= 1 ? 1 : ratio * 0.6;
+  if (badSig) $('frontwrap').classList.add('flick');
+  say((ir ? (ratio >= 1 ? '빛을 비추자 조리개가 끝까지 오므라든다.' : '빛을 비추자 조리개가 덜 오므라들고 굼뜨다.') : '조리개가 없다. 반응이 없다.')
+    + (!f || val(f) < req('focus') ? ' 초점이 맞는 데 오래 걸린다.' : '') + (badSig ? ' 화면이 깜박인다.' : ''));
+  setTimeout(() => { img.style.transition = 'opacity .5s'; img.style.opacity = 0; $('frontwrap').classList.remove('flick'); st.lit = false; syncMag(); }, 2000);
+  setTimeout(syncMag, 300);
+}
+for (const [id, fn] of [['flipbtn', flip]]) { $(id).addEventListener('click', e => { e.stopPropagation(); fn(); }); $(id).addEventListener('mousedown', stop); }
+
+const KIND0 = q.get('k') === 'eye' ? 'eye' : 'arm';
+newJob(q.get('p') != null ? +q.get('p') : null, q.get('r') != null ? +q.get('r') : null, KIND0);
+if (!EMBED) { const b = document.createElement('div'); b.className = 't'; b.textContent = `[개발] ${C.label} → ${C.id === 'arm' ? '의안' : '의수'}`;
+  Object.assign(b.style, { left: '40px', top: '40px', fontSize: '20px', pointerEvents: 'auto', cursor: 'pointer', opacity: 0.7 });
+  b.onclick = e => { e.stopPropagation(); newJob(null, null, C.id === 'arm' ? 'eye' : 'arm'); b.textContent = `[개발] ${C.label} → ${C.id === 'arm' ? '의안' : '의수'}`; }; $('scene').appendChild(b); $('status').style.top = '90px'; }
 if (EMBED) { const b = document.createElement('div'); b.id = 'toShop'; b.className = 't'; b.textContent = '← 가게로';
   Object.assign(b.style, { left: '40px', top: '40px', fontSize: '22px', pointerEvents: 'auto', cursor: 'pointer' });
   b.onclick = e => { e.stopPropagation(); parent.postMessage({ type: 'repair-cancel' }, '*'); }; $('scene').appendChild(b); $('status').style.top = '90px'; }
@@ -597,7 +690,7 @@ for (const c of ['R', 'B']) { const el = $('pr' + c); el.style.pointerEvents = '
 setInterval(meterRefresh, 250);
 $('meter').addEventListener('click', e => { e.stopPropagation(); setTool(tool === 'meter' ? null : 'meter'); });
 
-window.__rv3 = { st: () => st, setTool, newJob, val, heat, STOCK, meterShow, openPage, openDial, setTune };
+window.__rv3 = { st: () => st, slotOf: m => MODELS[m].slot, kind: () => C, flip, setTool, newJob, val, heat, STOCK, meterShow, openPage, openDial, setTune };
 </script>
 </body>
 </html>

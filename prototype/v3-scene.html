@@ -249,8 +249,9 @@ function showChoices(list) {
   box.style.display = 'block'; box.style.top = (1040 - list.length * 34) + 'px'; layoutLines();
 }
 function hideChoices() { if ($('choices').style.display !== 'none') { $('choices').style.display = 'none'; if (shown.length) layoutLines(); } }
+const lk = k => k === 'eye' ? { ...JOBS.lines, ...JOBS.eye.lines } : JOBS.lines;   // 의안 손님은 증상·요청·대답·인사·시작 말만 의안 것을 쓰고 나머지(사연, 질문)는 의수와 같다
 function askMenu() {
-  const L = JOBS.lines, opts = [];
+  const L = lk(job.k), opts = [];
   L.me.ask.forEach((q, k) => { if (!job.asked[k]) opts.push([q, () => { job.asked[k] = true;
     play([['나', q], [job.who, L.ans[job.p][k][JOBS.reg[job.tone]]]], askMenu); }]); });
   // 일은 고르는 글이 아니라 가게 물건을 눌러 정한다(11-20, 본인): 작업판 의수 = 수리, 분석 랙 = 패킷 분석, 진열장 = 커스터마이징
@@ -258,9 +259,11 @@ function askMenu() {
 }
 let custNo = 0;
 function newJobFor() {
-  const p = Math.floor(Math.random() * JOBS.problems.length), r = Math.random() < 0.3 ? Math.floor(Math.random() * JOBS.requests.length) : -1;
-  const k = ci % JOBS.customers.length, c = JOBS.customers[k], L = JOBS.lines;
-  job = { p, r, served: false, who: c.who, tone: c.tone, asked: [false, false], no: ++custNo, talked: false };
+  const kind = !TUTORIAL && Math.random() < 0.4 ? 'eye' : 'arm', J = kind === 'eye' ? JOBS.eye : JOBS;   // 첫 손님(튜토리얼)은 의수
+  const p = Math.floor(Math.random() * J.problems.length), r = Math.random() < 0.3 ? Math.floor(Math.random() * J.requests.length) : -1;
+  const k = ci % JOBS.customers.length, c = JOBS.customers[k], L = lk(kind);
+  $('job').src = `v3/job-${kind}.png`;   // 작업판 위 물건(의수/의안)
+  job = { k: kind, p, r, served: false, who: c.who, tone: c.tone, asked: [false, false], no: ++custNo, talked: false };
   const lines = [[c.who, L.greet[c.tone]], ['나', L.me.open], [c.who, L.talk[k]], [c.who, L.sym[p][c.tone]]];
   if (r >= 0) lines.push([c.who, L.req[r][c.tone]]);
   const mine = job;
@@ -268,12 +271,12 @@ function newJobFor() {
 }
 function startRepair() {
   if (!job || job.served || $('repair')) return;
-  play([['나', JOBS.lines.me.start]], () => { if (TUTORIAL) { zoom(objs.findIndex(o => o.k === 'mat')); setTimeout(openRepair, 650); } else openRepair(); });
+  play([['나', lk(job.k).me.start]], () => { if (TUTORIAL) { zoom(objs.findIndex(o => o.k === 'mat')); setTimeout(openRepair, 650); } else openRepair(); });
 }
 function openRepair() {
   hideChoices();
   const fr = document.createElement('iframe'); fr.id = 'repair';
-  fr.src = `repair-v3.html?embed=1&p=${job.p}&r=${job.r}&t=${job.tone}&who=${encodeURIComponent(job.who)}`; $('scene').appendChild(fr);
+  fr.src = `repair-v3.html?embed=1&k=${job.k}&p=${job.p}&r=${job.r}&t=${job.tone}&who=${encodeURIComponent(job.who)}`; $('scene').appendChild(fr);
   fr.onload = () => { fr.style.opacity = 1; };
 }
 function closeRepair() { const fr = $('repair'); if (!fr) return; fr.style.opacity = 0; setTimeout(() => fr.remove(), 300); if (zoomed) back(); }

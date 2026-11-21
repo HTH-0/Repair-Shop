@@ -5,9 +5,12 @@
 - 교체 부품 4개, 고장 덧그림 6개: 9B 시트에서 잘라냄
 - 작업판 가까운 배경
 좌표는 원본(1672x941) 기준으로 재서 data.js에 넣고, 화면 배치는 페이지가 정한다.
-사용: art 폴더에서 `python tools/build_repair_v3.py`
+- 의안(11-20): 앞면·오므린 앞면·닫힌 뒷면·열린 모습·덮개·나사·모듈 낱개·빈 칸 덧댐 조각 + 부품 수치(data.js의 eye 블록)
+사용: art 폴더에서 `python tools/build_repair_v3.py`            (팔과 의안 전부)
+      art 폴더에서 `python tools/build_repair_v3.py --eye-only`  (의안만. 팔 산출물은 건드리지 않고 data.js의 eye만 갱신)
+의안 재료는 먼저 `tools/build_eye_open.py --on-open01`, `tools/build_eye_cover.py`를 돌려 processed/에 만들어 둬야 한다.
 """
-import base64, json
+import base64, json, sys
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
@@ -98,6 +101,153 @@ def cut_sheets():
     return sizes
 
 
+# ───────────────────────── 의안 (11-20, 요청서 8-26) ─────────────────────────
+# 그림은 모두 1672x941 캔버스·같은 위치라 좌표는 캔버스 기준이다(팔과 같은 방식).
+EYE_SRC = {'front': '9M-eye-front-01.png', 'iris': '9M-eye-front-iris-01.png', 'closed': '9M-eye-closed-03.png',
+           'empty': '9M-eye-empty-01.png'}
+EYE_OPEN = ART / 'processed' / '9M-eye-open-comp-01.png'          # 열린 모습 바탕(본인 확정 11-20은 comp-03 = 이 그림 + 가운데 센서. 센서는 구워 넣지 않고 부품으로 겹쳐 얹는다)
+EYE_LENS = dict(cx=836, cy=462, r=112)                            # comp-01의 가운데 렌즈 통(앞면처럼 읽히던 것)을 빈 칸 바닥으로 갈아 낼 원
+EYE_COVER = ART / 'processed' / '9M-eye-cover'                    # tools/build_eye_cover.py 결과
+EYE_PARTS_SHEET = '9N-eye-parts-01.png'
+EYE_IRIS = dict(cx=834.2, cy=450.4, r=222)                        # 앞면 홍채 원(각막 안쪽 고리 반지름 224에서 2px 안쪽, 잰 값)
+# 모듈 칸 = 빼면 빈 칸 그림(9M-eye-empty-01)을 덧댈 자리. 열린 모습에 구워진 모듈의 바깥 상자 + 여유
+# 렌즈는 바탕에 없고(부품으로만 겹쳐 얹음) 조리개·모터·단자는 바탕에 구워져 있어 뺄 때 덧댐이 필요하다
+EYE_SLOTS = {'iris': (715, 245, 1000, 385), 'focus': (715, 570, 990, 668), 'signal': (948, 360, 1068, 552)}
+# 9N 시트의 왼쪽부터 순서와 새 모듈을 칸에 끼웠을 때 크기·중심(tools/build_eye_open.py의 배치와 같음)
+EYE_PART_IDX = {'lens': 0, 'iris': 1, 'focus': 2, 'signal': 3}
+EYE_INSTALL = {'lens': dict(cx=838, cy=452, w=214, h=246), 'iris': dict(cx=836, cy=300, w=151, h=102),
+               'focus': dict(cx=836, cy=613, w=180, h=75), 'signal': dict(cx=1003, cy=462, w=56, h=131)}
+# 부품 수치: Claude 초안(본인 검토 전). 팔과 같은 틀(힘·정밀·반응·감각 → 선명·밝기·초점·신호, base는 40~68, 열 1~4, 값 80~240).
+# 두 번째 모델(L-18 등)의 그림(eye-part2-*)은 아직 없어 ready=False. 요청문은 요청서 8-27.
+EYE_DATA = dict(
+    name='의안',
+    slots=['lens', 'iris', 'focus', 'signal'],
+    names={'lens': '렌즈·센서', 'iris': '조리개', 'focus': '초점 모터', 'signal': '신호 단자'},
+    stats={'lens': '선명', 'iris': '밝기', 'focus': '초점', 'signal': '신호'},
+    models={
+        'L-30': dict(slot='lens', base=46, heat=3, price=150, img='eye-part-lens', ready=True),
+        'L-18': dict(slot='lens', base=62, heat=4, price=240, img='eye-part2-lens', ready=False),
+        'I-30': dict(slot='iris', base=42, heat=2, price=110, img='eye-part-iris', ready=True),
+        'I-45': dict(slot='iris', base=56, heat=3, price=180, img='eye-part2-iris', ready=False),
+        'F-30': dict(slot='focus', base=44, heat=3, price=100, img='eye-part-focus', ready=True),
+        'F-50': dict(slot='focus', base=60, heat=4, price=170, img='eye-part2-focus', ready=False),
+        'S-05': dict(slot='signal', base=40, heat=1, price=80, img='eye-part-signal', ready=True),
+        'S-03': dict(slot='signal', base=55, heat=2, price=140, img='eye-part2-signal', ready=False),
+    },
+    revs={
+        'A': dict(req=dict(lens=40, iris=35, focus=38, signal=30), heat=11, stock=['L-30', 'I-30', 'F-30', 'S-05'], fee=260, tab='red'),
+        'B': dict(req=dict(lens=48, iris=38, focus=40, signal=35), heat=12, stock=['L-18', 'I-30', 'F-30', 'S-03'], fee=330, tab='yellow'),
+        'C': dict(req=dict(lens=52, iris=42, focus=46, signal=38), heat=13, stock=['L-18', 'I-45', 'F-50', 'S-03'], fee=410, tab='blue'),
+    },
+)
+
+
+EYE_FEATHER = 6
+
+
+def _floor_field(open_rgb, empty_rgb, area):
+    """덧댐 조각의 바닥색 보정. 바닥색이 위치마다 조금씩 달라(빈 칸 가운데가 바깥보다 밝음) 평균 한 값으로는 이음매가 남는다.
+    area 둘레 40px 안에서 두 그림이 거의 같은 바닥 픽셀의 (열린 모습 − 빈 칸) 색 차이를 2차 곡면으로 맞춰
+    area 안쪽까지 채운 보정장(H x W x 3)을 돌려준다."""
+    d = open_rgb.astype(float) - empty_rgb.astype(float)
+    near = ndi.binary_dilation(area, iterations=40) & ~ndi.binary_dilation(area, iterations=2)
+    ok = near & (np.abs(d).sum(-1) < 45)
+    ys, xs = np.nonzero(ok)
+    out = np.zeros(d.shape, float)
+    if len(ys) < 200:
+        return out
+    mx, my = xs.mean(), ys.mean()
+
+    def basis(x, y):
+        u, v = (x - mx) / 100.0, (y - my) / 100.0
+        return np.stack([np.ones_like(u), u, v, u * v, u * u, v * v], -1)
+
+    gy, gx = np.mgrid[0:d.shape[0], 0:d.shape[1]]
+    full = basis(gx.astype(float), gy.astype(float))
+    M = basis(xs.astype(float), ys.astype(float))
+    for c in range(3):
+        out[..., c] = full @ np.linalg.lstsq(M, d[..., c][ok], rcond=None)[0]
+    return out
+
+
+def build_eye():
+    """의안 그림 재료를 prototype/v3/repair/eye-*.png로 만들고 data.js에 넣을 eye 블록을 돌려준다."""
+    sizes = {}
+
+    def save(name, rgba):
+        im = Image.fromarray(rgba, 'RGBA') if isinstance(rgba, np.ndarray) else rgba
+        im.save(OUT / f'{name}.png', optimize=True)
+        sizes[name] = [im.width, im.height]
+
+    # 앞면(홍채 열림), 닫힌 뒷면, 열린 모습: 마젠타를 빼고 캔버스 전체로 저장
+    save('eye-front', unmagenta(np.asarray(load(EYE_SRC['front']))))
+    save('eye-closed', unmagenta(np.asarray(load(EYE_SRC['closed']))))
+    # 열린 모습 바탕 = comp-01에서 가운데 렌즈 통을 빈 칸 바닥으로 갈아 낸 것(센서는 부품으로 따로 얹음)
+    open_rgb = np.asarray(Image.open(EYE_OPEN).convert('RGB')).astype(float)
+    empty_rgb = np.asarray(load(EYE_SRC['empty'])).astype(float)
+    yy, xx = np.mgrid[0:941, 0:1672]
+    dist = np.hypot(xx - EYE_LENS['cx'], yy - EYE_LENS['cy'])
+    field = _floor_field(open_rgb, empty_rgb, dist <= EYE_LENS['r'] + EYE_FEATHER)
+    a = np.clip((EYE_LENS['r'] + EYE_FEATHER - dist) / EYE_FEATHER, 0, 1)[..., None]
+    base_rgb = open_rgb * (1 - a) + (empty_rgb + field) * a
+    save('eye-open', unmagenta(base_rgb.clip(0, 255).astype(np.uint8)))
+
+    # 오므린 앞면: 공막 실핏줄이 다시 그려져 있어 홍채 원 안쪽만 잘라 앞면 위에 얹는다
+    iris = np.asarray(load(EYE_SRC['iris']))
+    r = EYE_IRIS['r']; cx, cy = EYE_IRIS['cx'], EYE_IRIS['cy']
+    x0, y0 = int(round(cx)) - r - 2, int(round(cy)) - r - 2
+    n = 2 * (r + 2)
+    yy, xx = np.mgrid[y0:y0 + n, x0:x0 + n]
+    a = np.clip(r + 0.5 - np.hypot(xx - cx, yy - cy), 0, 1)
+    save('eye-iris-closed', np.dstack([iris[y0:y0 + n, x0:x0 + n], a * 255]).astype(np.uint8))
+
+    # 덮개와 나사(tools/build_eye_cover.py가 만든 것을 그대로 옮김)
+    meta = json.loads((EYE_COVER / 'cover.json').read_text(encoding='utf-8'))
+    save('eye-cover', Image.open(EYE_COVER / 'cover.png').convert('RGBA'))
+    for i in range(4):
+        save(f'eye-screw-{i}', Image.open(EYE_COVER / f'screw-{i}.png').convert('RGBA'))
+
+    # 모듈 낱개(9N 시트 원본 크기): 교체 부품 1번 모델
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from build_eye_open import cut_modules, darken_green
+    mods = cut_modules(Image.open(GEN / EYE_PARTS_SHEET))
+    for sl, idx in EYE_PART_IDX.items():
+        m = mods[idx]
+        if sl == 'lens':
+            m = darken_green(m)            # 열린 모습 확정본(comp-03)과 같이 기판을 의수 회로판처럼 어둡게
+        save(f'eye-part-{sl}', m)
+
+    # 빈 칸 덧댐 조각: 빈 칸 그림에서 칸 자리를 그대로 잘라(모듈을 뺄 때 열린 모습 위에 덮음)
+    # 가장자리는 EYE_FEATHER px 부드럽게 하고, 바탕과 바닥색이 조금 달라 보이는 사각 이음매를 없애려고 색 차이를 보정한다
+    slot_rects = {}
+    F = EYE_FEATHER
+    for sl, (ax, ay, bx, by) in EYE_SLOTS.items():
+        ax, ay, bx, by = ax - F, ay - F, bx + F, by + F                 # 조각이 칸 상자 바깥으로 F px 더 나가 부드럽게 끝난다
+        area = np.zeros((941, 1672), bool); area[ay:by, ax:bx] = True
+        field = _floor_field(open_rgb, empty_rgb, area)
+        cx_, cy_ = np.meshgrid(np.arange(ax, bx), np.arange(ay, by))
+        din = np.minimum.reduce([cx_ - ax, bx - 1 - cx_, cy_ - ay, by - 1 - cy_])
+        alpha = np.clip((din + 1) / F, 0, 1)
+        rgb = (empty_rgb[ay:by, ax:bx] + field[ay:by, ax:bx]).clip(0, 255)
+        im = Image.fromarray(np.dstack([rgb, alpha * 255]).astype(np.uint8), 'RGBA')
+        im.save(OUT / f'eye-empty-{sl}.png')
+        sizes[f'eye-empty-{sl}'] = [im.width, im.height]
+        slot_rects[sl] = [ax, ay, bx, by]
+
+    d = dict(EYE_DATA)
+    d.update(src=[1672, 941], sizes=sizes,
+             iris=dict(cx=cx, cy=cy, r=r, box=[x0, y0, n, n]),                       # 오므린 앞면 조각 위치(캔버스 좌표)
+             cover=dict(center=meta['center'], radius=meta['radius'], box=meta['box']),
+             screws=meta['screws'],                                                   # [{cx, cy, r}] 12·3·6·9시 순서, 십자 나사
+             slotRects=slot_rects,                                                    # 빈 칸 덧댐 조각의 캔버스 좌표(바탕에 구워진 조리개·모터·단자만)
+             baked=list(EYE_SLOTS), overlayOnly=['lens'],                             # lens는 바탕에 없어 부품 그림으로만 보인다
+             lensBase=dict(EYE_LENS),
+             shadow=dict(dx=4, dy=5, alpha=0.5, color=[12, 14, 24]),                  # 부품 밑 단단한 그림자(번짐 없음, CSS drop-shadow(4px 5px 0 rgba(12,14,24,.5)))
+             install={k: dict(v) for k, v in EYE_INSTALL.items()})
+    print('의안', len(sizes), '개 그림')
+    return d
+
+
 def main():
     closed = unmagenta(np.asarray(load(SRC['closed'])))
     empty_rgb = np.asarray(load(SRC['empty'])).astype(float)
@@ -179,10 +329,20 @@ def main():
     for name, size in cut_sheets().items():
         sizes[name] = size
 
-    data = dict(src=[1672, 941], plate=PLATE, screws=SCREWS, screwR=SCREW_R, slots=SLOTS, sizes=sizes, coverPoly=guide_poly())   # 덮개 누르는 범위(file://에서도 되게 좌표로)
+    eye = build_eye()
+    data = dict(src=[1672, 941], plate=PLATE, screws=SCREWS, screwR=SCREW_R, slots=SLOTS, sizes=sizes, coverPoly=guide_poly(), eye=eye)   # 덮개 누르는 범위(file://에서도 되게 좌표로)
     (OUT / 'data.js').write_text('window.RV3 = ' + json.dumps(data) + ';\n')
     print('ok', OUT)
 
 
+def eye_only():
+    """의안 재료만 다시 만들고, 이미 있는 data.js에는 eye 블록만 바꿔 넣는다(팔 산출물은 그대로)."""
+    p = OUT / 'data.js'
+    data = json.loads(p.read_text().split('=', 1)[1].rsplit(';', 1)[0])
+    data['eye'] = build_eye()
+    p.write_text('window.RV3 = ' + json.dumps(data) + ';\n')
+    print('ok(의안만)', p)
+
+
 if __name__ == '__main__':
-    main()
+    eye_only() if '--eye-only' in sys.argv else main()

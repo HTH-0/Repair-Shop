@@ -1302,3 +1302,39 @@ Everything else stays exactly the same. Same magenta background. No text, no wat
 - **방향 전환:** 열린 모습을 통째로 다시 받지 않고, **빈 칸(`9M-eye-empty-01`)을 바탕으로 두고 모듈 낱개 그림을 칸에 얹는다**(의수의 교체 부품 9B와 같은 방식). 모듈 시트 `9N-eye-parts-01`(렌즈·센서 뒷모습 / 조리개 구동부 / 초점 모터 / 신호 단자)를 요청해 받음.
 - **9N 판정:** 마젠타 깨끗(흔들림 1 이하), 부품 4개가 따로 떨어져 있고 화풍이 맞다. 렌즈·센서는 뒤에서 본 모습(유리 없음, 센서 칩과 녹색 기판, 십자 나사 4개, 띠 케이블)이라 요청대로다. **다만 크기 점검이 필요**하다: 렌즈 뭉치 314x361(원형), 조리개 377x253, 모터 398x166, 단자 138x326. 빈 칸의 모듈 자리(대략 가운데 260x260, 위 270x130, 아래 300x110, 오른쪽 100x170)에 맞춰 코드가 **줄여서** 얹는다. 비율이 칸과 크게 다르면(모터·단자) 칸 안에서 회전·축소로 맞추고, 안 맞으면 재요청.
 - **다음 순서(이어서):** (1) 9N 부품을 빈 칸 칸 자리마다 얹어 열린 모습 합성 시험, 가운데 칸에서 유리가 안 보이는지 확인 (2) 덮개 = 닫힌 뒷면 `9M-eye-closed-03`에서 둥근 덮개 원(중심 약 (836,459), 반지름 약 288)과 나사 4개(12·3·6·9시)를 잘라 씀. 덮개는 원이라 의수처럼 선을 따지 않아도 됨 (3) `tools/build_repair_v3.py`에 의안 입력(앞면, 오므린 앞면, 빈 칸, 모듈 4개, 덮개, 나사) 추가, 의안 부품 수치(렌즈·센서=선명, 조리개=밝기, 초점 모터=초점, 신호 단자=신호)와 교체 부품 두 번째 모델 (4) `prototype/repair-v3.html`을 의안도 받도록 일반화(의수 고정 좌표·부품 그림을 데이터로), **뒤집기**와 **빛 시험**(링 조명 → 조리개 오므림, 앞면 그림 두 장 교대) 추가 (5) 의안 증상·대사를 `prototype/v3/jobs.js`에 추가(렌즈 흐림, 렌즈 금, 조리개 걸림, 초점 느림, 신호 끊김).
+
+**8-26 열린 모습 합성(11-20, 9N → 빈 칸):** `art/tools/build_eye_open.py`가 `9N-eye-parts-01`에서 모듈 4개를 마젠타 기준으로 잘라(314x361, 377x253, 398x166, 138x326, 기록과 일치) 빈 칸 `9M-eye-empty-01` 위에 얹어 `processed/9M-eye-open-comp-02.png`로 저장한다. 배치(캔버스 1672x941, 중심 / 배율): 렌즈·센서 (836,462) 0.72 → 227x261, 조리개 구동부 (836,300) 0.40 → 151x102(센서의 띠 케이블 끝이 구동부 아래 단자에 닿음), 초점 모터 (836,613) 0.45 → 180x75, 신호 단자 (1003,462) 0.40 → 56x131(빈 칸의 전선 끝을 물게 약간 왼쪽). 모듈마다 어두운 남색 50% 단단한 그림자를 (4,5)px 옮겨 깔았다. 확인: 가운데에 유리 렌즈 없음(기판 + 센서 칩 + 십자 나사 4개), 모터와 센서 원판 겹침 거의 없음. 빈 칸 왼쪽 홈(파란·회색 전선 끝)은 모듈이 없어 비어 있다. 모듈 낱개(크기·회전 적용, 투명)와 위치는 `processed/9N-eye-parts/`(`placement.json`)에 있어 게임에서 모듈을 따로 빼고 끼울 때 쓴다.
+
+**8-26 열린 모습 정정(11-20):** 위 comp-02(9N 모듈 4개를 빈 칸에 얹음)는 의수와 나란히 보니 단순하고 모듈이 오려 붙인 느낌이라(본인 지적) **접었다**. 모듈 시트는 따로 뽑아 의수 그림과 비교하지 않은 채 "화풍이 맞다"고 판정한 것이 잘못이었다. 본인이 `9M-eye-open-comp-01`은 잘 나왔다고 해서, 그 그림(안쪽 무브먼트 밀도가 의수와 같음)을 바탕으로 **가운데 렌즈만** 9N 센서 기판(0.68배, 중심 (838,452), 기판은 의수 회로판처럼 어둡게)으로 덮은 **`processed/9M-eye-open-comp-03.png`**를 만들었다(`tools/build_eye_open.py --on-open01`). 렌즈 유리 중심은 (838, 464), 푸른 영역 반지름 약 48이다.
+
+**8-26 덮개 자르기(11-20):** `tools/build_eye_cover.py`가 닫힌 뒷면 `9M-eye-closed-03`(폭 1671 → 1672로 늘림)에서 덮개 가장자리의 어두운 윤곽선을 방향별로 찾아 원을 맞췄다(오른쪽 목 부분 ±40° 제외, 잔차 0.5px): **중심 (835.69, 456.20), 반지름 288.69**. 빈 칸 `empty-01`의 방 바깥 고리는 중심 (837.6, 455.6), 반지름 259.2라 덮개가 2px 안쪽으로 맞고 방 전체를 덮는다. 나사 머리 4개는 가운데에서 232.7~236.9px 거리에 있다. 덮개는 윤곽선 바깥까지(반지름 290.59) 1px 부드럽게 잘랐고, 나사 머리는 지우고 둘레 판 색으로 메운 뒤 구멍(반지름 11)만 남겼다. 나사 머리는 반지름 27+2로 낱개 저장. 결과 `processed/9M-eye-cover/`.
+
+### 8-27. 의안 교체 부품 두 번째 모델 (2026-11-20, 요청 전)
+
+`build_repair_v3.py`의 의안 데이터에 부품 모델이 슬롯마다 둘(1번=9N, 2번=더 좋은 모델)이 필요하다. 2번 모델 그림(`eye-part2-lens·iris·focus·signal`)은 아직 없어 `ready:false`이다(없는 부품을 코드로 만들지 않고 요청문으로 받는다는 본인 원칙). **9N과 의수 그림을 나란히 보니 9N은 의수보다 단순하다(본인 지적, 11-20)** 그래서 이번 요청에서는 9N을 구도 기준으로만 첨부하고, **그림체는 의수(밀도, 윤곽선, 닳음)에 맞추게 한다.** 2번 모델이 잘 나오면 1번(9N)도 같은 방식으로 다시 받을지 본인이 정한다.
+
+요청문(크롬 팔 대화, 첨부 `generated/9N-eye-parts-01.png`(구도·종류 기준)와 `processed/9A-arm-open-comp-01.png`(그림체 기준), 저장 `generated/9O-eye-parts2-01.png`):
+```
+Do not search the web; generate the image directly.
+Attached: (1) a sheet of four cybernetic-eye modules in a row: a lens-and-sensor module seen from behind, an iris drive, a focus motor, a signal connector block;
+(2) the open forearm of a cybernetic arm with its inner modules, for STYLE reference only (line weight, level of detail, wear).
+
+Draw a SECOND sheet: the same four kinds of modules in the same order from left to right, but a higher-grade, different MODEL of each.
+Canvas 1672 x 941, perfectly flat solid magenta #FF00FF background, the four modules in one row, each fully separate with a wide magenta gap, nothing touching or overlapping, each module roughly the same size and the same viewing angle as in (1).
+
+The style must match the arm in (2), not the plainer sheet (1):
+- thick, dark navy outline (about 3 px) on every shape, like the arm's armor plates and modules;
+- bluish gunmetal chrome with the arm's flat shading and a little surface texture, hard shadow tone, small scratches, worn edges, a little aged brass;
+- circuit boards are NEAR-BLACK with gold edging and tiny gold pads and many small parts, like the arm's circuit board; no bright green;
+- lots of small mechanical detail: screws, rivets, cable clips, panel seams. Cross-head (Phillips) screws only.
+
+1) Lens-and-sensor module, back view: a round metal housing, a dark circuit board with a larger image-sensor chip, a copper heat spreader, six cross-head screws, a thin ribbon cable with a connector tab at the top.
+2) Iris drive: a ring-shaped geared drive with two brass gears and a steel linkage arm with small pivots, compact and heavier than the first model.
+3) Focus motor: a longer, slimmer cylinder in dark blue-gray metal with a brass gear at one end, mounting brackets with holes, a small encoder disc.
+4) Signal connector: a wider block with ten gold pins in two rows and a locking latch, two mounting ears with holes.
+
+No text, no letters, no numbers. No watermark, no sparkle mark.
+```
+받으면 잰다: ① 마젠타 깨끗함, 모듈 4개가 따로 떨어져 있음 ② 의수 그림과 나란히 놓고 윤곽선 굵기, 밀도, 기판 색(초록이 아닌지) ③ 크기가 9N과 ±10%. 맞으면 `tools/build_repair_v3.py`의 `SHEETS`에 `9O-eye-parts2-01.png`를 `eye-part2-lens·iris·focus·signal`로 추가하고 `EYE_DATA`의 `ready`를 `True`로 바꾼다(크기가 달라지면 `EYE_INSTALL`의 `w`·`h`도 다시 정한다).
+
+**8-26 의안 입력 추가(11-20, 3번):** `tools/build_repair_v3.py`에 의안을 추가했다(`--eye-only`는 의안만 다시 만들고 `data.js`의 `eye`만 바꾼다). 처음에는 comp-03(센서를 구워 넣은 것)을 열린 바탕으로 썼더니 렌즈만 빼면 빈 칸 조각이 조리개 구동부 아래를 잘라 먹었다 → **comp-01의 가운데 렌즈 통을 빈 칸 바닥으로 갈아 낸 것을 바탕으로 두고, 센서는 부품 그림으로 겹쳐 얹는 방식**으로 바꿨다. 빈 칸 조각의 사각 이음매는 가장자리 6px 부드럽게 + 주변 바닥 픽셀에서 맞춘 2차 곡면 색 보정으로 줄였다(렌즈 자리의 둥근 바닥은 희미하게 남음). 검증: `data.js`의 팔 데이터는 그대로, 닫은 모습(덮개+나사)과 `eye-closed.png` 평균 차이 0.258, 모듈을 빼고 새 부품을 끼운 그림과 홍채 오므림 조립을 눈으로 확인.
