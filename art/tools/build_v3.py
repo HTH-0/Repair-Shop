@@ -80,6 +80,9 @@ OBJ = [
     ('board', '공구 그림자판', '공구 보기', '', (1464, 236, 1668, 562)),
 ]
 
+# 금전 등록기 윤곽(1920x1080 좌표, 11-21 손으로 땀): 모니터, 서랍, 영수증기
+POS_POLY = [(1676, 648), (1780, 654), (1794, 661), (1794, 695), (1802, 698), (1802, 726), (1789, 738), (1820, 741), (1845, 742), (1851, 749), (1881, 762), (1881, 872), (1868, 878), (1805, 880), (1733, 861), (1700, 864), (1564, 843), (1564, 794), (1600, 796), (1602, 748), (1635, 734), (1644, 722)]
+
 # 마젠타 앞의 가는 물건: 빼야 할 이웃(중심이 이 상자 안이면 제외)과 카운터 위 받침
 OVER_MAGENTA = {
     'lamp': dict(skip=[(480, 600, 550, 740)], base=[(414, 686, 488, 732)]),          # 펜꽂이 제외
@@ -116,9 +119,10 @@ def masks(src, rgba, sx, sy):
             if n > 1:
                 s = ndi.sum(fg, lab, range(1, n + 1)); fg = lab == (s.argmax() + 1)
             fg = ndi.binary_fill_holes(ndi.binary_closing(fg, iterations=3))
+        if k == 'pos':                                              # POS는 grabCut이 기둥까지 물어 윤곽이 이상했다(11-21 본인 지적) → 1920 좌표로 손으로 딴 다각형(모니터+서랍+영수증기)
+            from PIL import ImageDraw
+            pm = Image.new('L', (w0, h0), 0); ImageDraw.Draw(pm).polygon([(x / sx, y / sy) for x, y in POS_POLY], fill=255); fg = np.asarray(pm) > 0
         fg &= solid
-        if k == 'pos':
-            fg[:650, :1395] = False                                  # 열린 앞면 오른쪽 벽 모서리를 물지 않게
         fill = fg.sum() / ((x1 - x0) * (y1 - y0))
         idmap[fg & (idmap == 0)] = i + 1
         meta.append(dict(k=k, name=name, job=job, key=key, fill=round(float(fill), 2)))
