@@ -1335,6 +1335,6 @@ The style must match the arm in (2), not the plainer sheet (1):
 
 No text, no letters, no numbers. No watermark, no sparkle mark.
 ```
-받으면 잰다: ① 마젠타 깨끗함, 모듈 4개가 따로 떨어져 있음 ② 의수 그림과 나란히 놓고 윤곽선 굵기, 밀도, 기판 색(초록이 아닌지) ③ 크기가 9N과 ±10%. 맞으면 `tools/build_repair_v3.py`의 `SHEETS`에 `9O-eye-parts2-01.png`를 `eye-part2-lens·iris·focus·signal`로 추가하고 `EYE_DATA`의 `ready`를 `True`로 바꾼다(크기가 달라지면 `EYE_INSTALL`의 `w`·`h`도 다시 정한다).
+**결과(11-21, `generated/9O-eye-parts2-01.png`, 1672x941): 채택.** 마젠타 깨끗, 모듈 4개 따로, 초록 기판 없음(초록 픽셀 65개), 윤곽선 굵고 건메탈·황동·검은 기판으로 9N보다 의수에 가깝다. 크기는 9N 대비 렌즈 +8/+5%, 조리개 +7/+11%, 초점 모터 +9/+13%, 신호 단자 +22/+7%(폭이 넓은 블록을 요청해서). 요청과 다른 점: 렌즈 모듈에 구리 방열판과 나사 6개가 없고(나사 4개), 표면이 의수보다 얼룩덜룩함. 붙임: `build_repair_v3.py`가 2번 모델을 `eye-part2-*`로 만들고 모델마다 끼운 크기(w, h)를 첫째 모델과 같은 배율로 정함. 이하는 요청 때의 확인 목록: ① 마젠타 깨끗함, 모듈 4개가 따로 떨어져 있음 ② 의수 그림과 나란히 놓고 윤곽선 굵기, 밀도, 기판 색(초록이 아닌지) ③ 크기가 9N과 ±10%. 맞으면 `tools/build_repair_v3.py`의 `SHEETS`에 `9O-eye-parts2-01.png`를 `eye-part2-lens·iris·focus·signal`로 추가하고 `EYE_DATA`의 `ready`를 `True`로 바꾼다(크기가 달라지면 `EYE_INSTALL`의 `w`·`h`도 다시 정한다).
 
 **8-26 의안 입력 추가(11-20, 3번):** `tools/build_repair_v3.py`에 의안을 추가했다(`--eye-only`는 의안만 다시 만들고 `data.js`의 `eye`만 바꾼다). 처음에는 comp-03(센서를 구워 넣은 것)을 열린 바탕으로 썼더니 렌즈만 빼면 빈 칸 조각이 조리개 구동부 아래를 잘라 먹었다 → **comp-01의 가운데 렌즈 통을 빈 칸 바닥으로 갈아 낸 것을 바탕으로 두고, 센서는 부품 그림으로 겹쳐 얹는 방식**으로 바꿨다. 빈 칸 조각의 사각 이음매는 가장자리 6px 부드럽게 + 주변 바닥 픽셀에서 맞춘 2차 곡면 색 보정으로 줄였다(렌즈 자리의 둥근 바닥은 희미하게 남음). 검증: `data.js`의 팔 데이터는 그대로, 닫은 모습(덮개+나사)과 `eye-closed.png` 평균 차이 0.258, 모듈을 빼고 새 부품을 끼운 그림과 홍채 오므림 조립을 눈으로 확인.

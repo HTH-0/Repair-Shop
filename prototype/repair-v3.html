@@ -367,7 +367,7 @@ function fitIn(name, slot, frac) {
   return { left: cx - w0 * s / 2 + 'px', top: cy - h0 * s / 2 + 'px', width: w0 * s + 'px', transform: rot ? 'rotate(90deg)' : '' };
 }
 function partStyle(model, sl, frac = 1) {                      // 끼운 부품 그림의 자리: 의수는 칸에 맞춰 키우고, 의안은 정한 크기·중심
-  if (C.id === 'eye') { const v = E.install[sl], [cx, cy] = S(v.cx, v.cy); return { left: cx - v.w * K / 2 + 'px', top: cy - v.h * K / 2 + 'px', width: v.w * K + 'px', transform: '' }; }
+  if (C.id === 'eye') { const v = E.install[sl], m = MODELS[model], w = m.w || v.w, h = m.h || v.h, [cx, cy] = S(v.cx, v.cy); return { left: cx - w * K / 2 + 'px', top: cy - h * K / 2 + 'px', width: w * K + 'px', transform: '' }; }   // 모델마다 끼운 크기(w, h)가 다르다
   return fitIn(imgOf(model), sl, frac);
 }
 function buildOverlays() {

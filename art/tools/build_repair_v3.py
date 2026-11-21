@@ -109,6 +109,7 @@ EYE_OPEN = ART / 'processed' / '9M-eye-open-comp-01.png'          # 열린 모�
 EYE_LENS = dict(cx=836, cy=462, r=112)                            # comp-01의 가운데 렌즈 통(앞면처럼 읽히던 것)을 빈 칸 바닥으로 갈아 낼 원
 EYE_COVER = ART / 'processed' / '9M-eye-cover'                    # tools/build_eye_cover.py 결과
 EYE_PARTS_SHEET = '9N-eye-parts-01.png'
+EYE_PARTS2_SHEET = '9O-eye-parts2-01.png'      # 두 번째 모델 시트(11-21 받음). 같은 순서: 렌즈·조리개·초점 모터·신호 단자
 EYE_IRIS = dict(cx=834.2, cy=450.4, r=222)                        # 앞면 홍채 원(각막 안쪽 고리 반지름 224에서 2px 안쪽, 잰 값)
 # 모듈 칸 = 빼면 빈 칸 그림(9M-eye-empty-01)을 덧댈 자리. 열린 모습에 구워진 모듈의 바깥 상자 + 여유
 # 렌즈는 바탕에 없고(부품으로만 겹쳐 얹음) 조리개·모터·단자는 바탕에 구워져 있어 뺄 때 덧댐이 필요하다
@@ -118,7 +119,7 @@ EYE_PART_IDX = {'lens': 0, 'iris': 1, 'focus': 2, 'signal': 3}
 EYE_INSTALL = {'lens': dict(cx=838, cy=452, w=214, h=246), 'iris': dict(cx=836, cy=300, w=151, h=102),
                'focus': dict(cx=836, cy=613, w=180, h=75), 'signal': dict(cx=1003, cy=462, w=56, h=131)}
 # 부품 수치: Claude 초안(본인 검토 전). 팔과 같은 틀(힘·정밀·반응·감각 → 선명·밝기·초점·신호, base는 40~68, 열 1~4, 값 80~240).
-# 두 번째 모델(L-18 등)의 그림(eye-part2-*)은 아직 없어 ready=False. 요청문은 요청서 8-27.
+# 두 번째 모델(L-18 등)의 그림은 9O 시트(eye-part2-*, 11-21 받음, 요청서 8-27). 모델마다 칸에 끼운 크기(w, h)는 첫째 모델과 같은 배율로 정한다.
 EYE_DATA = dict(
     name='의안',
     slots=['lens', 'iris', 'focus', 'signal'],
@@ -126,13 +127,13 @@ EYE_DATA = dict(
     stats={'lens': '선명', 'iris': '밝기', 'focus': '초점', 'signal': '신호'},
     models={
         'L-30': dict(slot='lens', base=46, heat=3, price=150, img='eye-part-lens', ready=True),
-        'L-18': dict(slot='lens', base=62, heat=4, price=240, img='eye-part2-lens', ready=False),
+        'L-18': dict(slot='lens', base=62, heat=4, price=240, img='eye-part2-lens', ready=True),
         'I-30': dict(slot='iris', base=42, heat=2, price=110, img='eye-part-iris', ready=True),
-        'I-45': dict(slot='iris', base=56, heat=3, price=180, img='eye-part2-iris', ready=False),
+        'I-45': dict(slot='iris', base=56, heat=3, price=180, img='eye-part2-iris', ready=True),
         'F-30': dict(slot='focus', base=44, heat=3, price=100, img='eye-part-focus', ready=True),
-        'F-50': dict(slot='focus', base=60, heat=4, price=170, img='eye-part2-focus', ready=False),
+        'F-50': dict(slot='focus', base=60, heat=4, price=170, img='eye-part2-focus', ready=True),
         'S-05': dict(slot='signal', base=40, heat=1, price=80, img='eye-part-signal', ready=True),
-        'S-03': dict(slot='signal', base=55, heat=2, price=140, img='eye-part2-signal', ready=False),
+        'S-03': dict(slot='signal', base=55, heat=2, price=140, img='eye-part2-signal', ready=True),
     },
     revs={
         'A': dict(req=dict(lens=40, iris=35, focus=38, signal=30), heat=11, stock=['L-30', 'I-30', 'F-30', 'S-05'], fee=260, tab='red'),
@@ -216,6 +217,9 @@ def build_eye():
         if sl == 'lens':
             m = darken_green(m)            # 열린 모습 확정본(comp-03)과 같이 기판을 의수 회로판처럼 어둡게
         save(f'eye-part-{sl}', m)
+    mods2 = cut_modules(Image.open(GEN / EYE_PARTS2_SHEET))
+    for sl, idx in EYE_PART_IDX.items():
+        save(f'eye-part2-{sl}', mods2[idx])
 
     # 빈 칸 덧댐 조각: 빈 칸 그림에서 칸 자리를 그대로 잘라(모듈을 뺄 때 열린 모습 위에 덮음)
     # 가장자리는 EYE_FEATHER px 부드럽게 하고, 바탕과 바닥색이 조금 달라 보이는 사각 이음매를 없애려고 색 차이를 보정한다
@@ -235,6 +239,12 @@ def build_eye():
         slot_rects[sl] = [ax, ay, bx, by]
 
     d = dict(EYE_DATA)
+    models = {}
+    for k, v in EYE_DATA['models'].items():                 # 모델마다 칸에 끼운 크기: 첫째 모델 그림과 같은 배율(그림 크기가 다른 둘째 모델이 찌그러지지 않게)
+        sc = EYE_INSTALL[v['slot']]['w'] / sizes[f"eye-part-{v['slot']}"][0]
+        w0, h0 = sizes[v['img']]
+        models[k] = dict(v, w=round(w0 * sc), h=round(h0 * sc))
+    d['models'] = models
     d.update(src=[1672, 941], sizes=sizes,
              iris=dict(cx=cx, cy=cy, r=r, box=[x0, y0, n, n]),                       # 오므린 앞면 조각 위치(캔버스 좌표)
              cover=dict(center=meta['center'], radius=meta['radius'], box=meta['box']),
