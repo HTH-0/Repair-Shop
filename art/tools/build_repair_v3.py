@@ -108,7 +108,7 @@ EYE_SRC = {'front': '9M-eye-front-01.png', 'iris': '9M-eye-front-iris-01.png', '
 EYE_OPEN = ART / 'processed' / '9M-eye-open-comp-01.png'          # 열린 모습 바탕(본인 확정 11-20은 comp-03 = 이 그림 + 가운데 센서. 센서는 구워 넣지 않고 부품으로 겹쳐 얹는다)
 EYE_LENS = dict(cx=836, cy=462, r=112)                            # comp-01의 가운데 렌즈 통(앞면처럼 읽히던 것)을 빈 칸 바닥으로 갈아 낼 원
 EYE_COVER = ART / 'processed' / '9M-eye-cover'                    # tools/build_eye_cover.py 결과
-EYE_PARTS_SHEET = '9N-eye-parts-01.png'
+EYE_PARTS_SHEET = '9P-eye-parts1-01.png'      # 첫째 모델 시트(11-21 받음, 9O와 같은 그림체). 옛 9N-eye-parts-01.png는 의수보다 밋밋해 접음
 EYE_PARTS2_SHEET = '9O-eye-parts2-01.png'      # 두 번째 모델 시트(11-21 받음). 같은 순서: 렌즈·조리개·초점 모터·신호 단자
 EYE_IRIS = dict(cx=834.2, cy=450.4, r=222)                        # 앞면 홍채 원(각막 안쪽 고리 반지름 224에서 2px 안쪽, 잰 값)
 # 모듈 칸 = 빼면 빈 칸 그림(9M-eye-empty-01)을 덧댈 자리. 열린 모습에 구워진 모듈의 바깥 상자 + 여유
@@ -119,7 +119,7 @@ EYE_PART_IDX = {'lens': 0, 'iris': 1, 'focus': 2, 'signal': 3}
 EYE_INSTALL = {'lens': dict(cx=838, cy=452, w=214, h=246), 'iris': dict(cx=836, cy=300, w=151, h=102),
                'focus': dict(cx=836, cy=613, w=180, h=75), 'signal': dict(cx=1003, cy=462, w=56, h=131)}
 # 부품 수치: Claude 초안(본인 검토 전). 팔과 같은 틀(힘·정밀·반응·감각 → 선명·밝기·초점·신호, base는 40~68, 열 1~4, 값 80~240).
-# 두 번째 모델(L-18 등)의 그림은 9O 시트(eye-part2-*, 11-21 받음, 요청서 8-27). 모델마다 칸에 끼운 크기(w, h)는 첫째 모델과 같은 배율로 정한다.
+# 첫째 모델 그림은 9P 시트(eye-part-*), 둘째 모델은 9O 시트(eye-part2-*) (11-21 받음, 요청서 8-28·8-27). 모델마다 칸에 끼운 크기(w, h)는 build_eye에서 정한다.
 EYE_DATA = dict(
     name='의안',
     slots=['lens', 'iris', 'focus', 'signal'],
@@ -214,8 +214,6 @@ def build_eye():
     mods = cut_modules(Image.open(GEN / EYE_PARTS_SHEET))
     for sl, idx in EYE_PART_IDX.items():
         m = mods[idx]
-        if sl == 'lens':
-            m = darken_green(m)            # 열린 모습 확정본(comp-03)과 같이 기판을 의수 회로판처럼 어둡게
         save(f'eye-part-{sl}', m)
     mods2 = cut_modules(Image.open(GEN / EYE_PARTS2_SHEET))
     for sl, idx in EYE_PART_IDX.items():
@@ -241,8 +239,9 @@ def build_eye():
     d = dict(EYE_DATA)
     models = {}
     for k, v in EYE_DATA['models'].items():                 # 모델마다 칸에 끼운 크기: 첫째 모델 그림과 같은 배율(그림 크기가 다른 둘째 모델이 찌그러지지 않게)
-        sc = EYE_INSTALL[v['slot']]['w'] / sizes[f"eye-part-{v['slot']}"][0]
-        w0, h0 = sizes[v['img']]
+        iw = EYE_INSTALL[v['slot']]['w']; w0, h0 = sizes[v['img']]
+        sc = iw / sizes[f"eye-part-{v['slot']}"][0]          # 첫째 모델: 칸에 끼운 폭(EYE_INSTALL)에 맞춤
+        if v['img'].startswith('eye-part2-'): sc = min(sc, 1.1 * iw / w0)   # 둘째 모델: 같은 배율, 칸보다 10%를 넘게 커지지 않게
         models[k] = dict(v, w=round(w0 * sc), h=round(h0 * sc))
     d['models'] = models
     d.update(src=[1672, 941], sizes=sizes,

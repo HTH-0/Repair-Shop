@@ -1338,3 +1338,31 @@ No text, no letters, no numbers. No watermark, no sparkle mark.
 **결과(11-21, `generated/9O-eye-parts2-01.png`, 1672x941): 채택.** 마젠타 깨끗, 모듈 4개 따로, 초록 기판 없음(초록 픽셀 65개), 윤곽선 굵고 건메탈·황동·검은 기판으로 9N보다 의수에 가깝다. 크기는 9N 대비 렌즈 +8/+5%, 조리개 +7/+11%, 초점 모터 +9/+13%, 신호 단자 +22/+7%(폭이 넓은 블록을 요청해서). 요청과 다른 점: 렌즈 모듈에 구리 방열판과 나사 6개가 없고(나사 4개), 표면이 의수보다 얼룩덜룩함. 붙임: `build_repair_v3.py`가 2번 모델을 `eye-part2-*`로 만들고 모델마다 끼운 크기(w, h)를 첫째 모델과 같은 배율로 정함. 이하는 요청 때의 확인 목록: ① 마젠타 깨끗함, 모듈 4개가 따로 떨어져 있음 ② 의수 그림과 나란히 놓고 윤곽선 굵기, 밀도, 기판 색(초록이 아닌지) ③ 크기가 9N과 ±10%. 맞으면 `tools/build_repair_v3.py`의 `SHEETS`에 `9O-eye-parts2-01.png`를 `eye-part2-lens·iris·focus·signal`로 추가하고 `EYE_DATA`의 `ready`를 `True`로 바꾼다(크기가 달라지면 `EYE_INSTALL`의 `w`·`h`도 다시 정한다).
 
 **8-26 의안 입력 추가(11-20, 3번):** `tools/build_repair_v3.py`에 의안을 추가했다(`--eye-only`는 의안만 다시 만들고 `data.js`의 `eye`만 바꾼다). 처음에는 comp-03(센서를 구워 넣은 것)을 열린 바탕으로 썼더니 렌즈만 빼면 빈 칸 조각이 조리개 구동부 아래를 잘라 먹었다 → **comp-01의 가운데 렌즈 통을 빈 칸 바닥으로 갈아 낸 것을 바탕으로 두고, 센서는 부품 그림으로 겹쳐 얹는 방식**으로 바꿨다. 빈 칸 조각의 사각 이음매는 가장자리 6px 부드럽게 + 주변 바닥 픽셀에서 맞춘 2차 곡면 색 보정으로 줄였다(렌즈 자리의 둥근 바닥은 희미하게 남음). 검증: `data.js`의 팔 데이터는 그대로, 닫은 모습(덮개+나사)과 `eye-closed.png` 평균 차이 0.258, 모듈을 빼고 새 부품을 끼운 그림과 홍채 오므림 조립을 눈으로 확인.
+
+### 8-28. 의안 교체 부품 첫째 모델을 9O 그림체로 다시 (2026-11-21, 요청 전)
+
+9N(첫째 모델)이 의수보다 밋밋하고 9O(둘째 모델)만 의수 그림체라 한 칸에 두 모델의 그림체가 섞인다(본인 지적 11-21: "9n은 필요없는게 아닌가요?"). 9O와 같은 그림체로 **한 단계 낮은 등급**의 같은 네 종류를 한 장 더 받아(9P) 9N을 대신한다. 9O 한 장을 두 모델에 같이 쓰면 그림이 같아 부품 고르는 선택이 안 된다. **의수 그림이 구도가 아니라 그림체 기준임을 분명히 적는다(팔을 그리지 않게).**
+
+요청문(크롬 팔 대화, 첨부 `generated/9O-eye-parts2-01.png`(구도·그림체 기준)와 `processed/9A-arm-open-comp-01.png`(그림체 기준만), 저장 `generated/9P-eye-parts1-01.png`):
+```
+Do not search the web; generate the image directly.
+Attached: (1) a sheet of four cybernetic-eye modules in a row (a lens-and-sensor module seen from behind, an iris drive, a focus motor, a signal connector block): use it as the reference for LAYOUT and for ART STYLE;
+(2) the open forearm of a cybernetic arm, for STYLE reference only (line weight, level of detail, wear). Do NOT draw an arm or any part of one.
+
+Draw a NEW sheet with the same four kinds of modules in the same order from left to right, but a STANDARD-grade, plainer and cheaper MODEL of each. They must look clearly different from the modules in (1): different shapes and fewer parts, but exactly the same art style as (1).
+Canvas 1672 x 941, perfectly flat solid magenta #FF00FF background, the four modules in one row, each fully separate with a wide magenta gap, nothing touching or overlapping, each module roughly the same size and the same viewing angle as in (1).
+
+Style (same as (1) and (2)):
+- thick, dark navy outline (about 3 px) on every shape;
+- bluish gunmetal chrome with flat shading and a little surface texture, hard shadow tone, small scratches, worn edges, a little aged brass;
+- circuit boards are NEAR-BLACK with gold edging and tiny gold pads; no bright green;
+- screws, rivets and panel seams, cross-head (Phillips) screws only.
+
+1) Lens-and-sensor module, back view: a slightly smaller round metal housing with a thick plain rim and four cross-head screws, a flat near-black circuit board with a smaller sensor chip, NO copper heat spreader, a short flat ribbon cable with a small connector tab at the top.
+2) Iris drive: an arc-shaped drive with ONE brass gear and ONE straight steel lever with a single pivot, light and simple, no triangular linkage.
+3) Focus motor: a shorter, thicker cylinder in silver-gray steel with a brass gear at one end and ONE mounting bracket with a hole, no encoder disc.
+4) Signal connector: a narrower block with six gold pins in one row, a simple flip latch and one mounting ear with a hole.
+
+No text, no letters, no numbers. No watermark, no sparkle mark.
+```
+**결과(11-21, `generated/9P-eye-parts1-01.png`): 채택.** 마젠타 깨끗, 모듈 4개 따로, 팔 없음, 초록 기판 없음(초록 픽셀 102개), 9O와 같은 그림체에 모양은 확실히 다름. 크기는 9O 대비 렌즈 0.81/0.84, 조리개 0.90/0.87, 초점 모터 0.94/0.96, 신호 단자 0.94/0.91. 요청과 다른 점: 신호 단자 핀 6개가 아니라 4개, 장착 귀가 두 개, 조리개 기부가 호 모양이 아니라 물방울 모양(쓰는 데 지장 없음). 적용: `EYE_PARTS_SHEET`를 9P로 바꿔 `eye-part-*`를 새로 만듦(9N은 첫째 모델에서 뺌, 렌즈 기판을 어둡게 하던 처리도 뺌). 둘째 모델 크기는 같은 배율에 칸보다 10% 넘게 커지지 않게 제한. 이하는 요청 때의 확인 목록: ① 마젠타 깨끗함, 모듈 4개가 따로 떨어져 있음, 팔이 없음 ② 9O와 나란히 놓고 그림체가 같은지(윤곽선, 기판 색)와 모양이 확실히 다른지 ③ 크기가 9O와 ±15%. 맞으면 `build_repair_v3.py`의 `EYE_PARTS_SHEET`를 9P로 바꾸고 `eye-part-*`를 새 그림으로 만든다(9N은 첫째 모델에서 뺀다). 시작할 때 끼워져 있는 렌즈 부품도 같이 바뀐다.
