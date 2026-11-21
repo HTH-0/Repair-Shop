@@ -46,6 +46,10 @@
   #sub .ln.me { text-align: right; color: #9fd3ff; }
   #sub .ln.old { opacity: .38; font-size: 22px; } #sub .ln.old small { display: none; }
   #sub .ln .hid { visibility: hidden; }
+  /* 대화 닫기·다시 보기(11-21, 본인 제안): 대화를 그만 보거나 끝났을 때 띠가 장면(작업판의 의수·의안)을 가리지 않게 */
+  #talkx, #talkopen { position: absolute; display: none; font-family: var(--gothic); color: var(--hl); background: rgba(16,18,26,.85); border: 1.5px solid rgba(244,239,228,.35);
+         border-radius: 8px; padding: 4px 14px; font-size: 18px; cursor: pointer; z-index: 32; }
+  #talkx { right: 40px; top: 790px; } #talkopen { left: 40px; top: 1030px; } #talkx:hover, #talkopen:hover { border-color: var(--hl); }
   #choices { position: absolute; right: 230px; top: 968px; display: none; text-align: right; z-index: 30; }
   #choices div { font-family: var(--gothic); font-size: 24px; color: #9fd3ff; padding: 3px 0; cursor: pointer; }
   #choices div:hover { color: #F4EFE4; }
@@ -80,6 +84,7 @@
   <div id="work"></div>
   <div id="sub"></div>
   <div id="choices"></div>
+  <div id="talkx">✕ 대화 닫기</div><div id="talkopen">▴ 대화 보기</div>
   <div id="note"></div>
   <div id="log"></div>
   <div id="money"></div>
@@ -200,13 +205,13 @@ function back() { zoomed = null; cam.style.transform = ''; $('work').style.displ
 let job = null, money = 1000;
 function showMoney() { $('money').textContent = `소지금 ₩${money.toLocaleString()}`; }
 /* ── 대화(11-20): 주고받기 + 고르는 질문 + 녹음 데크 ── */
-let typing = null, queue = [], lineDone = null, curLine = null, after = null;
+let typing = null, queue = [], lineDone = null, curLine = null, after = null, idleHide = null, paused = false;
 const LOG = [];                                               // 녹음: { who, text, cust }
 // 자막 한 줄: 한 글자씩. '나'는 오른쪽 파란색. 끝나면 다음 줄, 다 끝나면 after()
-function play(lines, then) { clearTimeout(typing); queue = lines.slice(); after = then || null; next(); }
+function play(lines, then) { clearTimeout(typing); clearTimeout(idleHide); paused = false; queue = lines.slice(); after = then || null; next(); }
 function next() {
   hideChoices();
-  if (!queue.length) { const f = after; after = null; if (f) f(); return; }
+  if (!queue.length) { const f = after; after = null; if (f) f(); else idleHide = setTimeout(closeTalk, 3000); return; }   // 끝난 대화는 잠시 뒤 띠를 접는다(다시 보기는 왼쪽 아래 탭)
   const [who, text] = queue.shift(); curLine = { who, text, n: 0 };
   LOG.push({ who, text, cust: job ? job.no : 0 }); if (logOpen) renderLog();
   shown.push(curLine); if (shown.length > 3) shown.shift(); layoutLines();
@@ -232,10 +237,25 @@ function layoutLines() {
     c.el.className = 'ln' + (c.who === '나' ? ' me' : '') + (k < shown.length - 1 ? ' old' : '');
     const h = c.el.offsetHeight || 40; y -= h; c.el.style.top = (y - 776) + 'px'; y -= 10;
   }
+  syncTalkUi();
 }
-function clearTalk() { shown = []; $('sub').innerHTML = ''; $('sub').classList.remove('on'); }
+function syncTalkUi() { const on = $('sub').classList.contains('on'); $('talkx').style.display = on ? 'block' : 'none'; $('talkopen').style.display = !on && shown.length ? 'block' : 'none'; }
+function closeTalk() {                                         // 대화 닫기: 띠를 접고 멈춘다. 안 끝난 대화는 다시 열면 이어서 나오고, 질문은 대화가 끝난 뒤에만 나온다
+  clearTimeout(typing); clearTimeout(idleHide); paused = !!(queue.length || after);
+  hideChoices(); $('sub').classList.remove('on'); syncTalkUi();
+}
+function openTalk() {
+  clearTimeout(idleHide); layoutLines();
+  if (paused) {                                                // 멈춘 대화 이어 가기: 보던 줄은 바로 다 보여 주고 다음 줄로
+    paused = false;
+    if (curLine && curLine.n < curLine.text.length) { curLine.n = curLine.text.length; paint(curLine); }
+    typing = setTimeout(next, 600);
+  } else if (job && job.talked && !job.served) askMenu();      // 끝난 대화: 남은 질문을 다시 띄움
+}
+for (const [id, fn] of [['talkx', closeTalk], ['talkopen', openTalk]]) { $(id).addEventListener('click', e => { e.stopPropagation(); fn(); }); $(id).addEventListener('mousedown', e => e.stopPropagation()); }
+function clearTalk() { shown = []; $('sub').innerHTML = ''; $('sub').classList.remove('on'); clearTimeout(idleHide); paused = false; syncTalkUi(); }
 function skipLine() {                                         // 빈 곳을 누르면 지금 줄을 바로 다 보여 주고, 다 보였으면 다음 줄로
-  if (!curLine) return; clearTimeout(typing);
+  if (!curLine || paused) return; clearTimeout(typing);
   if (curLine.n < curLine.text.length) { curLine.n = curLine.text.length; paint(curLine); typing = setTimeout(next, 700); }
   else next();
 }
@@ -255,7 +275,7 @@ function askMenu() {
   L.me.ask.forEach((q, k) => { if (!job.asked[k]) opts.push([q, () => { job.asked[k] = true;
     play([['나', q], [job.who, L.ans[job.p][k][JOBS.reg[job.tone]]]], askMenu); }]); });
   // 일은 고르는 글이 아니라 가게 물건을 눌러 정한다(11-20, 본인): 작업판 의수 = 수리, 분석 랙 = 패킷 분석, 진열장 = 커스터마이징
-  if (opts.length) showChoices(opts); else hideChoices();
+  if (opts.length) showChoices(opts); else { hideChoices(); clearTimeout(idleHide); idleHide = setTimeout(closeTalk, 3000); }   // 물을 것이 없으면 잠시 뒤 띠를 접는다
 }
 let custNo = 0;
 function newJobFor() {
