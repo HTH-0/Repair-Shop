@@ -15,7 +15,7 @@
   let MODE = 'entry';
   function frameRect(F) {
     const [hx, hy, hw, hh] = F.hole;
-    if (MODE === 'screen') { const tw = 1840, k = tw / hw, th = Math.round(hh * k), tx = 40, ty = Math.round((1080 - th) / 2); return { k, fx: tx - hx * k, fy: ty - hy * k, sx: tx, sy: ty, sw: tw, sh: th }; }
+    if (MODE === 'screen') { const k = Math.min(1840 / hw, 1010 / hh), tw = Math.round(hw * k), th = Math.round(hh * k), tx = Math.round((1920 - tw) / 2), ty = Math.round((1080 - th) / 2); return { k, fx: tx - hx * k, fy: ty - hy * k, sx: tx, sy: ty, sw: tw, sh: th }; }   // 가로·세로 둘 다 무대 안에 들어가게(화면이 3:2가 된 뒤 세로가 넘쳤음)
     const fx = F.pos ? F.pos[0] : FX, fy = F.pos ? F.pos[1] : (F.bottom ? 1080 - F.h : FY);   // pos가 있으면 그 자리(노트북이 무대 밖으로 잘림)
     if (MODE === 'entry') { const k = 0.82, lidW = 1448, ox = 22 + lidW * (1 - k) / 2, ex = ox + (fx - 22) * k, ey = 22 + (fy - 22) * k; return { k, fx: ex, fy: ey, sx: ex + hx * k, sy: ey + hy * k, sw: hw * k, sh: hh * k }; }
     return { k: 1, fx, fy, sx: fx + hx, sy: fy + hy, sw: hw, sh: hh };
@@ -24,7 +24,7 @@
     const r = frameRect(F);
     Object.assign(f.style, { left: r.fx + 'px', top: r.fy + 'px', width: F.w * r.k + 'px', height: F.h * r.k + 'px' });
     Object.assign(sc.style, { left: r.sx - 3 + 'px', top: r.sy - 3 + 'px', width: r.sw + 6 + 'px', height: r.sh + 6 + 'px' });
-    $('scene').classList.toggle('zoomed', MODE === 'screen'); const zb = $('zoombtn'); if (zb) zb.textContent = MODE === 'screen' ? '⤡ 책상 보기' : '⤢ 화면 크게'; }
+    $('scene').classList.toggle('zoomed', MODE === 'screen'); $('scene').classList.toggle('entrymode', MODE === 'entry'); const zb = $('zoombtn'); if (zb) zb.textContent = MODE === 'screen' ? '⤡ 돌아가기' : '⤢ 자세히 보기'; }
   const startWork = () => { if (MODE === 'entry') setMode('desk'); };   // 화면을 처음 누르면 카메라가 다가가 키보드가 빠짐(본인: "처음엔 키보드가 보였다가 실제 패킷 분석 들어갈 때는 키보드 부분 딱 없어지면")
   function setMode(m) { if (m === MODE) return; MODE = m; placeFrame(); setTimeout(() => { drawOverview(); paintRows(); }, 480); }
   // 진단서 클립보드: 그림의 종이 줄(CLIPBOARD.lines)에 입력칸을 하나씩 얹는다
@@ -43,13 +43,15 @@
     $('cseed').value = C.seed; $('fin').value = ''; flt = F.compile(''); hist = []; hpos = -1;
     const d = C.device; $('dev').innerHTML = `${d.model} (${esc(d.host)}) · fw ${d.fw}<br>${d.ip} · ${esc(d.zone)}<br>캡처 72시간 · ${C.packets.length.toLocaleString()}개 패킷`;
     $('quote').innerHTML = `<small>손님</small>“${esc(C.statement.say)}”`; $('status').innerHTML = `<span class="lb">밤 분석 · 마감 후</span><br>사건 #<b>${C.seed}</b> · <b>${d.model}</b><br><span class="lb">D1 그저께 · D2 어제 · D3 오늘</span>`;
-    $('talk').innerHTML = say('손님', C.statement.say); $('rmsg').textContent = '';   // 밤이라 손님은 없고, 낮에 접수한 진술이 메모로 남아 있다
+    $('talk').innerHTML = say('손님', C.statement.say); $('rmsg').textContent = '';
+    $('sbinfo').innerHTML = `사건 #${C.seed} · 기기 ${d.model} · ${d.ip}<br>기록 72시간 · ${C.packets.length.toLocaleString()}개 패킷<div class="q">“${esc(C.statement.say)}”</div>`;
+    if (MODE !== 'entry') setMode('entry');   // 새 사건은 다시 노트북 앞(안내 화면)에서 시작   // 밤이라 손님은 없고, 낮에 접수한 진술이 메모로 남아 있다
     renderQs(); renderMarks(); renderReport(); recompute(); detail(); setStat();
     $('list').scrollTop = 0;
   }
   const Q = [['when', '언제 그랬는지 물어본다'], ['part', '새로 단 부품이 있는지 물어본다'], ['what', '그때 무엇을 하고 있었는지 물어본다']];
   function renderQs() {
-    $('qs').innerHTML = Q.map(([k, l]) => `<button class="qbtn" data-q="${k}" ${asked[k] ? 'disabled' : ''}>${l}</button>`).join('');
+    $('qs').innerHTML = Q.filter(([k]) => !asked[k]).map(([k, l]) => `<button class="qbtn" data-q="${k}">${l}</button>`).join('');   // 물은 질문은 대화에 남으니 버튼은 없앰
     $('qs').querySelectorAll('button').forEach(b => b.onclick = () => {
       const k = b.dataset.q; asked[k] = true; const lab = Q.find(q => q[0] === k)[1];
       $('talk').insertAdjacentHTML('beforeend', say('나', lab) + say('손님', C.statement.ask[k])); renderQs();
@@ -244,11 +246,42 @@
     if ($('mhint')) $('mhint').onclick = () => { $('modal').style.display = 'none'; range = null; setFilter(T.hint); };
   }
 
+  /* ── 튜토리얼(본인: "패킷 분석 난이도가 좀 어렵게 느껴지는데 튜토리얼도 넣어야 할 듯"): 연습 사건(포트 스캔, 시드 7)을 한 단계씩 ──
+     단계마다 할 곳에 호박색 테두리, 노트북 아래 띠에 설명. 조건을 채우면 저절로 다음 단계로, 설명만 있는 단계는 [다음]. */
+  let tutStep = -1, tutTimer = null, tutTarget = null;
+  const chip = expr => [...document.querySelectorAll('#chips .chip[data-i]')].find(b => CHIPS[+b.dataset.i][1] === expr);
+  const TUT = [
+    { t: () => '손님의 의수가 밤마다 멈칫하고 정보창에 접속 경고가 뜬다고 한다. 노트북 화면의 <b>[분석 시작]</b>을 눌러 기록을 연다.', el: () => $('startbtn'), done: () => MODE !== 'entry' },
+    { t: () => `맨 위 그래프는 <b>시간별 패킷 수</b>다(72시간: 그저께·어제·오늘). 지금은 기록 ${C.packets.length.toLocaleString()}개가 전부 보인다. 평소 기록(ping, DNS, NTP, 회사 서버 접속)은 매시간 비슷한 높이로 쌓인다.`, el: () => $('ovwrap'), next: true },
+    { t: () => '먼저 손님에게 <b>언제</b>였는지 묻자. 오른쪽 아래 <b>"언제 그랬는지 물어본다"</b>를 누른다. 질문은 공짜다.', el: () => document.querySelector('#qs button[data-q=when]'), done: () => asked.when },
+    { t: () => '"접속 시도"가 의심된다. TCP 연결은 <b>SYN(시작) → SYN-ACK(수락) → ACK</b>로 맺는다. 빠른 필터 <b>[연결 시도(SYN)]</b>을 누르면 연결을 <b>시작만</b> 한 패킷만 남는다. 필터 줄에 실제 문장 <code>tcp.flags.syn == 1 && tcp.flags.ack == 0</code>이 써지는 것도 보자.', el: () => chip('tcp.flags.syn == 1 && tcp.flags.ack == 0'), done: () => $('fin').value.includes('tcp.flags.syn == 1') },
+    { t: () => '이 기기가 스스로 회사 서버에 거는 연결도 섞여 있다. <b>[중계소 밖에서 온 것]</b>을 눌러 바깥 주소(10.7.x.x가 아닌 곳)에서 <b>들어온</b> 것만 남긴다.', el: () => chip('ip.src != 10.7.0.0/16'), done: () => $('fin').value.includes('ip.src != 10.7.0.0/16') },
+    { t: () => { const T = C.truth; return `그래프가 <b>한 시간에만</b> 튀었다(손님이 말한 시각과 비슷하다). 목록을 보면 한 주소가 아주 짧은 간격으로 ${T.ports.slice(0, 4).join(', ')}… 포트를 하나씩 두드렸다. 이것이 <b>포트 스캔</b>(열린 문 찾기)이다. 목록의 <b>첫 줄</b>을 누른다.`; }, el: () => $('list'), done: () => sel && sel.src === C.truth.attackerIp },
+    { t: () => '패킷 상세에서 출발지가 <b>[뒷골목망]</b> 주소인 것을 확인하자. 상세 줄의 <b>[→IP]</b>와 <b>[→시각]</b>을 눌러 진단서에 공격자 IP와 첫 증거 시각을 적는다.', el: () => $('selbtns'), done: () => $('rip').value === C.truth.attackerIp && !!firstEv },
+    { t: () => '진단서에서 <b>판정</b>은 "포트 스캔", <b>조치</b>는 "방화벽 규칙을 추가해 접근을 막는다"를 고르고 아래 칸의 <b>[제출]</b> 도장을 찍는다.', el: () => $('clip'), done: () => submitted },
+    { t: () => '끝! 해설을 읽어 보자. 같은 순서(언제였나 → 시작만 한 연결 → 바깥에서 온 것 → 한 주소가 여러 포트)로 다른 사건도 풀 수 있다. 다시 보려면 오른쪽 아래 <b>[튜토리얼]</b>.', el: () => null, next: true },
+  ];
+  function goStep(i) {
+    if (tutTarget) tutTarget.classList.remove('coach-target'); tutStep = i; const st = TUT[i];
+    $('ctext').innerHTML = st.t(); $('cstep').textContent = `튜토리얼 ${i + 1} / ${TUT.length}`; $('cnext').style.display = st.next ? '' : 'none'; $('cnext').textContent = i === TUT.length - 1 ? '끝내기' : '다음';
+    tutTarget = st.el(); if (tutTarget) tutTarget.classList.add('coach-target');
+  }
+  function startTutorial() {
+    $('modal').style.display = 'none'; $('cexam').checked = true; $('ctype').value = 'scan'; newCase('scan', 7); setMode('entry');
+    $('coach').style.display = 'block'; $('scene').classList.add('tutorial'); goStep(0); clearInterval(tutTimer);
+    tutTimer = setInterval(() => { const st = TUT[tutStep]; if (!st) return; if (st.done && st.done()) goStep(tutStep + 1); else if (st.el && tutTarget !== st.el()) { if (tutTarget) tutTarget.classList.remove('coach-target'); tutTarget = st.el(); if (tutTarget) tutTarget.classList.add('coach-target'); } }, 300);
+  }
+  function endTutorial(save) {
+    clearInterval(tutTimer); tutTimer = null; tutStep = -1; if (tutTarget) tutTarget.classList.remove('coach-target'); tutTarget = null; $('coach').style.display = 'none'; $('scene').classList.remove('tutorial');
+    if (save) { try { localStorage.setItem('lab-tutorial-done', '1'); } catch (e) {} }
+  }
+
   /* ── 시작 ── */
   function savePcap() { const u = B.toPcap(C.packets, 1760000000), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([u], { type: 'application/vnd.tcpdump.pcap' })); a.download = `line-stethoscope-${C.seed}.pcap`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
   function init() {
+    if (P0.get('dev') === '1') document.body.classList.add('dev');   // 개발용 버튼(사건 종류·시드·시험 모드·.pcap)은 ?dev=1일 때만
     placeFrame(); placeClip(); fit(); setTimeout(() => $('scene').classList.add('anim'), 50);   // 첫 배치는 움직이지 않게
-    $('screen').addEventListener('pointerdown', startWork); $('fin').addEventListener('focus', startWork);
+    $('startbtn').onclick = startWork;   // [분석 시작]을 누르면 카메라가 다가감
     $('zoombtn').onclick = () => setMode(MODE === 'screen' ? 'desk' : 'screen'); if (EMBED) { $('devctl').style.display = 'none'; $('closebtn').style.display = 'block'; $('closebtn').onclick = () => parent.postMessage({ type: 'packet-cancel' }, '*'); }
     renderChips(); bindFilterInput(); bindOverview(); bindList();
     $('cnew').onclick = () => newCase($('ctype').value, $('cseed').value.trim() ? +$('cseed').value : null);
@@ -257,7 +290,10 @@
     $('rtpick').onclick = () => { if (sel) { firstEv = sel; $('rt').textContent = `${G.fmtTime(sel.t)} (No.${sel.no})`; } };
     const type = P0.get('type') || 'scan'; $('ctype').value = type;
     newCase(type, P0.get('seed') ? +P0.get('seed') : null);
-    window.__lab = { setMode, mode: () => MODE, C: () => C, view: () => view, setFilter, select: no => select(C.packets[no - 1]), range: r => { range = r; recompute(); }, submit, jumpTo, state: () => ({ sel, range, marks: [...marks.keys()], flt: flt.ok }) };
+    $('ctut').onclick = startTutorial; $('sbtut').onclick = startTutorial; $('cnext').onclick = () => { const st = TUT[tutStep]; if (st && st.next) { if (tutStep === TUT.length - 1) endTutorial(true); else goStep(tutStep + 1); } }; $('coff').onclick = () => endTutorial(true);
+    let seen = null; try { seen = localStorage.getItem('lab-tutorial-done'); } catch (e) {}
+    if (P0.get('tutorial') === '1' || (!seen && P0.get('tutorial') !== '0' && !P0.get('seed'))) startTutorial();   // 처음 오면 튜토리얼부터
+    window.__lab = { tut: () => tutStep, startTutorial, setMode, mode: () => MODE, C: () => C, view: () => view, setFilter, select: no => select(C.packets[no - 1]), range: r => { range = r; recompute(); }, submit, jumpTo, state: () => ({ sel, range, marks: [...marks.keys()], flt: flt.ok }) };
   }
   document.fonts && document.fonts.ready ? document.fonts.ready.then(init) : init();
 })();
