@@ -68,6 +68,20 @@
   #dayend h2 { margin: 0 0 16px; font-size: 34px; font-weight: 700; } #dayend p { margin: 8px 0; font-size: 24px; line-height: 1.5; } #dayend small { opacity: .65; font-size: 18px; }
   #dayend .btn { display: inline-block; margin-top: 22px; padding: 10px 26px; border: 1.5px solid var(--hl); border-radius: 10px; font-size: 24px; cursor: pointer; } #dayend .btn:hover { background: rgba(244,239,228,.12); }
   #dayend .ok { color: #9ff0c0; } #dayend .bad { color: #ffb36b; }
+  #dayend .box.wide { left: 300px; top: 24px; width: 1320px; padding: 26px 36px 30px; }
+  #dayend .tabs { margin-bottom: 14px; } #dayend .tab { display: inline-block; margin-right: 8px; padding: 6px 20px; border: 1.5px solid rgba(244,239,228,.35); border-radius: 10px; font-size: 22px; cursor: pointer; opacity: .7; }
+  #dayend .tab.on { opacity: 1; border-color: var(--hl); background: rgba(244,239,228,.1); }
+  #dayend .cols { display: flex; gap: 36px; } #dayend .cols > div { flex: 1; min-width: 0; } #dayend .cols > .dr { flex: 0 0 560px; }
+  #dayend h3 { margin: 0 0 8px; font-size: 24px; } #dayend .cols p { font-size: 19px; margin: 6px 0; }
+  #dayend .row { display: flex; align-items: center; gap: 10px; font-size: 18px; padding: 4px 0; border-bottom: 1px dashed rgba(244,239,228,.18); }
+  #dayend .row .sl { width: 100px; opacity: .7; white-space: nowrap; } #dayend .row .nm { width: 118px; font-weight: 700; } #dayend .row .gap { flex: 1; }
+  #dayend .sm.dis { opacity: .3; pointer-events: none; }
+  #dayend .sm { padding: 2px 10px; border: 1.5px solid rgba(244,239,228,.6); border-radius: 8px; font-size: 16px; cursor: pointer; } #dayend .sm:hover { background: rgba(244,239,228,.14); }
+  #dayend .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; } #dayend .chip { padding: 3px 12px; border: 1.5px solid rgba(244,239,228,.35); border-radius: 8px; font-size: 18px; cursor: pointer; opacity: .75; }
+  #dayend .chip.on { opacity: 1; border-color: #9ff0c0; color: #9ff0c0; }
+  #dayend table { border-collapse: collapse; font-size: 18px; width: 100%; } #dayend th, #dayend td { padding: 4px 6px; text-align: center; }
+  #dayend td.t { opacity: .8; } #dayend .buy { display: inline-block; min-width: 150px; padding: 3px 8px; border: 1.5px solid rgba(244,239,228,.55); border-radius: 8px; cursor: pointer; } #dayend .buy:hover { background: rgba(159,240,192,.16); }
+  #dayend .buy.dis { opacity: .3; cursor: default; pointer-events: none; }
   #posmoney { color: #9ff0c0; font-size: 24px; font-weight: 700; text-shadow: 0 0 6px rgba(159,240,192,.55); }   /* 소지금은 금전 등록기 화면에 */
   #repair { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; border: 0; opacity: 0; transition: opacity .3s; z-index: 50; background: #15171f; }
   .gain { position: absolute; font-family: var(--mono); font-size: 34px; font-weight: 700; pointer-events: none; text-shadow: 0 2px 0 #000;
@@ -100,6 +114,8 @@
   <div id="dayend"><div class="box"></div></div>
 </div></div>
 <script src="v3/data.js"></script>
+<script src="v3/repair/data.js"></script>
+<script src="v3/merchant.js"></script>
 <script src="v3/jobs.js"></script>
 <script>
 const D = window.V3, P = D.places, $ = id => document.getElementById(id);
@@ -192,9 +208,12 @@ function use(i) {
     startRepair(); return;
   }
   if (o.k === 'ticket') { if (custToday >= DAY_CUSTOMERS) { say('', '오늘 손님은 여기까지다. 금전 등록기(장부)에서 하루를 마감한다.'); return; } nextCustomer(); return; }
-  if (o.k === 'rack' || o.k === 'case') {
+  if (o.k === 'rack') {                                        // 회선 분석 랙 = 패킷 분석(11-23 시제품: 무작위 사건 하나를 열어 푼다. 돈·손님 연결은 아직)
+    if ($('repair')) return; openPacket(); return;
+  }
+  if (o.k === 'case') {
     if (!job) { say('', '손님을 먼저 부르세요(번호표).'); return; }
-    say('', `${o.k === 'rack' ? '패킷 분석' : '커스터마이징'} · 아직 준비 중`); return;
+    say('', '커스터마이징 · 아직 준비 중'); return;
   }
   if (TUTORIAL) { zoom(i); return; }                       // 확대는 튜토리얼에서만(11-20, 본인). 평소엔 누르면 바로 작동
   say('', `${o.name} · 아직 준비 중`);
@@ -215,6 +234,8 @@ function back() { zoomed = null; cam.style.transform = ''; $('work').style.displ
 
 /* 손님 일감, 자막, 소지금 (11-20) */
 let job = null, money = 1000;
+/* 상인·서랍(11-21, 본인): 서랍은 메인 화면이 가진다. 수리 화면은 열 때 서랍을 받아 쓰고 닫을 때 돌려준다. 규칙은 v3/merchant.js */
+const M = MERCH, CAP = M.RULES.CAP; let drawer = M.starterParts(), offers = [], lastRush = -99, rushSlot = 'motor';   // offers = 오늘 상인이 내놓은 물건(하루만 있음)
 function showMoney() { const t = '₩' + money.toLocaleString(); $('posmoney').textContent = t; $('posmoney').style.fontSize = t.length > 6 ? '18px' : '24px'; }   // 소지금은 금전 등록기 화면에 보인다
 /* 하루·주(11-21, 본인): 하루 손님 5명, 한 주 7일. 값은 고정이고 플레이하며 조정한다. 납부액은 임시(자리세 틀만) */
 const DAY_CUSTOMERS = 5, WEEK_DAYS = 7, RENT = w => 1500 + 300 * (w - 1), START_MONEY = 1000;
@@ -317,7 +338,12 @@ function startRepair() {
 function openRepair() {
   hideChoices();
   const fr = document.createElement('iframe'); fr.id = 'repair';
-  fr.src = `repair-v3.html?embed=1&k=${job.k}&p=${job.p}&r=${job.r}&t=${job.tone}&who=${encodeURIComponent(job.who)}`; $('scene').appendChild(fr);
+  fr.src = `repair-v3.html?embed=1&k=${job.k}&p=${job.p}&r=${job.r}&t=${job.tone}&who=${encodeURIComponent(job.who)}&cap=${CAP}&stock=${encodeURIComponent(JSON.stringify(drawer))}`; $('scene').appendChild(fr);
+  fr.onload = () => { fr.style.opacity = 1; };
+}
+function openPacket() {                                        // 패킷 분석 화면(packet-lab.html)을 수리처럼 iframe으로 연다
+  hideChoices();
+  const fr = document.createElement('iframe'); fr.id = 'repair'; fr.src = `packet-lab.html?embed=1&type=random`; $('scene').appendChild(fr);
   fr.onload = () => { fr.style.opacity = 1; };
 }
 function closeRepair() { const fr = $('repair'); if (!fr) return; fr.style.opacity = 0; setTimeout(() => fr.remove(), 300); if (zoomed) back(); }
@@ -334,8 +360,9 @@ function renderLog() {
 function toggleLog(on) { logOpen = on; $('log').style.display = on ? 'block' : 'none'; if (on) renderLog(); }
 addEventListener('message', e => {
   const m = e.data || {};
-  if (m.type === 'repair-cancel') { closeRepair(); return; }
+  if (m.type === 'repair-cancel' || m.type === 'packet-cancel' || m.type === 'packet-done') { closeRepair(); return; }
   if (m.type !== 'repair-done') return;
+  if (m.stock) drawer = m.stock;                                // 수리 화면에서 쓴 부품·사들인 부품이 반영된 서랍
   closeRepair(); job.served = true; money += m.net; showMoney(); today.net += m.net; if (m.ok) today.fix++; else today.fail++;
   if (custToday >= DAY_CUSTOMERS) setTimeout(() => say('', '오늘 손님은 여기까지다. 금전 등록기(장부)에서 하루를 마감한다.'), 2600);
   setTimeout(() => {
@@ -348,30 +375,84 @@ addEventListener('message', e => {
 });
 showMoney();
 
-function showLedger() {                                       // 금전 등록기(장부): 오늘 장사와 납부일을 보고, 손님 5명을 받았으면 하루를 마감한다
+function showLedger(page) {
+  if (page === 'order') { renderOrders(); return; }                                       // 금전 등록기(장부): 오늘 장사와 납부일을 보고, 손님 5명을 받았으면 하루를 마감한다
   const box = $('dayend').querySelector('.box'), payDay = day % WEEK_DAYS === 0, rent = RENT(weekOf(day)), closable = custToday >= DAY_CUSTOMERS;
   const unseen = Math.max(0, custToday - today.fix - today.fail), sign = n => (n >= 0 ? '+' : '−') + '₩' + Math.abs(n).toLocaleString();
   const left = WEEK_DAYS - ((day - 1) % WEEK_DAYS);
-  let h = `<h2>${closable ? `${day}일차 마감` : `장부 · ${day}일차`}</h2><p>손님 ${custToday}/${DAY_CUSTOMERS} · 고침 <span class="ok">${today.fix}</span> · 못 고침 <span class="bad">${today.fail}</span>${closable && unseen > 0 ? ` · 그냥 보냄 ${unseen}` : ''}</p>`
+  let h = tabsHtml('book') + `<h2>${closable ? `${day}일차 마감` : `장부 · ${day}일차`}</h2><p>손님 ${custToday}/${DAY_CUSTOMERS} · 고침 <span class="ok">${today.fix}</span> · 못 고침 <span class="bad">${today.fail}</span>${closable && unseen > 0 ? ` · 그냥 보냄 ${unseen}` : ''}</p>`
     + `<p>오늘 번 돈 <b class="${today.net >= 0 ? 'ok' : 'bad'}">${sign(today.net)}</b> · 소지금 ₩${money.toLocaleString()}</p>`
     + `<p>${weekOf(day)}주차 ${day - (weekOf(day) - 1) * WEEK_DAYS}/${WEEK_DAYS}일 · 자리세 <b>₩${rent.toLocaleString()}</b> (${left === 1 ? '오늘 마감 때 납부' : `${left}일 뒤 납부`})${payDay && closable && money < rent ? ' <span class="bad">(모자란다)</span>' : ''}</p>`;
+  if (offers.length) h += `<p><small>상인 물건이 ${offers.length}개 남아 있다. 마감하면 가져간다. (서랍 · 주문 탭)</small></p>`;
   if (closable) h += `<span class="btn" id="dayBtn">${payDay ? '납부하고 마감' : '하루 마감'}</span> <span class="btn" id="dayCancel">닫기</span>`;
   else h += `<p><small>손님을 ${DAY_CUSTOMERS - custToday}명 더 받으면 하루를 마감할 수 있다.</small></p><span class="btn" id="dayCancel">닫기</span>`;
-  box.innerHTML = h; $('dayend').style.display = 'block';
+  box.innerHTML = h; box.classList.remove('wide'); $('dayend').style.display = 'block'; bindTabs();
   $('dayCancel').onclick = e => { e.stopPropagation(); $('dayend').style.display = 'none'; };
   if (closable) $('dayBtn').onclick = e => { e.stopPropagation();
     if (payDay) {
       if (money < rent) { box.innerHTML = `<h2>납부하지 못했다</h2><p>자리세 ₩${rent.toLocaleString()}에 ₩${(rent - money).toLocaleString()}이 모자라 가게를 접는다.</p><p><small>${weekOf(day)}주차(${day}일)까지 버텼다.</small></p><span class="btn" id="dayBtn2">처음부터</span>`;
-        $('dayBtn2').onclick = ev => { ev.stopPropagation(); money = START_MONEY; day = 1; startDay(); }; return; }
+        $('dayBtn2').onclick = ev => { ev.stopPropagation(); money = START_MONEY; day = 1; drawer = M.starterParts(); lastRush = -99; startDay(); }; return; }
       money -= rent;
     }
     day++; startDay(); };
 }
+/* ── 서랍·주문(장부의 둘째 쪽) ── */
+const tabsHtml = on => `<div class="tabs"><span class="tab${on === 'book' ? ' on' : ''}" data-pg="book">장부</span><span class="tab${on === 'order' ? ' on' : ''}" data-pg="order">서랍 · 주문</span></div>`;
+const bindTabs = () => $('dayend').querySelectorAll('.tab').forEach(t => { t.onclick = e => { e.stopPropagation(); showLedger(t.dataset.pg); }; });
+const won = n => '₩' + Math.round(n).toLocaleString();
+const rushLeft = () => Math.max(0, lastRush + M.RULES.RUSH_COOLDOWN - day);
+const visitIn = () => M.RULES.VISIT_EVERY - (day % M.RULES.VISIT_EVERY) || M.RULES.VISIT_EVERY;   // 오늘이 방문일이면 다음은 VISIT_EVERY일 뒤
+function renderOrders(note) {
+  const box = $('dayend').querySelector('.box'), R = M.RULES, order = M.slotsAll;
+  const rows = drawer.map((p, i) => ({ p, i })).sort((a, b) => order.indexOf(M.MODELS[a.p.model].slot) - order.indexOf(M.MODELS[b.p.model].slot) || M.val(b.p) - M.val(a.p));
+  const full = drawer.length >= CAP, cd = rushLeft();
+  const offerRows = offers.map((p, i) => { const sl = M.MODELS[p.model].slot, ok = !full && money >= p.price;
+    return `<div class="row"><span class="sl">${M.NAME[sl]}</span><span class="nm">${p.model} ${M.tierOf(p.cond)}</span><span>${M.STAT[sl]} ${Math.round(M.val(p))}</span><span class="gap"></span><span class="sm${ok ? '' : ' dis'}" data-offer="${i}">사기 ${won(p.price)}</span></div>`; }).join('');
+  const dr = rows.map(({ p, i }) => { const sl = M.MODELS[p.model].slot;
+    return `<div class="row"><span class="sl">${M.NAME[sl]}</span><span class="nm">${p.model} ${M.tierOf(p.cond)}</span><span>${M.STAT[sl]} ${Math.round(M.val(p))}</span><span class="gap"></span><span class="sm" data-sell="${i}">되팔기 ${won(M.resaleOf(p))}</span></div>`; }).join('')
+    || '<p style="opacity:.6">서랍이 비었다.</p>';
+  const chips = order.map(sl => `<span class="chip${sl === rushSlot ? ' on' : ''}" data-sl="${sl}">${M.NAME[sl]}</span>`).join('');
+  const ms = M.modelsOf(rushSlot), canBuy = !full && cd === 0;
+  const head = ms.map(m => `<th>${m} <small>${M.STAT[rushSlot]} ${M.MODELS[m].base}</small></th>`).join('');
+  const trs = M.TIERS.map(([nm], t) => `<tr><td class="t">${nm}</td>${ms.map(m => { const c = M.rushCost(m, t), ok = canBuy && money >= c;
+    return `<td><span class="buy${ok ? '' : ' dis'}" data-m="${m}" data-t="${t}">${won(c)} · ${M.STAT[rushSlot]} ${Math.round(M.MODELS[m].base * M.TIER_COND[t])}</span></td>`; }).join('')}</tr>`).join('');
+  box.innerHTML = tabsHtml('order') + `<h2>서랍 ${drawer.length}/${CAP} <small>소지금 ${won(money)}</small></h2>`
+    + `<div class="cols"><div class="dr"><h3>서랍</h3>${dr}</div><div>`
+    + (offers.length ? `<h3>오늘 상인 물건</h3><p>오늘 하루만 있다. 시세대로 사고, 남은 것은 마감 때 상인이 가져간다. 다음 방문은 ${visitIn()}일 뒤.</p>${offerRows}`
+      : `<h3>정기 방문</h3><p>${visitIn()}일 뒤 상인이 온다. 부위·모델·등급이 랜덤인 부품 ${R.VISIT_COUNT}개를 내놓고, 필요한 것만 시세대로 살 수 있다.</p>`)
+    + `<h3>긴급 주문</h3><p>${cd ? `<span class="bad">${cd}일 뒤에 다시 주문할 수 있다.</span>` : full ? '<span class="bad">서랍이 가득 찼다. 먼저 되팔아라.</span>' : '<span class="ok">지금 주문할 수 있다.</span>'} 원하는 부위·모델·등급을 고른다. 시세에 ${Math.round(R.RUSH_PREMIUM * 100)}%를 더 내고, ${R.RUSH_COOLDOWN}일에 한 번만 된다.</p>`
+    + `<div class="chips">${chips}</div><table><tr><th></th>${head}</tr>${trs}</table>`
+    + `</div></div>${note ? `<p class="ok">${note}</p>` : ''}<span class="btn" id="dayCancel">닫기</span>`;
+  box.classList.add('wide'); $('dayend').style.display = 'block'; bindTabs();
+  $('dayCancel').onclick = e => { e.stopPropagation(); $('dayend').style.display = 'none'; };
+  box.querySelectorAll('[data-sell]').forEach(b => b.onclick = e => { e.stopPropagation(); const p = drawer.splice(+b.dataset.sell, 1)[0]; money += M.resaleOf(p); showMoney(); renderOrders(`${p.model} ${M.tierOf(p.cond)}를 ${won(M.resaleOf(p))}에 되팔았다.`); });
+  box.querySelectorAll('[data-offer]').forEach(b => b.onclick = e => { e.stopPropagation(); const i = +b.dataset.offer, p = offers[i];
+    if (!p || drawer.length >= CAP || money < p.price) return; offers.splice(i, 1); drawer.push(p); money -= p.price; showMoney(); renderOrders(`${p.model} ${M.tierOf(p.cond)}를 ${won(p.price)}에 샀다. 서랍에 넣었다.`); });
+  box.querySelectorAll('[data-sl]').forEach(b => b.onclick = e => { e.stopPropagation(); rushSlot = b.dataset.sl; renderOrders(); });
+  box.querySelectorAll('.buy').forEach(b => b.onclick = e => { e.stopPropagation(); rushBuy(b.dataset.m, +b.dataset.t); });
+}
+function rushBuy(model, t) {                                   // 긴급 주문: 고른 그대로, 시세 +50%, 바로 서랍에
+  const c = M.rushCost(model, t); if (rushLeft() > 0 || drawer.length >= CAP || money < c) return;
+  const p = M.newPart(model, M.TIER_COND[t]); p.known = true; drawer.push(p); money -= c; lastRush = day; showMoney();
+  renderOrders(`${model} ${M.TIERS[t][0]}를 ${won(c)}에 주문했다. 서랍에 들어왔다.`);
+}
+function merchantVisit() {                                     // 정기 방문: 새 날 아침 상인이 랜덤 부품 6개를 내놓는다. 사는 것은 플레이어가 고르고, 안 산 것은 마감 때 가져간다
+  offers = M.visitParts();
+  const box = $('dayend').querySelector('.box'); box.classList.remove('wide');
+  box.innerHTML = `<h2>상인이 왔다</h2><p>오늘 하루 가게에 있다. 부품 ${offers.length}개를 내놓았다. 필요한 것만 시세대로 살 수 있고, 남은 것은 마감 때 가져간다.</p>`
+    + offers.map(p => { const sl = M.MODELS[p.model].slot; return `<div class="row"><span class="sl">${M.NAME[sl]}</span><span class="nm">${p.model} ${M.tierOf(p.cond)}</span><span>${M.STAT[sl]} ${Math.round(M.val(p))}</span><span class="gap"></span><span>${won(p.price)}</span></div>`; }).join('')
+    + `<span class="btn" id="goOrder">물건 보고 사기</span> <span class="btn" id="dayCancel">나중에 (장부에서 볼 수 있다)</span>`;
+  $('dayend').style.display = 'block';
+  $('dayCancel').onclick = e => { e.stopPropagation(); $('dayend').style.display = 'none'; };
+  $('goOrder').onclick = e => { e.stopPropagation(); showLedger('order'); };
+}
 function startDay() {                                          // 새 날: 손님은 나가고, 오늘 기록을 비운다
-  custToday = 0; today = { net: 0, fix: 0, fail: 0 }; $('dayend').style.display = 'none';
+  custToday = 0; today = { net: 0, fix: 0, fail: 0 }; offers = [];                  // 안 산 상인 물건은 상인이 가져간다
+  $('dayend').style.display = 'none';
   if (curEl) { const old = curEl; curEl = null; walk(old, -900, 900).then(() => old.remove()); }
   job = null; clearTimeout(typing); queue = []; after = null; curLine = null; hideChoices(); clearTalk(); showMoney(); showDay();
   say('', `${day}일차 시작 · 번호표를 눌러 손님을 부르세요.`);
+  if (day % M.RULES.VISIT_EVERY === 0) merchantVisit();
 }
 $('dayend').addEventListener('click', e => e.stopPropagation()); $('dayend').addEventListener('mousedown', e => e.stopPropagation());
 showDay();
@@ -423,7 +504,7 @@ idimg.addEventListener('load', () => {
   if (q.get('hover')) show(f(q.get('hover')));
   if (q.get('zoom')) zoom(f(q.get('zoom')));
 });
-window.__v3 = { show, use, zoom, back, hit, toggleAll, showLedger, startDay, day: () => ({ day, custToday, today, money }), state: () => ({ cur, zoomed: zoomed && zoomed.k, lampOn }) };
+window.__v3 = { drawer: () => drawer, offers: () => offers, rushBuy, merchantVisit, renderOrders, show, use, zoom, back, hit, toggleAll, showLedger, startDay, day: () => ({ day, custToday, today, money }), state: () => ({ cur, zoomed: zoomed && zoomed.k, lampOn }) };
 </script>
 </body>
 </html>

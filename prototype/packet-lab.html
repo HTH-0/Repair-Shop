@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>회선 청진기 · 밤 분석 (M1)</title>
+<!--
+  패킷 분석 화면(M1, 11-23). 수리 v3·가게 화면과 같은 말투: 1920x1080 무대 + 작업판 배경(mat.jpg), 슬레이트 바탕과 크림색 글씨, 둥근 반투명 패널,
+  종이 서식(진단서). 가게 화면에서는 ?embed=1 로 iframe에 열고 닫을 때 packet-cancel / packet-done 메시지를 보낸다.
+  설계는 packet-game-core.md 1-2-4, 코드는 packet/ (build.js 바이트 조립, filter.js 필터, gen.js 사건 생성, ui.js 화면).
+-->
+<style>
+  :root { --hl: #F4EFE4; --gothic: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; --mono: "D2Coding", "JetBrains Mono", Menlo, monospace;
+          --ok: #9ff0c0; --bad: #ffb36b; --ink: #2a2a30; --panel: rgba(16,18,26,.78); --line: rgba(244,239,228,.22); --amber: #F2B257; --blue: #9fd3ff; }
+  html, body { margin: 0; height: 100%; background: #07080c; overflow: hidden; }
+  #scene { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; transform-origin: 0 0; background: #15171f; font-family: var(--gothic); color: var(--hl); }
+  #scene > * { position: absolute; }
+  .t { text-shadow: 0 2px 0 rgba(0,0,0,.8), 0 0 10px rgba(0,0,0,.9); }
+  button { font-family: var(--gothic); cursor: pointer; }
+  .pill { padding: 5px 14px; border: 1.5px solid rgba(244,239,228,.5); border-radius: 8px; background: var(--panel); color: var(--hl); font-size: 17px; } .pill:hover { background: rgba(244,239,228,.14); border-color: var(--hl); }
+  #quote { display: none; }   /* 배분 B: 손님 진술은 오른쪽 아래 접수 메모로 옮김(밤이라 손님이 없다) */
+  #quote small { display: none; }
+  #status { display: none; left: 36px; top: 18px; width: 280px; font-size: 18px; line-height: 1.6; font-family: var(--mono); color: rgba(244,239,228,.82); }
+  #status b { color: var(--hl); font-weight: 400; } #status .lb { font-family: var(--gothic); opacity: .6; }
+  #devctl { position: static !important; margin-top: 12px; padding-top: 8px; border-top: 1px dashed var(--line); flex-wrap: wrap; font-size: 13px; gap: 5px; display: flex; gap: 8px; align-items: center; font-size: 16px; z-index: 5; }
+  #devctl select, #devctl input[type=text] { background: var(--panel); color: var(--hl); border: 1.5px solid var(--line); border-radius: 8px; padding: 4px 8px; font: inherit; } #devctl input[type=text] { width: 90px; }
+  #devctl label { opacity: .8; }
+  #closebtn { right: 24px; top: 22px; display: none; z-index: 6; }
+
+  /* 분석 화면: 둥근 어두운 패널(장비 화면) */
+  #screen { left: 82px; top: 179px; width: 1251px; height: 652px; background: #0b0e13; border-radius: 16px; padding: 12px 20px 10px; box-sizing: border-box; display: flex; flex-direction: column; }   /* 위치와 크기는 ui.js가 장비 틀의 구멍에 맞춘다 */
+  #frame { left: 8px; top: 106px; pointer-events: none; filter: drop-shadow(8px 10px 0 rgba(8,8,14,.45)); z-index: 4; }
+  #fbar { position: relative; display: flex; align-items: center; gap: 10px; } #fbar label { font-size: 18px; opacity: .7; }
+  #fin { flex: 1; background: #070a0e; border: 1.5px solid var(--line); color: var(--ok); font: 18px var(--mono); padding: 8px 12px; border-radius: 10px; outline: none; }
+  #fin:focus { border-color: var(--hl); } #fin.bad { border-color: var(--bad); color: #ffd9b8; }
+  #fstat { font-size: 15px; white-space: nowrap; min-width: 250px; opacity: .8; } #fstat.bad { color: var(--bad); opacity: 1; } #fstat b { color: var(--ok); font-weight: 700; }
+  #sug { position: absolute; left: 56px; top: 50px; z-index: 20; background: rgba(16,18,26,.97); border: 1.5px solid var(--hl); border-radius: 10px; display: none; max-height: 260px; overflow: auto; min-width: 560px; font-size: 16px; }
+  #sug div { padding: 5px 14px; cursor: pointer; font-family: var(--mono); } #sug div.on, #sug div:hover { background: rgba(244,239,228,.14); } #sug small { font-family: var(--gothic); opacity: .6; margin-left: 12px; }
+  #chips { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; padding: 7px 0 8px; font-size: 14px; white-space: nowrap; }
+  #chips .hint { opacity: .55; margin-right: 4px; } .chip { padding: 2px 11px; border: 1.5px solid rgba(244,239,228,.4); border-radius: 18px; background: transparent; color: var(--hl); font-size: 16px; } .chip:hover { background: rgba(244,239,228,.14); border-color: var(--hl); }
+  .chip.x { border-style: dashed; opacity: .7; } #rng { color: var(--blue); font-size: 15px; margin-left: 6px; }
+  #ovwrap { position: relative; height: 112px; flex: none; border: 1.5px solid var(--line); border-radius: 10px; background: #070a0e; overflow: hidden; }
+  #ov { width: 100%; height: 100%; display: block; cursor: crosshair; } #ovinfo { position: absolute; right: 12px; top: 6px; font-size: 15px; opacity: .7; pointer-events: none; }
+  #listwrap { flex: 1; min-height: 0; display: flex; flex-direction: column; margin-top: 8px; border: 1.5px solid var(--line); border-radius: 10px; overflow: hidden; background: #0a0d12; }
+  .rh, .row { display: grid; grid-template-columns: 66px 176px 150px 150px 72px 60px 1fr; padding: 0 10px; align-items: center; white-space: nowrap; }
+  .rh { height: 30px; font-size: 15px; opacity: .85; border-bottom: 1.5px solid var(--line); background: rgba(244,239,228,.05); }
+  #list { position: relative; flex: 1; overflow-y: scroll; overflow-x: hidden; outline: none; } #spacer { position: relative; }
+  .row { position: absolute; left: 0; right: 0; height: 28px; font: 16px var(--mono); cursor: default; border-bottom: 1px solid rgba(244,239,228,.04); }
+  .row span { overflow: hidden; text-overflow: ellipsis; padding-right: 10px; } .row:hover { background: rgba(244,239,228,.07); }
+  .row.sel { background: rgba(244,239,228,.16); box-shadow: inset 0 0 0 1.5px var(--hl); } .row.mk { border-left: 4px solid var(--amber); } .row.rst span:last-child { color: #ffc6a1; }
+  .p-ICMP { color: #cdbdf2; } .p-DNS { color: #8fd8e6; } .p-NTP { color: #9db8f5; } .p-TLS { color: var(--ok); } .p-HTTP { color: #ffd9a0; } .p-TCP { color: #d9d3c3; } .p-UDP { color: #e6c8f5; }
+  #lower { height: 210px; flex: none; display: grid; grid-template-columns: 1fr 560px; gap: 10px; margin-top: 8px; }
+  #detwrap, #bytwrap { min-height: 0; display: flex; flex-direction: column; border: 1.5px solid var(--line); border-radius: 10px; overflow: hidden; background: #0a0d12; }
+  .ph { padding: 4px 12px; font-size: 15px; background: rgba(244,239,228,.05); border-bottom: 1.5px solid var(--line); display: flex; gap: 7px; align-items: center; flex-wrap: wrap; min-height: 30px; }
+  .ph button { font-size: 13px; padding: 1px 9px; background: transparent; border: 1.5px solid rgba(244,239,228,.4); border-radius: 6px; color: var(--hl); } .ph button:hover { background: rgba(244,239,228,.14); }
+  #detail, #bytes { flex: 1; overflow: auto; padding: 6px 10px; font-family: var(--mono); } #detail { font-size: 15px; } #bytes { font-size: 14px; white-space: pre; line-height: 1.5; }
+  .tl { cursor: pointer; padding: 1px 3px; white-space: nowrap; border-radius: 4px; } .tl:hover { background: rgba(244,239,228,.08); } .tl.on { background: rgba(159,211,255,.22); } .tc { margin-left: 18px; border-left: 1px dotted rgba(244,239,228,.25); padding-left: 5px; }
+  .hl { background: rgba(159,211,255,.4); color: #fff; } .off { opacity: .5; } .empty { opacity: .6; padding: 16px; font-family: var(--gothic); font-size: 16px; }
+
+  /* 오른쪽: 진단서(종이 서식)와 접수 */
+  /* 진단서: 클립보드 그림(v3/clipboard.png, art/tools/build_desk_parts.py clip) 위에 입력칸을 종이 줄에 맞춰 얹는다. 위치는 ui.js placeClip() */
+  /* 화면만 크게(zoomed): 노트북과 화면이 커지고 진단서·메모는 치움 */
+  #scene.anim #frame, #scene.anim #screen { transition: left .45s cubic-bezier(.3,0,.2,1), top .45s cubic-bezier(.3,0,.2,1), width .45s cubic-bezier(.3,0,.2,1), height .45s cubic-bezier(.3,0,.2,1); }
+  #clip, #sheet, #notes { transition: opacity .3s; } #scene.zoomed #clip, #scene.zoomed #sheet, #scene.zoomed #notes, #scene.zoomed #foot, #scene.zoomed #devctl { opacity: 0; pointer-events: none; }
+  #zoombtn { flex: none; }
+  #clip { pointer-events: none; filter: drop-shadow(8px 10px 0 rgba(8,8,14,.45)); z-index: 4; }
+  #sheet { z-index: 5; color: var(--ink); font-family: var(--gothic); }
+  #sheet > * { position: absolute; }
+  #stitle { font-size: 22px; font-weight: 800; letter-spacing: .02em; }
+  #stitle small { font-size: 12px; font-weight: 400; opacity: .55; margin-left: 6px; }
+  #sheet .row { display: flex; align-items: flex-end; gap: 6px; height: 30px; }
+  #sheet .lab { flex: none; width: 74px; font-size: 13px; white-space: nowrap; opacity: .7; padding-bottom: 6px; }
+  #sheet select, #sheet input[type=text] { flex: 1; min-width: 0; background: transparent; border: 0; color: var(--ink); font: 16px var(--gothic); padding: 2px 2px 4px; outline: none; }
+  #sheet select:focus, #sheet input[type=text]:focus { background: rgba(42,42,48,.06); } #sheet option { background: #ece4d0; }
+  #sheet .mini { flex: none; margin-bottom: 5px; font-size: 11px; padding: 1px 6px; background: transparent; border: 1.3px solid var(--ink); border-radius: 5px; color: var(--ink); } #sheet .mini:hover { background: rgba(42,42,48,.1); }
+  #rt { flex: 1; min-width: 0; font: 14px var(--mono); padding-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #stamp { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+  #rsub { padding: 4px 26px; border: 3px solid #9a2f1f; color: #9a2f1f; background: transparent; border-radius: 8px; font-size: 22px; font-weight: 800; letter-spacing: .3em; transform: rotate(-4deg); } #rsub:hover { background: rgba(154,47,31,.1); }
+  #rmsg { font-size: 12px; color: #9a2f1f; min-height: 14px; }
+  #notes { left: 1492px; top: 646px; width: 410px; height: 396px; font-size: 15px; z-index: 6; background: var(--panel); border: 1.5px solid var(--line); border-radius: 14px; padding: 12px 16px; box-sizing: border-box; overflow-y: auto; font-size: 16px; }
+  #notes h4 { margin: 0 0 6px; font-size: 17px; opacity: .8; font-weight: 700; } #notes h4 + * { margin-top: 0; } .sec { margin-bottom: 12px; }
+  .say { margin: 5px 0; line-height: 1.45; } .say.me { color: var(--blue); text-align: right; }
+  .qbtn { display: block; width: 100%; text-align: left; margin: 3px 0; padding: 2px 0; background: none; border: 0; color: var(--blue); font-size: 18px; } .qbtn:hover { text-decoration: underline; } .qbtn[disabled] { opacity: .35; cursor: default; text-decoration: none; }
+  .dev { opacity: .65; font-size: 14px; line-height: 1.5; }
+  .mrow { display: flex; gap: 6px; align-items: center; margin: 4px 0; font: 14px var(--mono); } .mrow a { cursor: pointer; color: var(--amber); } .mrow a:hover { text-decoration: underline; } .mrow input { flex: 1; min-width: 0; background: rgba(244,239,228,.06); border: 1.5px solid var(--line); border-radius: 6px; color: var(--hl); font: 14px var(--gothic); padding: 2px 6px; }
+  #foot { display: none; left: 1492px; width: 410px; top: 1046px; text-align: left; font-size: 11px; line-height: 1.35; opacity: .45; z-index: 5; }
+  #veil { left: 0; top: 0; width: 1920px; height: 1080px; background: rgba(8,9,14,.72); display: none; z-index: 50; }
+  #modal { left: 0; top: 0; width: 1920px; height: 1080px; display: none; z-index: 60; background: rgba(7,8,12,.82); }
+  #mbox { position: absolute; left: 480px; top: 120px; width: 960px; max-height: 840px; overflow: auto; padding: 30px 40px 34px; box-sizing: border-box; border: 1.5px solid rgba(244,239,228,.3); border-radius: 16px; background: rgba(14,16,22,.97); font-size: 20px; line-height: 1.55; }
+  #mbox h2 { margin: 0 0 14px; font-size: 32px; } #mbox h2.s { font-size: 21px; margin-top: 18px; } #mbox p { margin: 8px 0; } #mbox .ok { color: var(--ok); } #mbox .bad { color: var(--bad); } #mbox code { font-family: var(--mono); color: var(--ok); font-size: 18px; }
+  #mbox table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 19px; } #mbox td { padding: 5px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  #mbox .btn { display: inline-block; margin: 14px 12px 0 0; padding: 8px 22px; border: 1.5px solid var(--hl); border-radius: 10px; font-size: 21px; cursor: pointer; } #mbox .btn:hover { background: rgba(244,239,228,.12); }
+</style>
+</head>
+<body>
+<div id="scene">
+  <img src="v3/repair/mat.jpg" style="left:0;top:0;width:1920px;height:1080px" alt="">
+  <div id="quote" class="t"></div>
+  <div id="status" class="t"></div>
+
+  <button class="pill" id="closebtn">✕ 분석 닫기</button>
+
+  <section id="screen">
+    <div id="fbar"><label>필터</label><input id="fin" spellcheck="false" autocomplete="off" placeholder='예: tcp.flags.syn == 1 && ip.src != 10.7.0.0/16'><div id="fstat"></div><button class="chip" id="zoombtn" title="노트북 화면만 크게 보기 / 책상 보기 (Esc)">⤢ 화면 크게</button><div id="sug"></div></div>
+    <div id="chips"></div>
+    <div id="ovwrap"><canvas id="ov"></canvas><div id="ovinfo"></div></div>
+    <div id="listwrap"><div class="rh"><span>No.</span><span>Time</span><span>Source</span><span>Destination</span><span>Proto</span><span>Len</span><span>Info</span></div><div id="list" tabindex="0"><div id="spacer"></div></div></div>
+    <div id="lower">
+      <div id="detwrap"><div class="ph">패킷 상세 <span id="selbtns"></span></div><div id="detail"><div class="empty">줄을 눌러 고른다.</div></div></div>
+      <div id="bytwrap"><div class="ph">바이트</div><div id="bytes"></div></div>
+    </div>
+  </section>
+  <img id="frame" src="v3/analyzer-frame.png" alt="">
+
+  <img id="clip" src="v3/clipboard.png" alt="">
+  <section id="sheet">
+    <div id="stitle">진단서<small id="hinfo">밤 분석</small></div>
+    <div class="row" id="f1"><span class="lab">판정</span><select id="rv"></select></div>
+    <div class="row" id="f2"><span class="lab">공격자 IP</span><input type="text" id="rip" placeholder="203.0.113.17"><button class="mini" id="rpick">줄에서</button></div>
+    <div class="row" id="f3"><span class="lab" title="첫 증거 시각">첫 증거</span><div id="rt">—</div><button class="mini" id="rtpick">줄에서</button></div>
+    <div class="row" id="f4"><span class="lab">조치</span><select id="ra"></select></div>
+    <div id="stamp"><button id="rsub">제출</button><div id="rmsg"></div></div>
+  </section>
+  <section id="notes">
+    <div class="sec"><h4>접수 · 기기</h4><div class="dev" id="dev"></div></div>
+    <div class="sec"><h4>접수 때 손님 진술 · 묻기 (공짜)</h4><div id="talk"></div><div id="qs"></div></div>
+    <div class="sec"><h4>마크와 메모</h4><div id="marks"></div></div>
+    <div id="devctl">
+    <select id="ctype"><option value="scan">포트 스캔형</option><option value="normal">정상형</option><option value="random">무작위</option></select>
+    <input type="text" id="cseed" placeholder="시드" title="같은 시드는 같은 사건">
+    <button class="pill" id="cnew">새 사건</button>
+    <label title="켜면 제출 즉시 정답과 해설을 보여 준다(시험용). 본게임은 맞았는지 모른 채 값을 받는다."><input type="checkbox" id="cexam" checked> 시험 모드</label>
+    <button class="pill" id="cpcap" title="이 사건의 캡처를 .pcap 파일로 저장(공개 형식)">.pcap 저장</button>
+  </div>
+    <div class="dev" style="font-size:11px;opacity:.5;margin-top:10px">‘회선 청진기’는 이 게임 속 가상의 도구이며 기존 패킷 분석 제품과 무관합니다. 사건 데이터는 전부 합성입니다. · D1=그저께 D2=어제 D3=오늘</div>
+  </section>
+  <div id="foot">‘회선 청진기’는 이 게임 속 가상의 도구이며 기존 패킷 분석 제품과 무관합니다. 사건 데이터는 전부 합성입니다. · D1=그저께 D2=어제 D3=오늘</div>
+  <div id="modal"><div id="mbox"></div></div>
+</div>
+<script src="v3/analyzer-frame.js"></script>
+<script src="v3/analyzer-frame-s1.js"></script>
+<script src="v3/clipboard.js"></script>
+<script src="packet/build.js"></script>
+<script src="packet/filter.js"></script>
+<script src="packet/gen.js"></script>
+<script src="packet/ui.js"></script>
+</body>
+</html>

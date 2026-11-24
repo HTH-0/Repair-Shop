@@ -1,0 +1,1 @@
+window.ANALYZER_FRAMES = window.ANALYZER_FRAMES || {}; window.ANALYZER_FRAMES["s1"] = {"w": 1382, "h": 922, "hole": [71, 70, 1242, 729], "src": "9S-analyzer-frame-01", "extra": 0, "scale": 0.9, "img": "v3/analyzer-frame-s1.png"};

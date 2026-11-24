@@ -1,0 +1,1 @@
+window.CLIPBOARD = {"w": 410, "h": 606, "pos": [1492, 22], "paper": [33, 64, 377, 564], "lines": [162, 231, 300, 367], "box": [46, 454, 364, 543], "src": "9Y-clipboard-01", "img": "v3/clipboard.png"};

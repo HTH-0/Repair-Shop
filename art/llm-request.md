@@ -1366,3 +1366,329 @@ Style (same as (1) and (2)):
 No text, no letters, no numbers. No watermark, no sparkle mark.
 ```
 **결과(11-21, `generated/9P-eye-parts1-01.png`): 채택.** 마젠타 깨끗, 모듈 4개 따로, 팔 없음, 초록 기판 없음(초록 픽셀 102개), 9O와 같은 그림체에 모양은 확실히 다름. 크기는 9O 대비 렌즈 0.81/0.84, 조리개 0.90/0.87, 초점 모터 0.94/0.96, 신호 단자 0.94/0.91. 요청과 다른 점: 신호 단자 핀 6개가 아니라 4개, 장착 귀가 두 개, 조리개 기부가 호 모양이 아니라 물방울 모양(쓰는 데 지장 없음). 적용: `EYE_PARTS_SHEET`를 9P로 바꿔 `eye-part-*`를 새로 만듦(9N은 첫째 모델에서 뺌, 렌즈 기판을 어둡게 하던 처리도 뺌). 둘째 모델 크기는 같은 배율에 칸보다 10% 넘게 커지지 않게 제한. 이하는 요청 때의 확인 목록: ① 마젠타 깨끗함, 모듈 4개가 따로 떨어져 있음, 팔이 없음 ② 9O와 나란히 놓고 그림체가 같은지(윤곽선, 기판 색)와 모양이 확실히 다른지 ③ 크기가 9O와 ±15%. 맞으면 `build_repair_v3.py`의 `EYE_PARTS_SHEET`를 9P로 바꾸고 `eye-part-*`를 새 그림으로 만든다(9N은 첫째 모델에서 뺀다). 시작할 때 끼워져 있는 렌즈 부품도 같이 바뀐다.
+
+### 8-29. 패킷 분석 화면의 장비 틀 (2026-11-23, 요청 전)
+
+패킷 분석 화면(`prototype/packet-lab.html`)이 수리 화면과 이질적이라는 본인 지적("너가 만들지 말고 요청문을 줄래?")으로, 코드로 만든 둥근 패널 대신 **그림으로 된 분석기 본체 틀**을 받는다. 수리 화면의 측정기(9D)와 쟁반(9I)이 장비 그림 안에 정보를 넣는 방식과 같다.
+
+**쓰는 법(코드):** 그림의 마젠타를 투명으로 바꾸고, 틀 **바깥** 마젠타와 화면 **구멍**(바깥과 이어지지 않은 마젠타 덩어리)을 따로 구분해 구멍 사각형을 잰다. 분석 화면 패널은 틀 밑에 깔고 구멍 크기에 맞춘다(틀이 패널 모서리를 덮는다). 구멍 크기가 요청과 조금 달라도 코드가 맞춘다.
+**화면 줄 수 영향:** 구멍이 1296x787 안팎이면 패킷 목록이 9줄쯤 보인다. 구멍이 이보다 작으면 목록이 줄어서, 비율만 확인한다.
+
+요청문(크롬 팔 대화가 아니라 새 대화 권장, 첨부 `generated/9D-meter-01.png`(그림체·재질 기준)와 `generated/9I-tray-tags-01.png`(그림체·재질 기준), 저장 `generated/9Q-analyzer-frame-01.png`):
+```
+Do not search the web; generate the image directly.
+Attached: (1) a handheld measuring device and (2) a steel parts tray from the same game. Use them ONLY as the reference for ART STYLE, materials, colors and level of detail. Do not copy their shapes.
+
+Draw ONE rugged equipment housing: the heavy front bezel of a wall-mounted line-analyzer monitor from a cyberpunk electronics repair shop. View it perfectly straight from the front (flat, no perspective, no tilt, no 3D angle).
+
+Canvas 1672 x 941, perfectly flat solid magenta #FF00FF background. The housing is one rounded-rectangle block centered in the canvas, about 1392 px wide and 920 px tall, with at least 10 px of magenta all around it. Nothing else in the picture. No shadow cast on the background.
+
+The housing has a large rectangular SCREEN OPENING, about 1296 x 787 px, with slightly rounded corners (radius about 14 px) and a crisp clean edge. The opening is filled with perfectly flat solid magenta #FF00FF (no glass, no reflection, no screen content, no gradient), so that it can be cut out later. The magenta of the opening must NOT touch the magenta outside the housing: the bezel is closed all the way around it.
+Bezel widths: left and right about 48 px, top about 44 px, bottom about 110 px. Around the opening, a thin flat dark-navy inner lip, about 6 px.
+
+Details on the bezel (all purely decorative):
+- Bottom strip (110 px): three chunky rotary knobs with ribbed edges, a row of four small toggle switches, two round indicator lamps (one amber, one dim teal), a small rectangular vent grille, and at the right end a round socket with a rubber boot (no cable, no wire).
+- Top bezel: a row of five tiny status lamps (flat colors: amber, teal, dim gray) and a small blank brass plate at the left (no text on it).
+- Left and right bezel edges: a few vertical vent slits.
+- Four chunky corner guards with cross-head (Phillips) screws, a few more rivets and panel seams along the edges.
+
+Materials and style (same as the attached pictures):
+- thick, dark navy outline (about 3 px, the same weight everywhere) on every shape;
+- bluish gunmetal steel with beige-gray rubber parts and a little aged brass;
+- FLAT color per surface with exactly ONE hard-edged shadow tone, light from the upper left;
+- worn paint at the edges and a few small scratches;
+- NO gradients, NO glow, NO airbrush, NO glossy highlights, NO soft shadows.
+
+No text, no letters, no numbers, no logos. No watermark, no sparkle mark.
+```
+확인할 것(받은 뒤): ① 바깥과 구멍이 모두 마젠타이고 서로 이어지지 않음(틀이 구멍을 완전히 둘러쌈) ② 구멍 크기 비율이 1.6~1.7 안팎, 폭 1200 이상 ③ 선 굵기와 색이 9D·9I와 같은 그림체 ④ 글자·로고 없음 ⑤ 하단 조작부가 구멍을 가리지 않음 ⑥ 구멍 모서리가 뭉개지지 않고 깨끗함. 맞으면 `art/tools`에 가공 스크립트(마젠타 투명, 구멍 사각형 측정)를 만들고 `packet-lab.html`에 얹는다.
+
+### 8-30. 진단서 서식 (선택, 2026-11-23, 요청 전)
+
+지금 진단서는 크림색 종이를 CSS로 흉내 낸 것이다. 수리 화면의 정비 지침서(9E)처럼 그림으로 받으면 더 어울린다. **8-29의 틀을 먼저 보고, 필요할 때만 요청한다.** 항목 위치는 받은 그림에서 재서 코드가 글자 칸을 맞춘다.
+
+요청문(저장 `generated/9R-report-form-01.png`, 첨부 `generated/9E-manual-01.png`(그림체 기준만)):
+```
+Do not search the web; generate the image directly.
+Attached: a service manual (binder with lined cream paper). Use it ONLY as the reference for ART STYLE, paper color and line weight. Do not draw a binder.
+
+Draw ONE blank diagnostic report form on a worn steel clipboard, seen perfectly straight from the front (flat, portrait). Canvas 1672 x 941, perfectly flat solid magenta #FF00FF background. The clipboard is centered, about 560 px wide and 900 px tall, nothing else in the picture.
+
+The form (cream paper, slightly curled lower corner) has, from top to bottom, with NO text anywhere:
+- a header band with one thick rule and a small empty rectangular box at its right end (for a stamp);
+- four fields, each made of a short empty label slot above and a long ruled writing line below; the second field has a small empty button-like box at its right end, the third field also;
+- a wide empty rectangular box with rounded corners at the bottom for a signature stamp;
+- a few faint horizontal guide lines on the paper.
+The steel clip at the top is chunky, with two rivets. Faint coffee ring stain and slight wear on the paper.
+
+Style: thick dark navy outline (about 3 px, same weight everywhere), flat color per surface with ONE hard-edged shadow tone, light from the upper left, no gradients, no glow, no airbrush, no soft shadows.
+No text, no letters, no numbers, no logos. No watermark, no sparkle mark.
+```
+확인할 것: 마젠타 깨끗, 글자 없음, 칸이 비어 있음, 종이 색이 9E 지침서와 같은 크림.
+
+**8-29 1차 결과(11-24, 본인이 붙여 준 이미지 1491x1055, 원본 파일은 아직 없음):** 그림체·구성은 합격(윤곽선, 건메탈, 황동 번호판, 손잡이·토글·램프·환기구·소켓, 마젠타 두 덩어리로 정확히 분리). 그러나 **테두리가 요청의 두 배**(좌우 110, 위 117, 아래 185, 요청 48/44/110)라 구멍이 **1172x601(비율 1.95)** 로 납작함(요청 1296x787). 그대로 쓰면 패킷 목록이 4줄뿐. 오른쪽 아래 소켓 레버가 코너 보호대와 겹침. → **치수를 못 박는 안내 그림**(`layouts/analyzer-frame-guide-01.png`: 빨간 선 = 틀 바깥 1392x900, 청록 선 = 구멍 1296x740, 좌우 48·위 44·아래 116)을 붙여 1차 결과를 그림체 기준으로 다시 요청한다(저장 `generated/9Q-analyzer-frame-02.png`). 지난번 덮개 재요청(8-23)에서 안내 선을 붙이니 맞았던 방식이다.
+
+요청문(1차 결과를 뽑은 같은 대화에서 이어서, 첨부 (1) `9Q-analyzer-frame-01` 또는 붙여 준 1차 결과, (2) `layouts/analyzer-frame-guide-01.png`):
+```
+Do not search the web; generate the image directly.
+Attached: (1) the equipment housing you just drew, and (2) a LAYOUT GUIDE with exact proportions. In the guide, the RED outline is the outer edge of the housing, the CYAN outline is the screen opening, the yellow outline marks the bottom control strip. The guide's gray fill and all guide lines are for measuring only.
+
+Redraw picture (1) with EXACTLY the proportions of the guide (2), same canvas size 1672 x 941:
+- the outer edge of the housing = the red outline (1392 x 900 px, rounded corners about 34 px);
+- the screen opening = the cyan rectangle (1296 x 740 px, corner radius about 14 px), filled with perfectly flat solid magenta #FF00FF;
+- the bezel is therefore THIN: left and right 48 px, top 44 px, bottom 116 px. It must NOT be thicker than the guide; the opening must be wide and tall as in the guide (width : height = 1.75 : 1).
+Keep everything outside the housing perfectly flat solid magenta #FF00FF. The magenta of the opening must NOT touch the magenta outside: the bezel is closed all the way around it. Do NOT draw the guide lines, the gray fill or any text.
+
+Keep the same art style and the same kinds of parts as in picture (1), scaled down to fit the thin bezel:
+- bottom strip (116 px, the yellow outline): three smaller ribbed rotary knobs (about 70 px across), four small toggle switches, two round indicator lamps (amber and dim teal), a small vent grille, and at the right end a small round flat socket plate (no lever, no cable, nothing sticking out, it must stay inside the strip and must not overlap the corner guard);
+- top bezel: five tiny status lamps in a row and a small blank brass plate at the left;
+- left and right bezel: a short pair of vertical vent slits on each side;
+- four SMALL corner guards (about 70 px) with one cross-head (Phillips) screw each, and a few rivets along the edges.
+Same materials as in (1): bluish gunmetal steel with worn paint, aged brass, thick dark navy outline (about 3 px, same weight everywhere), flat color per surface with ONE hard-edged shadow tone, light from the upper left. NO gradients, NO glow, NO airbrush, NO soft shadows, NO blotchy camouflage pattern (keep the wear to a few edge scratches and chips).
+No text, no letters, no numbers, no logos. No watermark, no sparkle mark.
+```
+확인할 것(받은 뒤): 구멍이 1296x740 안팎(비율 1.7~1.8), 테두리 두께가 안내와 비슷(좌우 ≤60, 위 ≤55, 아래 ≤130), 마젠타 두 덩어리가 이어지지 않음, 안내 선·회색 칠·글자가 그림에 남지 않음, 소켓이 코너와 겹치지 않음, 그림체가 1차 결과와 같음.
+
+**8-29 2차 결과(11-24, 붙여 준 이미지 1602x981):** 1차보다 나아짐(좌우 테두리 110→73, 레버·겹침 없음, 얼룩 무늬 감소, 글자 없음, 마젠타 두 덩어리 정확히 분리). 그러나 **구멍 1294x632(비율 2.05)로 여전히 납작**(목표 1296x740, 1.75). 틀 바깥이 1441x839로 가로로 길게 나옴(안내 그림의 1392x900을 따르지 않음). 테두리 73/68/139(목표 48/44/116). **안내 그림의 청록 선이 구멍 가장자리 안쪽 테두리로 그려져 남음**(안내선 금지를 적었지만 그림에 들어옴). → 선 안내가 아니라 **칠한 설계 그림**(`layouts/analyzer-frame-guide-02.png`, 좌표 `layouts/analyzer-frame-guide-02.txt`)을 붙여 "이 그림의 모양 그대로 칠해 완성하라"고 요청한다(안내선 없이 도형 위치만, 청록·빨강 선 없음). 지난번 덮개처럼 외곽을 그대로 둔 채 안쪽만 그리는 방식이다.
+
+3차 요청문(2차 결과를 뽑은 같은 대화에서 이어서, 첨부 (1) 2차 결과(그림체 기준), (2) `layouts/analyzer-frame-guide-02.png`(모양·위치 기준), 저장 `generated/9Q-analyzer-frame-03.png`):
+```
+Do not search the web; generate the image directly.
+Attached: (1) the equipment housing you drew before (reference for ART STYLE and kinds of parts only), and (2) a BLOCK-OUT TEMPLATE: a flat picture of the exact shape and layout I want, in plain gray shapes on magenta.
+
+TASK: finish the template (2) as final artwork. Keep the SILHOUETTE and the LAYOUT of (2) exactly:
+- same canvas size, 1672 x 941 (same aspect ratio 16:9);
+- the housing's outer outline = the outer edge of the big gray shape (it is 1392 x 900 px, centered, rounded corners about 34 px);
+- the screen opening = the magenta rectangle inside the housing (1296 x 740 px, corner radius about 14 px). Keep it perfectly flat solid magenta #FF00FF and keep its position and size exactly; it must not shrink;
+- everything outside the housing stays perfectly flat solid magenta #FF00FF;
+- the bezel is THIN, exactly as in (2): 48 px at left and right, 44 px at top, 116 px at the bottom. Do NOT add thickness anywhere. The opening must stay wider than 1.7 times its height.
+
+Turn each gray shape of the template into the real part at the SAME place and SAME size (all measurements in px on the 1672 x 941 canvas):
+1. Four corner guards, 70 x 70 each, one at each corner of the housing: chunky bevelled steel plates, each with ONE cross-head (Phillips) screw.
+2. Top strip (y 20 to 64): a blank brass plate at x 260 to 440 (no text on it) and five small round status lamps, 22 px across, centered at x = 700, 760, 820, 880, 940 (amber, teal, dim gray, amber, teal).
+3. Bottom strip (y 804 to 920), left to right: three ribbed rotary knobs, 72 px across, centered at x = 300, 430, 560; four small toggle switches with brass nuts centered at x = 700, 760, 820, 880 (mounted on one small riveted plate); two round indicator lamps, 30 px across, at x = 960 (amber) and x = 1010 (dim teal); a small vent grille with four slits at x 1090 to 1250; a round flat socket plate with a brass ring, 70 px across, centered at x = 1400 (NOTHING sticks out of it: no lever, no cable, no wire).
+4. Left and right bezel: two short vertical vent slits on each side, at x = 164 (left) and x = 1508 (right), at y 380 to 440 and y 460 to 520.
+5. Between the parts: a few small rivets and panel seams only.
+
+Style (same as picture (1)): bluish gunmetal steel with a little worn paint at the edges, aged brass; a thick dark navy outline (about 3 px, the same weight on every shape); flat color per surface with exactly ONE hard-edged shadow tone, light from the upper left. NO gradients, NO glow, NO airbrush, NO glossy highlights, NO soft shadows, NO blotchy camouflage pattern (wear = a few edge chips and scratches only).
+
+IMPORTANT, do not do these:
+- Do NOT leave any flat gray template shape in the picture: every gray shape of (2) must become finished metal and parts.
+- Do NOT draw any cyan, turquoise or red guide line anywhere, in particular NOT around the screen opening. The thin inner lip around the opening is DARK NAVY only (#1B2A41), about 6 px. The only turquoise allowed is on the two small teal lamps.
+- The magenta of the opening must NOT touch the magenta outside: the bezel is closed all the way around.
+- No text, no letters, no numbers, no logos. No watermark, no sparkle mark.
+```
+확인할 것(받은 뒤): ① 캔버스 1672x941(또는 같은 비율) ② 구멍 1296x740 안팎(가로세로 비율 1.7~1.8) ③ 테두리 두께 좌우 ≤60, 위 ≤55, 아래 ≤130 ④ 회색 안내 도형이 남지 않음 ⑤ 청록 테두리가 없음(구멍 가장자리가 짙은 남색) ⑥ 소켓에서 튀어나온 것 없음 ⑦ 바깥·구멍 마젠타가 이어지지 않음 ⑧ 그림체가 2차와 같고 얼룩 무늬가 없음.
+
+**8-29 3차 결과(11-24, `generated/9Q-analyzer-frame-03.png`, 채팅 첨부본을 복사해 둠. 원본이면 덮어써도 됨): 채택(가공 보정).** 캔버스 1672x941로 요청대로, 청록 안내선 사라짐, 소켓 레버 없음, 코너와 겹침 없음, 얼룩 무늬 거의 없음, 마젠타 두 덩어리 분리, 글자 없음. 그러나 틀 바깥 1521x838(목표 1392x900), **구멍 1355x604(비율 2.24, 목표 1.75)**, 테두리 83/81/153(목표 48/44/116)로 ChatGPT가 틀 비율을 설계도대로 따르지 않았다(세 번 다 납작). 설계도를 칠한 그림으로 붙여도 마찬가지라 **더 요청하지 않고 가공으로 보정**했다: `art/tools/build_analyzer_frame.py`가 ① 좌우 테두리의 무늬 없는 철판 구간(리벳과 환기 판 사이, y 178~196·222~266·602~660)만 세로로 늘려 구멍을 604→704로 키움(새 그림이 아니라 같은 그림을 늘림, 눈으로 확인해 티가 안 남) ② 마젠타(바깥·구멍)를 투명으로(가장자리 2px는 마젠타 섞인 정도를 추정해 반투명, 마젠타 기운 제거) ③ 0.92배로 줄이고 구멍 사각형을 측정해 `prototype/v3/analyzer-frame.png`(1399x863)와 `analyzer-frame.js`(구멍 [76,75,1247,648])로 저장. `packet-lab.html`은 이 구멍 위치에 분석 패널을 깔고 틀을 그 위에 얹는다(패킷 목록이 7줄 보임).
+
+**8-29 3차 이후 방침(11-24, 본인: "확실한 이미지로 시작하고 싶으니까 계속해서 요청문을 줘. 해결되면 넘어가는 걸로"):** 구멍이 세 번 다 납작했던 원인을 재 보니, 틀이 **16:9 캔버스 안에 여백을 두고** 그려져서 틀 자체가 가로로 길어지고(1521x838) ChatGPT가 만드는 테두리 두께(좌우 약 80, 위 약 80, 아래 약 150)가 그대로 나와 구멍이 납작해졌다. 안내 그림의 얇은 테두리(48/44/116)는 따르지 않았다. → **캔버스 비율을 틀 비율로 바꾸고(3:2, 1536x1024) 틀이 캔버스를 가득 채우게** 하며, ChatGPT가 원래 그리는 두께(80/72/140)에 맞춘 새 설계도(`layouts/analyzer-frame-guide-03.png`, 좌표 `.txt`)를 붙인다. 이 두께면 구멍은 1376x812(1.69)가 되어 목표 1.75에 가깝다. 그래도 안 되면 **조각 조립 방식**(모서리·위 띠·아래 띠·옆 띠를 따로 받아 코드로 원하는 크기로 조립)으로 바꾼다.
+
+4차 요청문(3차를 뽑은 같은 대화에서 이어서, 첨부 (1) 3차 결과(그림체 기준), (2) `layouts/analyzer-frame-guide-03.png`, 저장 `generated/9Q-analyzer-frame-04.png`):
+```
+Do not search the web; generate the image directly.
+Attached: (1) the equipment housing you drew before (reference for ART STYLE and kinds of parts only), and (2) a BLOCK-OUT TEMPLATE with the exact shape and layout I want, in plain gray shapes on magenta.
+
+IMPORTANT FORMAT CHANGE: the canvas is now 3:2 landscape, exactly 1536 x 1024 px (NOT 16:9). The housing FILLS THE WHOLE CANVAS: its outer edges touch all four edges of the canvas. There is no margin around it. Only the four rounded corners (radius about 30 px) show a little magenta.
+
+TASK: finish the template (2) as final artwork. Keep its SILHOUETTE and LAYOUT exactly:
+- the screen opening is the magenta rectangle inside the housing: x 80 to 1456, y 72 to 884 (1376 x 812 px, corner radius about 16 px). Keep it perfectly flat solid magenta #FF00FF with exactly this position and size;
+- the bezel widths are exactly: 80 px at left and right, 72 px at the top, 140 px at the bottom. Do not make the bezel any thicker or thinner;
+- the housing is closed all the way around the opening: the magenta of the opening must NOT touch the magenta of the corners.
+
+Turn each gray shape of the template into the real part at the SAME place and SAME size (px on the 1536 x 1024 canvas):
+1. Four corner guards, 100 x 100 each, at the four corners: chunky bevelled steel plates, each with ONE cross-head (Phillips) screw.
+2. Top strip (y 0 to 72): a blank brass plate at x 250 to 460, y 24 to 48 (no text) and five round status lamps, 26 px across, centered at x = 760, 830, 900, 970, 1040 and y = 36 (amber, teal, dim gray, amber, teal).
+3. Bottom strip (y 884 to 1024, center line y = 954), left to right: three ribbed rotary knobs, 96 px across, centered at x = 230, 380, 530; one small riveted plate at x 640 to 960 carrying four toggle switches with brass nuts centered at x = 700, 770, 840, 910; two round indicator lamps, 34 px across, at x = 1010 (amber) and x = 1060 (dim teal); a vent grille with four slits at x 1110 to 1250; a round flat socket plate with a brass ring, 80 px across, centered at x = 1330 (NOTHING sticks out of it: no lever, no cable, no wire).
+4. Left and right bezel: two short vertical vent slits on each side, centered at x = 40 (left) and x = 1496 (right), at y 330 to 410 and y 450 to 530.
+5. Between the parts: only a few small rivets and panel seams.
+
+Style (same as picture (1)): bluish gunmetal steel with a little worn paint at the edges, aged brass; a thick dark navy outline (about 3 px, the same weight on every shape); flat color per surface with exactly ONE hard-edged shadow tone, light from the upper left. NO gradients, NO glow, NO airbrush, NO glossy highlights, NO soft shadows, NO blotchy camouflage (wear = a few edge chips and scratches only). The thin inner lip around the opening is DARK NAVY (#1B2A41), about 6 px; no cyan, turquoise or red guide lines anywhere (turquoise only on the two small teal lamps).
+
+Do NOT leave any flat gray template shape in the picture. No text, no letters, no numbers, no logos. No watermark, no sparkle mark.
+```
+확인할 것(받은 뒤): ① 캔버스 1536x1024(3:2) ② 틀이 캔버스를 가득 채움(여백 없음) ③ 구멍 1376x812 안팎(비율 1.6~1.8) ④ 테두리 좌우 ≤95, 위 ≤90, 아래 ≤160 ⑤ 회색 도형·청록 선 없음 ⑥ 소켓에서 튀어나온 것 없음 ⑦ 구멍 마젠타가 바깥(모서리)과 이어지지 않음.
+
+**8-29 4차 요청문, 새 세션용(11-24, 본인이 새 대화를 열어서 이전 그림을 "아까 그린"으로 부를 수 없다 → 첨부 둘의 역할을 처음부터 설명하는 독립 요청문):** 첨부 (1) `generated/9Q-analyzer-frame-03.png`(그림체 기준만, 비율은 틀림), (2) `layouts/analyzer-frame-guide-03.png`(모양·위치 기준). 저장 `generated/9Q-analyzer-frame-04.png`. 요청문은 아래 채팅 답변과 같다(위 4차 요청문에서 "아까 그린 틀"을 첨부 설명으로 바꾸고 색 견본과 그림 규칙을 덧붙임).
+
+**8-29 4차 결과(11-24, `generated/9Q-analyzer-frame-04.png`, 새 대화에서 첨부 두 장을 먼저 올리고 요청문을 보내 받음): 채택, 확정.** 캔버스 1536x1024 정확히 일치, 틀이 캔버스를 가득 채움, 구멍 **1370x773(비율 1.77)** 으로 목표 1.75에 맞음(3차 2.24), 테두리 83/83/85/166(목표 80/80/72/140, 아래만 6px 초과), 청록선·회색 안내 도형·소켓 돌출물 없음, 구멍 마젠타는 바깥과 분리된 1덩어리. **원인과 해법:** 세 번의 납작함은 틀이 16:9 캔버스 안에 여백을 두고 그려져 틀이 가로로 길어졌기 때문이었다. **캔버스 비율을 틀 비율(3:2)로 바꾸고 틀이 캔버스를 가득 채우게 하며, ChatGPT가 원래 그리는 테두리 두께에 설계도를 맞추자** 한 번에 맞았다. 새 대화에서는 첨부가 요청문과 같이 가면 누락될 수 있어(ChatGPT가 "참조되지 않았다"고 답함) 첨부를 먼저 올리고 요청문을 따로 보내야 했다. 또 ChatGPT가 "픽셀아트 UI"라고 요약해 정정 문장을 덧붙였다. 가공은 늘림 없이 0.9배 축소만(`build_analyzer_frame.py`: `EXTRA=0`, `SCALE=0.9`) → `prototype/v3/analyzer-frame.png`(1382x922), 구멍 [75,76,1233,696]. 패킷 목록 8줄. (3차 그림 + 늘림 보정은 `EXTRA=100`, `SRC`를 -03으로 바꾸면 재현됨.)
+
+### 8-31. 분석기 틀 재설계: 의수 그림체 그대로 (2026-11-24, 요청 전)
+
+**본인 지적(11-24):** "철판 부분이 좀 이질적임, 너무 과함. 그리고 전체적인 디자인이 어떤 부분을 따온건지 모르겠어. 실제 기기를 본뜬걸까. 일단 전체적인 분위기가 의수(`9A-arm-open-01.png`) 이 느낌을 그대로 이어서 가고싶음."
+**진단:** 8-29의 틀(4차까지 확정)은 실제 기기를 본뜬 것이 아니라 "튼튼한 산업 계기 패널"이라는 일반 설정을 내가 요청문에 쓴 것이다. 손잡이·토글·환기구·리벳 많은 코너 보호대·얼룩진 철판은 장식일 뿐 기능이 없고, 의수의 그림체(매끈하고 각진 크롬 장갑판, 가는 윤곽선, 황동 포인트 몇 개, 열린 해치 안의 거의 검은 기판)와 어긋난다. 그래서 새로 정한다.
+**의수에서 가져올 것:** ① 큰 평면과 비스듬한 면으로 나뉜 은회색 크롬 장갑판(리벳 투성이가 아님) ② 가는 남색 윤곽선 하나 ③ 황동은 포인트로만 ④ 열린 해치: 거의 검은 안쪽 + 해치 모서리의 볼트 4개 ⑤ 둥근 포트 고리(팔 끝). **뺄 것:** 손잡이, 토글, 환기구, 코너 보호대, 얼룩 무늬, 잡다한 나사.
+**구조:** 화면 구멍 = 의수의 열린 해치. 구멍 둘레에 어두운 안쪽 테, 네 모서리에 볼트. 설계도 `layouts/analyzer-frame-guide-04.png`(`.txt`), 캔버스 3:2 가득(8-29에서 맞았던 방식), 테두리 70/70/90 → 구멍 1396x864(1.62). 받으면 `art/tools/build_analyzer_frame.py`로 같은 방식으로 가공(늘림 없이 축소만).
+
+요청문(**새 ChatGPT 대화, 첨부 두 장을 먼저 올리고 요청문은 따로 보낸다**; 첨부 (1) `generated/9A-arm-open-01.png`(그림체 기준), (2) `layouts/analyzer-frame-guide-04.png`(설계도), 저장 `generated/9S-analyzer-frame-01.png`):
+```
+Do not search the web; generate the image directly.
+
+I am making a 2D video game set in a cyberpunk repair shop. I need ONE finished UI asset: a slim metal bezel that frames a monitor screen, drawn in EXACTLY the same art style as a cybernetic arm I attach. The game will place its screen content inside the opening of this picture, so the opening must be an exact flat magenta rectangle that I can cut out.
+
+I attach two pictures:
+(1) "STYLE BIBLE": a cybernetic forearm with an open hatch. Match its look exactly: smooth, faceted chrome armor plates made of large flat planes and clean bevelled facets in silver-lavender gray, a thin dark navy outline of one even weight, a few brass accents, a hatch whose inside is near-black with gold edging, and a few round bolts. Copy its materials, colors, outline weight and level of detail. Do NOT draw an arm.
+(2) "TEMPLATE": a flat block-out of the exact shape and layout I want, in gray shapes on magenta. The gray is only for measuring. Follow its geometry exactly.
+
+FORMAT (very important):
+- The canvas is 3:2 landscape, exactly 1536 x 1024 px (NOT 16:9, NOT square).
+- The bezel FILLS THE WHOLE CANVAS: its outer edges touch all four edges of the canvas. No margin. Only the four corners are cut off diagonally (about 56 px, as in the template) and show a little magenta.
+- Perfectly flat front view: no perspective, no tilt, no cast shadow on the background.
+
+GEOMETRY (follow the template exactly, px on the 1536 x 1024 canvas):
+- The SCREEN OPENING is the magenta rectangle inside: x 70 to 1466, y 70 to 934 (1396 x 864 px), corner radius about 10 px. Perfectly flat solid magenta #FF00FF, exactly this position and size, no glass, no reflection, nothing inside.
+- The bezel is exactly 70 px wide at left, right and top, and 90 px at the bottom. Do not make it thicker or thinner.
+- Around the opening there is a dark recessed rim about 14 px wide (near-black, like the inside edge of the arm's open hatch). The bezel is closed all the way around: the magenta of the opening must NOT touch the magenta at the cut corners.
+
+DESIGN (make it feel like part of the same cybernetic arm):
+- The bezel is made of a few large smooth chrome armor plates joined by thin diagonal seams and bevelled facets, like the forearm shell. Keep the surfaces calm and mostly clean. Do NOT cover it with rivets, vents, knobs, switches or panels of gadgets.
+- Four round bolts, 28 px across, one in each corner of the bezel, centered at (35, 35), (1501, 35), (35, 989), (1501, 989), exactly like the corner bolts around the arm's hatch.
+- Bottom strip (y 934 to 1024) has only three things: a small blank brass plate at x 140 to 360, y 950 to 972 (no text on it); two small round status lamps, 22 px across, centered at x = 1330 (amber) and x = 1376 (teal), y = 962; and a round port with a brass ring, 60 px across, centered at x = 1440, y = 962, like the ring at the end of the arm (NOTHING sticks out of it, no cable, no lever).
+- No other details except a few thin scratches and edge chips.
+
+STYLE (same as the style bible): silver-lavender chrome (about #9AA1B5 light, #6E7690 mid, #3F465A shadow), brass about #C99A3E, near-black #0E1016 for the recessed rim, a thin dark navy outline about #1B2230 (about 3 px, the same weight on every shape), FLAT color per surface with exactly ONE hard-edged shadow tone, light from the upper left. NO gradients, NO glow, NO airbrush, NO glossy highlights, NO soft shadows, NO camouflage-like blotches. This is NOT pixel art: it is a clean illustration with a thick-enough outline, like the attached arm.
+
+DO NOT: leave any flat gray template shape in the picture (every gray shape must become finished metal or part); draw any cyan, turquoise or red guide lines (turquoise only on the one small teal lamp); draw any text, letters, numbers or logos; add a watermark or sparkle mark.
+```
+확인할 것(받은 뒤): ① 캔버스 1536x1024 ② 틀이 캔버스를 가득 채우고 모서리만 비스듬히 잘림 ③ 구멍 1396x864 안팎(비율 1.55~1.7) ④ 테두리 좌우·위 ≤85, 아래 ≤105 ⑤ 의수와 같은 매끈한 크롬 판·황동 포인트이고 손잡이·토글·환기구·얼룩이 없음 ⑥ 구멍 둘레 어두운 안쪽 테와 모서리 볼트 4개 ⑦ 구멍 마젠타가 바깥과 이어지지 않음 ⑧ 회색 도형 없음.
+
+**8-31 1차 결과(11-24, `generated/9S-analyzer-frame-01.png`, 채팅 첨부본을 복사):** 의수 그림체에 가깝게 나옴(매끈하고 각진 크롬 판, 가는 남색 윤곽선, 황동 번호판·포트 고리, 모서리 볼트 4개, 손잡이·토글·환기구·얼룩 없음). 캔버스 1536x1024 일치, 틀이 캔버스를 가득 채움(모서리만 비스듬히 잘림), 구멍 **1380x810(비율 1.70)**, 테두리 좌 79·우 77·위 78·아래 136, 구멍 마젠타는 바깥과 분리, 청록은 작은 램프뿐. 설계도 04(테두리 70/70/90)보다 두껍게 나왔지만(그림이 원래 그리는 두께) 비율 목표(1.55~1.7)에는 맞음. **본인 제안(11-24): "일단 기본 틀 모양부터 정하고 가는게 맞지 않나요"** → 이 틀을 기본 모양 후보로 두고 `?frame=s1`로 미리 볼 수 있게 했다(`build_analyzer_frame.py 9S-analyzer-frame-01.png analyzer-frame-s1 s1`). 본인이 확정하면 기본 틀을 8-29(9Q-04)에서 이것으로 바꾼다. 8-29 틀은 지우지 않았다.
+
+### 8-32. 분석 책상 기준 그림 (2026-11-24, 요청 전) — 기존 틀을 버리고 처음부터
+
+**본인 결정(11-24):** "지금 틀 활용할 필요 없어. 작업 이제 시작한 거라 처음부터 다시 디자인해도 아무 문제 없는 조건으로 가봐." (비교용 시안 A 랙 클로즈업 / B 노트북 / C 휴대 분석기는 `art/layouts/analysis-options/`.)
+**방향:** 틀 하나만 따로 받지 않고, **수리 화면과 같은 구조의 "분석 책상" 클로즈업 한 장**을 먼저 기준 그림으로 받는다(0F-04처럼 목표 그림이고 게임 재료가 아님). 수리 화면의 구성과 대응: 가운데 큰 물건(크롬 팔 ↔ **노트북**), 오른쪽 위 문서(정비 지침서 ↔ **진단서 클립보드**), 오른쪽 장비(측정기 ↔ **탭 상자: 잭 4개, 빨간 케이블이 손님 기기로 감**), 배경(작업판 9C ↔ 같은 작업판). 기준 그림이 확정되면 거기서 조각(노트북 화면 틀, 진단서 서식, 탭 상자, 메인 화면 카운터 노트북 소품)을 따로 요청한다. 기존 틀(9Q, 9S)과 가공 스크립트는 지우지 않는다.
+
+요청문(**새 ChatGPT 대화, 첨부 세 장을 먼저 올리고 요청문은 따로 보낸다**; 첨부 (1) `generated/9A-arm-open-01.png`(그림체 기준), (2) `generated/9C-mat-close-01.png`(작업판 배경·시점 기준), (3) `generated/7A-shop-01.png`(가게 세계 분위기). 저장 `generated/9T-analysis-desk-01.png`):
+```
+Do not search the web; generate the image directly.
+
+I am making a 2D video game set in a cyberpunk electronics-repair shop. I need ONE finished illustration: a close-up of the shop's "network analysis desk", seen as a game screen. It is a TARGET PICTURE that I will later cut into game parts, so keep each object clearly separate with some empty bench around it.
+
+I attach three pictures:
+(1) "STYLE BIBLE": a cybernetic forearm with an open hatch. Match its art style exactly: smooth faceted chrome armor plates in silver-lavender gray, a thin dark navy outline of one even weight (about 3 px), a few brass accents, near-black recesses, flat color with one hard-edged shadow tone, a few round bolts.
+(2) "BENCH": the close-up of the repair bench from the same game. Use the same worn slate-gray bench surface, the same camera angle (a close-up from above, slightly tilted) and the same worn steel frame around the edges of the picture.
+(3) "WORLD": the shop itself, only for the overall mood and colors (dark blue-gray, cyan neon, orange accents).
+
+CANVAS: 16:9, exactly 1920 x 1080 px. Perfectly sharp illustration, NOT pixel art.
+
+COMPOSITION (px on the 1920 x 1080 canvas; objects must stay inside these areas and not overlap each other):
+1. LAPTOP (the main object), x 90 to 1390, y 70 to 1010: a rugged cyberpunk field laptop, open, seen from above and slightly tilted so that its screen faces the viewer as a large, almost rectangular panel. The lid frame is made of faceted chrome plates like the arm, about 60 px thick, with four bolts at the corners of the screen, one small blank brass plate and two tiny status lamps (amber and teal). The screen area (about 1200 x 700 px) is dark near-black with a faint flat teal glow and shows only abstract dim shapes: thin horizontal lines and a small silhouette of a bar chart. NO readable text, letters or numbers on the screen. The keyboard deck is visible along the bottom edge (y 860 to 1010) with dark flat keys, partly cut by the frame of the picture. On the right side of the laptop base there is a round brass-ringed port with a RED cable plugged in; the cable leaves to the right.
+2. CLIPBOARD, x 1440 to 1870, y 60 to 600: a worn steel clipboard holding a blank cream paper report form: a header band, four empty fields with ruled writing lines, and an empty rectangular box at the bottom for a stamp. NO text anywhere on the paper.
+3. TAP BOX, x 1470 to 1860, y 650 to 850: a small rugged rectangular device in the same chrome-and-brass style with four round jacks in a row, two tiny lamps (amber and teal), and a blank brass plate. The red cable from the laptop plugs into the first jack, and a second red cable leaves from the last jack toward the right edge of the picture (it goes to a customer's device that is not in this picture).
+4. Nothing else on the bench except a few thin scratches and a faint coffee ring on the bench.
+
+LIGHTING AND COLOR: light from the upper left, one hard-edged shadow tone, the teal glow of the screen is a FLAT teal shape (not a soft glow). Colors: silver-lavender chrome (#9AA1B5 light, #6E7690 mid, #3F465A shadow), brass #C99A3E, near-black #0E1016, bench slate as in picture (2), red cable #C23B3B.
+
+DO NOT: use gradients, airbrush, glossy highlights, soft shadows or blurred glow; draw any text, letters, numbers or logos; draw people or hands; add a watermark or sparkle mark.
+```
+확인할 것(받은 뒤): ① 16:9 1920x1080 ② 노트북 화면이 크고 거의 직사각형이며 글자 없음 ③ 의수와 같은 그림체(매끈한 크롬 판, 가는 남색 윤곽선, 황동 포인트) ④ 작업판 배경과 틀이 9C와 같은 분위기 ⑤ 진단서 클립보드·탭 상자가 서로 떨어져 있고 글자 없음 ⑥ 빨간 케이블이 노트북 → 탭 상자 → 오른쪽 바깥으로 이어짐 ⑦ 화면 글로우가 부드러운 번짐이 아니라 평평한 색.
+
+**8-32 1차 결과(11-24, `generated/9T-analysis-desk-01.png`, 채팅 첨부본 복사, 1672x941 16:9):** **분위기·그림체 합격.** 의수와 같은 매끈한 크롬 판, 가는 남색 윤곽선, 황동 포인트, 9C와 같은 닳은 작업판과 철 테두리. 노트북 화면은 글자 없이 추상 줄과 막대 그림만, 진단서 클립보드(글자 없음), 탭 상자(잭 4개, 램프 2개), 빨간 케이블이 노트북 포트 → 탭 상자 → 오른쪽 바깥으로 이어짐, 물건끼리 떨어져 있음, 화면 글로우는 평평한 청록. **문제:** 노트북이 요청보다 작다. 화면 약 802x464(1.73) → 1920 기준 **921x533**(요청 1200x700). 지금 UI(1233x696)를 넣으면 글자가 75% 크기로 줄어 빽빽하다(`layouts/analysis-options/desk-preview-1-asis.png`). 노트북을 1.35배로 키우면 화면 1242x718로 UI가 맞지만 클립보드·탭 상자가 잘려 나간다(`desk-preview-2-laptop-1.35x.png`). → 기준 그림의 **분위기는 확정**하고, 조각을 받을 때 **노트북을 크게(화면 1240x720 이상, 키보드는 아래쪽이 잘려도 됨)** 요청해 수리 화면처럼 "왼쪽 큰 물건 + 오른쪽 열(진단서, 탭 상자)" 구성으로 조립한다.
+
+### 8-33. 노트북 단독 조각 (2026-11-24, 요청 전)
+
+**본인 확정(11-24):** 8-32 기준 그림(`9T-analysis-desk-01`)의 분위기 확정, 구성은 수리 화면처럼 "왼쪽 큰 노트북 + 오른쪽 열(진단서, 탭 상자)". 노트북은 화면 구멍을 크게(1240x720 이상) 하고 키보드는 아래가 잘려도 된다.
+**방식(8-29 4차에서 맞았던 것):** 캔버스 비율(3:2)로 물건이 캔버스를 가득 채우게 하고, 칠한 설계도(`layouts/laptop-guide-05.png`, 좌표 `.txt`)를 붙이며, 새 대화에서는 첨부를 먼저 올린다. 화면 구멍은 1396x810(1.72), 정면(원근 없음), 위 모서리만 비스듬히 잘림. 받으면 `art/tools/build_analyzer_frame.py`와 같은 방식(마젠타 투명, 구멍 측정)으로 가공해 `packet-lab.html`의 틀로 쓴다. 이후 진단서 클립보드, 탭 상자, 메인 화면 카운터 소품 순.
+
+요청문(**새 ChatGPT 대화, 첨부 세 장을 먼저 올리고 요청문은 따로 보낸다**; 첨부 (1) `generated/9T-analysis-desk-01.png`(이 노트북의 모양·재질 기준), (2) `generated/9A-arm-open-01.png`(그림체 기준), (3) `layouts/laptop-guide-05.png`(설계도). 저장 `generated/9U-laptop-01.png`):
+```
+Do not search the web; generate the image directly.
+
+I am making a 2D video game set in a cyberpunk repair shop. I need ONE finished game asset: the front of an open rugged laptop (the lid with the screen opening, the hinges, and the top part of the keyboard deck). The game will place its screen content inside the opening, so the opening must be an exact flat magenta rectangle that I can cut out.
+
+I attach three pictures:
+(1) "THIS LAPTOP": a close-up bench picture that contains the exact laptop I want: its faceted chrome plates, thick lid frame with corner bolts, brass plate, two status lamps, black hinges, dark keys and the brass-ringed port. Copy its look, materials and details. Do NOT copy the bench, the clipboard or the other objects.
+(2) "STYLE BIBLE": a cybernetic forearm. Match its art style: smooth faceted chrome plates in silver-lavender gray, a thin dark navy outline of one even weight (about 3 px), a few brass accents, near-black recesses, flat color with one hard-edged shadow tone.
+(3) "TEMPLATE": a flat block-out of the exact shape and layout I want, in gray shapes on magenta. The gray is only for measuring. Follow its geometry exactly.
+
+FORMAT (very important):
+- The canvas is 3:2 landscape, exactly 1536 x 1024 px (NOT 16:9).
+- The laptop FILLS THE WHOLE CANVAS: its left, right and top edges touch the canvas edges, and the keyboard deck continues past the bottom edge of the canvas (it is cut off by the canvas, like a cropped photo). Only the two top corners are cut diagonally (about 56 px) and show a little magenta.
+- Perfectly flat FRONT view like a technical elevation: no perspective, no tilt, no 3D angle, no cast shadow on the background.
+
+GEOMETRY (follow the template exactly, px on the 1536 x 1024 canvas):
+- The SCREEN OPENING is the magenta rectangle: x 70 to 1466, y 70 to 880 (1396 x 810 px), corner radius about 10 px, perfectly flat solid magenta #FF00FF, exactly this position and size. No glass, no reflection, nothing inside.
+- The lid frame is exactly 70 px wide at left, right and top. Around the opening there is a dark recessed rim about 14 px wide (near-black). The frame is closed all the way around: the magenta of the opening must NOT touch the magenta at the cut corners.
+- Below the lid (y 880 to 940) are two black hinge blocks, 170 px wide, at x 160 to 330 and x 1206 to 1376.
+- The keyboard deck is a chrome plate across the full width from y 930 to the bottom edge, with the top row of 13 dark flat keys, each about 84 px wide, spaced 96 px apart starting at x = 70, partly cut by the bottom edge of the canvas.
+
+PARTS (same place and size as the template):
+1. Four round bolts, 28 px across, at the four corners of the lid frame, centered at (35, 35), (1501, 35), (35, 880), (1501, 880).
+2. Top frame, centered: a small blank brass plate at x 640 to 900, y 24 to 48 (no text on it) and two small round status lamps, 22 px across, at x = 960 (amber) and x = 1004 (teal), y = 36.
+3. A round port with a brass ring, 60 px across, centered at (1450, 985), on the keyboard deck. NOTHING sticks out of it: no cable, no plug, no wire.
+4. A few thin diagonal seams and bevelled facets on the chrome plates, a few thin scratches and edge chips. No rivets, vents, knobs or switches.
+
+STYLE: silver-lavender chrome (about #9AA1B5 light, #6E7690 mid, #3F465A shadow), brass about #C99A3E, near-black #0E1016, black hinges, dark keys, a thin dark navy outline about #1B2230 (about 3 px, the same weight on every shape), FLAT color per surface with exactly ONE hard-edged shadow tone, light from the upper left. NO gradients, NO glow, NO airbrush, NO glossy highlights, NO soft shadows, NO camouflage-like blotches. Not pixel art: a clean illustration like the attached pictures.
+
+DO NOT: leave any flat gray template shape in the picture (every gray shape must become finished metal or parts); draw any cyan, turquoise or red guide lines (turquoise only on the one small teal lamp); draw any text, letters, numbers or logos; add a watermark or sparkle mark.
+```
+확인할 것(받은 뒤): ① 캔버스 1536x1024 ② 뚜껑이 캔버스 위·좌·우에 닿고 키보드가 아래로 잘림 ③ 구멍 1396x810 안팎(비율 1.6~1.8) ④ 뚜껑 테두리 위·좌·우 ≤95 ⑤ 9T의 노트북과 같은 모양·재질 ⑥ 경첩 둘, 키 윗줄, 둥근 포트 ⑦ 회색 도형·청록 선·글자 없음 ⑧ 구멍 마젠타가 모서리 마젠타와 이어지지 않음.
+
+**8-33 1차 결과(11-24, `generated/9U-laptop-01.png`, 채팅 첨부본 복사): 채택, 적용 완료.** 캔버스 1536x1024 정확히 일치, 뚜껑이 위·좌·우에 닿고 키보드가 아래로 잘림, 구멍 **1371x749(1.83)**(목표 1396x810 1.72보다 높이 8% 모자라지만 UI가 들어감), 뚜껑 테두리 좌 83·우 82·위 77, 9T의 노트북과 같은 모양(황동 번호판, 램프 둘, 경첩 둘, 키 윗줄, 황동 고리 포트, 코너 볼트 4개), 글자·청록선·회색 도형 없음, 구멍 마젠타는 고립된 1덩어리. 가공: `build_analyzer_frame.py 9U-laptop-01.png analyzer-frame "" bottom`(0.9배, 아래 끝에 붙임) → `prototype/v3/analyzer-frame.png`(1382x922), 구멍 [75,69,1234,674]. `packet-lab.html`의 기본 틀이 되었다(이전 틀은 `?frame=s1`로 남음). 이 설계도 방식(캔버스 비율 = 물건 비율, 가득 채움, 칠한 설계도, 새 대화에서 첨부 먼저)이 두 번 연속 한 번에 맞았다.
+
+### 8-34. 분석 책상(밤) 완성 그림: 앉은 시점 노트북 (요청 전)
+
+**배경:** 9U 노트북 조각을 화면에 얹었더니 본인: "딱 보자마자 노트북 같은 느낌이 들고 해야 할 것 같은데 지금은 뜬금없는 나사에 좀 이상한 느낌." 원인 분석과 결정(본인: "일단 정해둔 대로 가볼까요? 한번 겪어보고 별로인 부분을 얘기하겠습니다"):
+1. **시점: 앉은 사람의 눈높이.** 뚜껑은 정면(화면은 직사각형), 그 앞에 키보드 판이 사다리꼴로 비스듬히(키 4줄 + 트랙패드 윗부분). 정면 평면도로 뚜껑만 받으면 모니터 테두리로 읽힌다.
+2. **재질: 가게 장비 계열.** 몸체는 측정기(9D)처럼 회베이지 견고한 케이스, 키보드 판은 분석 랙처럼 남색. 크롬·황동은 손님 물건(의수)의 말이라 쓰지 않는다(황동은 케이블 포트 고리 하나만). 선과 채색은 같은 그림체.
+3. **케이블: 노트북 → 분석 랙.** 사건 데이터가 "중계소에 남은 72시간 회선 기록"이라 기록이 있는 랙에 꽂는다. 왼쪽 옆 증설 잭 모듈에서 빨간 케이블이 왼쪽 밖으로.
+4. **메인 화면: 밤에 작업판 위 노트북.** 밤 분석이라 손님이 없고 작업판이 빈다. 낮엔 의수·의안, 밤엔 노트북. 눌러서 수리와 같은 카메라 확대로 들어감(별도 소품 요청 예정).
+5. **화면 안쪽:** 측정기 LCD·POS처럼 아주 짙은 청록 바탕, 글씨는 크림(코드로 처리).
+6. **사이버펑크 정도:** 메인 화면이 정돈된 가게라서(본인 지적: "메인 페이지는 너무 깔끔한 가게 디자인 아니야?") "골목에서 개조한 노트북"이 아니라 **"손질 잘 된 현장 장비 + 단정한 증설 잭 모듈 하나"**. 테이프·스티커·섞인 키캡·장식 볼트 없음. 사이버펑크는 짧은 안테나, 상태 LED 줄, 한 가지 색 키 조명 정도. 메인 화면은 지금 손대지 않는다(정돈된 안 / 거친 바깥의 대비가 장점).
+**한 장으로 받는 이유:** 분석 화면은 움직이는 물건이 없어서, 작업판 배경 + 노트북 + 클립보드를 한 장으로 받고 화면 구멍만 마젠타로 비워 코드가 UI를 넣는다(조각을 맞출 필요가 없다). 오른쪽 아래는 빈 작업판으로 두어 접수 메모 패널(코드)을 놓는다. 조립 스케치 `art/layouts/analysis-options/desk-v2-sketch.png`(배경과 UI는 실제, 노트북·클립보드는 도형). 설계도 `art/layouts/desk-guide-07.png`, 좌표 `.txt`.
+
+요청문(**새 ChatGPT 대화, 첨부 네 장을 먼저 올리고 요청문은 따로**; 첨부 (1) `generated/9C-mat-close-01.png`(작업판·시점), (2) `generated/9D-meter-01.png`(가게 장비의 재질·그림체), (3) `generated/7A-shop-01.png`(가게 세계, 분석 랙의 남색), (4) `layouts/desk-guide-07.png`(설계도). 저장 `generated/9V-analysis-desk-02.png`):
+```
+Do not search the web; generate the image directly.
+
+I am making a 2D video game set in a tidy cyberpunk electronics-repair shop. I need ONE finished illustration that will be used directly as a game screen: the shop owner's work bench at night with an open laptop on it. The laptop screen will show the game's interface, so the screen must be an exact flat magenta rectangle that I can cut out.
+
+I attach four pictures:
+(1) "BENCH": the close-up of the repair bench from the same game. Use exactly this worn slate-gray bench surface, this worn steel frame around the edges of the picture, this camera angle and this art style (thin dark navy outline of one even weight, flat colors with one hard-edged shadow tone).
+(2) "OWNER'S TOOL": the shop owner's handheld meter. The laptop belongs to the same owner, so its body uses the SAME material: a rugged beige-gray plastic case with dark rubber parts, clean and well kept, with a little wear on the edges.
+(3) "SHOP": the shop itself, for the world and colors. The laptop's keyboard deck uses the same dark navy as the analysis rack on the left of the shop.
+(4) "TEMPLATE": a flat block-out of the exact layout, in plain gray shapes (the gray is only for measuring). Follow its geometry exactly.
+
+CANVAS: 16:9, 1672 x 941 px. A clean, sharp illustration, NOT pixel art, NOT a photo.
+
+THE LAPTOP (follow the template; px on the 1672 x 941 canvas):
+- View: as if the owner is sitting in front of it. The LID stands upright and faces the viewer straight on, so the screen is a clean rectangle. The KEYBOARD DECK lies flat on the bench in front of it and is seen at an angle: it is a trapezoid that gets wider toward the bottom of the picture, and it continues past the bottom edge (cut off).
+- Lid: x 52 to 1202, y 30 to 691, rugged beige-gray case with a slim frame, four dark rubber corner bumpers (about 35 px), a small webcam dot at the top center (627, 42), and a short stubby antenna on the top-right corner of the lid.
+- SCREEN: the magenta rectangle at x 78 to 1176, y 56 to 665 (1098 x 609 px), corner radius about 8 px. Perfectly flat solid magenta #FF00FF, exactly this position and size. No glass, no reflection, nothing drawn inside.
+- Two dark hinges at x 174 to 244 and x 993 to 1062, around y 690 to 712.
+- Keyboard deck (dark navy): from y 709 (x 52 to 1202) down to the bottom edge (x 0 to 1254). Four rows of dark keys in perspective, with a thin flat cyan light showing between the keys (keyboard backlight, flat color, no glow). The top of a trackpad at x 488 to 766, y 897 to the bottom edge.
+- A thin row of five tiny status lamps on the deck at the top right (x 1080 to 1184, y 714 to 723): amber, teal, gray, teal, gray.
+- On the LEFT side of the deck, a neat add-on jack module (x 0 to 57, y 766 to 827) in the same beige-gray plastic, screwed on cleanly, with one round port with a brass ring at (28, 796). A RED cable is plugged into it and leaves the picture at the left edge.
+
+THE CLIPBOARD (x 1271 to 1646, y 35 to 557): a plain worn steel clipboard holding a blank cream paper form: four empty ruled lines (at about y 174, 244, 313, 383) and an empty rectangular box at the bottom (y 453 to 522). NO text anywhere on the paper.
+
+THE REST: the area x 1271 to 1646, y 583 to 915 is empty bench (keep it plain, nothing there). No other objects. A few thin scratches on the bench only.
+
+MOOD: tidy and professional, not messy. The cyberpunk feeling comes only from the cyan key light, the status lamps, the stubby antenna and the red cable. NO tape, NO stickers, NO mismatched keycaps, NO decorative bolts or rivets on the lid, NO chrome armor plates.
+
+STYLE: thin dark navy outline (about 3 px, the same weight everywhere), FLAT color per surface with exactly ONE hard-edged shadow tone, light from the upper left, same colors as picture (1) for the bench. NO gradients, NO glow, NO airbrush, NO glossy highlights, NO soft shadows.
+
+DO NOT: draw any text, letters, numbers or logos (not on the screen, the keys, the paper or the case); leave any flat gray template shape; draw people or hands; add a watermark or sparkle mark.
+```
+확인할 것(받은 뒤): **① 한눈에 노트북으로 읽히는가(먼저)** ② 1672x941 ③ 화면 구멍 1098x609 안팎(비율 1.7~1.9), 마젠타 깨끗 ④ 몸체가 측정기 같은 회베이지, 키보드 판이 남색, 크롬·볼트 없음 ⑤ 키보드가 비스듬한 사다리꼴로 아래가 잘림 ⑥ 빨간 케이블이 왼쪽 잭 모듈에서 왼쪽 밖으로 ⑦ 클립보드 종이에 글자 없음 ⑧ 오른쪽 아래가 빈 작업판 ⑨ 9C 작업판과 같은 배경·테두리.
+
+**8-34 1차 결과(`generated/9V-analysis-desk-02.png`): 불합격.** 본인: "너무 이상함. 일단 입체감 안 느껴지고 디자인이 의수에 비해선 너무 별로임. 그리고 키보드 파트도 노트북이라 보기엔 볼륨감도 없고 단순히 네모칸 복붙한 느낌이야. 전체적인 느낌을 의수 만들 때 기준으로 하는 게 맞지 않을까?"
+**원인(내 요청문 탓):** ① 회색 설계도를 "정확히 따르라"고 해서 그림이 설계도를 색칠했다(키 = 네모 복사, 몸체 = 평면 사각형). ② "평평한 색 + 그림자 한 단계만"을 강하게 적었는데, 실제 의수 그림은 밝은 면·중간·어두운 면·딱 끊긴 하이라이트·두께 면·베벨이 있는 **여러 단계의 입체**다. art-spec의 규칙을 문자 그대로 적용해 입체를 빼 버렸다. ③ 재질을 회베이지 플라스틱으로 바꾸면서 의수의 핵심(층진 판, 두께, 이음새, 정밀한 기계 디테일)까지 같이 뺐다. ④ 치수에 집착했다. 수리 화면은 원래 **그림을 먼저 받고 코드가 그림에 맞췄다**(칸 위치를 그림에서 잼).
+**방향(다음 요청 8-35):** 그림 우선, 치수는 코드가 맞춘다. 본인이 분위기 합격을 준 9T(의수 그림체의 크롬 노트북)를 바탕으로, 설계도 없이 "같은 그림, 카메라를 더 가까이(노트북을 크게)"로 다시 받는다. 화면만 마젠타로 비우고, 화면이 약간 사다리꼴이어도 코드가 원근 변환(matrix3d)으로 UI를 맞춘다.
+
+### 8-35. 분석 책상: 9T를 바탕으로 노트북을 크게 (요청문은 채팅 답변과 같음, 첨부 9T + 9A, 설계도 없음)
+**1차 결과(`generated/9W-analysis-desk-03.png`, 채팅 첨부본 복사, 1672x941):** 의수 그림체의 입체(판 두께, 베벨 하이라이트, 2~3단 채색), 굵은 원통 경첩, 움푹한 키보드 판의 입체 키캡과 청록 키 조명, 트랙패드, 왼쪽 증설 잭 모듈에서 빨간 케이블이 왼쪽 밖으로, 오른쪽 위 빈 진단서 클립보드, 오른쪽 아래 빈 작업판. 화면 구멍은 **직사각형 950x502(1.89)**, 마젠타는 한 덩어리뿐. 1920 무대로 키우면 화면 1091x577 at (181,109) — 지금 UI(1234x674)의 약 88%. 뚜껑 모서리에는 큰 볼트 대신 작은 나사가 박힌 모서리 판이 남음. 합성 미리보기 `art/layouts/analysis-options/desk-v3-preview.png`(UI를 0.88배로 넣음). 진단서 종이의 가로줄 y(1672 기준) 220, 285, 349, 411, 칸 481~549. 판정은 본인 첫인상 대기.
+
+**배분 결정(본인: "B로 가자"):** 받은 그림(9W) 그대로는 화면 1091x577로 계획(약 1260x700)보다 작고 키보드·테두리에 자리를 더 썼다(본인: "이대로 가는거야? 화면 분배 이렇게 할거였어?"). 시안 `art/layouts/analysis-options/desk-v3-planned-layout.png`의 **B(화면 약 1260x670, 뚜껑 위가 살짝 잘림, 키보드 아래 약 25%, 오른쪽 열 410: 진단서 + 접수 메모)** 로 간다. 잘라 붙이면 이음매가 생기므로 **같은 ChatGPT 대화(9W를 뽑은 대화)에서 노트북과 클립보드를 각각 마젠타 바탕으로 따로** 받고, 바닥은 수리 화면과 같은 작업판(9C/mat.jpg), 배치는 코드가 숫자로 정한다(나중에 조정 가능).
+
+### 8-36. 노트북 단독(9W 그림체 그대로, 마젠타 바탕) — 요청문은 채팅 답변과 같음, 저장 `generated/9X-laptop-02.png`
+### 8-37. 클립보드 단독(9W 그림체 그대로, 마젠타 바탕) — 요청문은 채팅 답변과 같음, 저장 `generated/9Y-clipboard-01.png`
+
+**8-36 결과(`generated/9X-laptop-02.png`, 채팅 첨부본 복사, 1536x1024): 채택.** 9W와 같은 노트북, 화면 마젠타가 바깥과 분리(구멍 1103x596, 1.85), 키보드 아래 잘림, 빨간 케이블이 왼쪽 끝까지. 가공 `art/tools/build_desk_parts.py`(배분 B: 화면 왼쪽 위 (70,56), 폭 1240 → 배율 1.124, 노트북 1727x1151을 (-174,-76)에 둠, 화면 1240x670) → `prototype/v3/analyzer-frame.png·.js`. `packet-lab.html`에 적용: 바닥 작업판(mat.jpg), 오른쪽 열 410(진단서 CSS 종이는 클립보드 그림이 오면 교체, 아래 접수 메모에 손님 진술·질문·마크), 손님 진술 줄과 왼쪽 위 상태는 숨김, 개발용 버튼은 왼쪽 아래.
+
+**8-37 결과(`generated/9Y-clipboard-01.png`, 채팅 첨부본 복사, 1024x1536): 채택·적용.** 정면, 글자 없음, 줄 4개와 아래 칸. 가공 `build_desk_parts.py clip`(폭 410, 오른쪽 열 위 (1492,22)) → `prototype/v3/clipboard.png·.js`(종이 줄 y 162/231/300/367, 칸 y 454~543, 클립보드 기준). `packet-lab.html`: 진단서 입력칸(판정, 공격자 IP, 첫 증거 시각, 조치)을 종이 줄 위에, 제출은 아래 칸에 빨간 도장 모양으로. 접수 메모는 클립보드 아래(y 646~1042).
+
+**배치 수정(본인: "화면 상단에 딱 떨어져서 노트북 느낌이 바로 안 듦"):** 배분 B에서 뚜껑 위가 무대 위로 잘렸던 것을, 뚜껑 윗변이 무대 위에서 22px 떨어지게 노트북을 내렸다(`build_desk_parts.py`의 `LID_GAP = 22`, 화면 크기 1240x670은 그대로, 화면 위 y 56 → 98). 대신 키보드는 아래에서 더 잘려 약 3줄이 보인다.
+**왼쪽도 수정(본인: "왼쪽도 좀 마찬가지 아닌가"):** 뚜껑 왼쪽 변도 무대 왼쪽에서 22px 띄움(`LID_GAP = 22`, 위는 `LID_GAP_TOP = 22`). 오른쪽 열과 겹치지 않게 화면 폭을 1240 → 1200으로(화면 1200x648, 뚜껑 22~1437, 클립보드와 간격 55). 키보드 판 오른쪽 아래 끝은 접수 메모 패널 밑으로 조금 들어감.
+**키보드 줄임(본인: "키보드 부분 좀 더 없애도 되는 거 아니야? 순수 이미지만인데 공간을 너무 잡아먹는 것 같음. 어차피 노트북 클릭해서 진입할 텐데"):** 화면 폭 1200 → **1300(화면 1300x702)**, 뚜껑 위·왼쪽 22px 여백은 유지, 키보드는 아래 약 2줄만 보임. 오른쪽 열을 410 → **327**로 좁힘(클립보드 (1575,22) 폭 327, 접수 메모 y 524~1042). 진단서 글자·칸 크기도 줄임.

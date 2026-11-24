@@ -1,0 +1,263 @@
+/* 회선 청진기 화면(M1). 패킷 목록 / 상세 / 바이트 3단, 필터 입력줄(자동완성·이력), 시간별 개요 그래프, 접수 대화, 마크, 진단서, 사후 해설. 직접 작성. */
+(function () {
+  'use strict';
+  const G = PacketGen, F = PacketFilter, B = PacketBuild, $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const ROW = 28, EMBED = new URLSearchParams(location.search).get('embed') === '1', P0 = new URLSearchParams(location.search);
+  let C, view = [], flt = F.compile(''), matchHourly = [], sel = null, range = null, marks = new Map(), hist = [], hpos = -1, asked = {}, firstEv = null, curD = null, hl = null, sugIdx = -1, sugList = [], openState = new Map(), submitted = false, dragFrom = null;
+
+  // 장비 틀 그림(art/tools/build_analyzer_frame.py가 v3/analyzer-frame.png·.js를 만든다)의 구멍에 분석 패널을 맞춘다
+  const FX = 8, FY = 100;
+  // 두 가지 보기(본인: "화면 누르면 화면만 볼 수 있게 하던가, 쓸모없는 부분으로 화면 차지하는 게 너무 많음"):
+  //  desk   = 책상(노트북 + 진단서 + 접수 메모). 진단서를 쓰고 손님 진술을 볼 때
+  //  screen = 화면만 크게. 노트북 화면이 무대를 거의 채우고 진단서·메모는 잠시 치운다(⤢ 버튼, Esc로 돌아옴)
+  // entry = 들어온 직후(카메라가 조금 물러나 키보드가 보임), desk = 분석 중(뚜껑이 왼쪽 공간을 채움, 키보드는 아래로 빠짐), screen = 화면만 크게
+  let MODE = 'entry';
+  function frameRect(F) {
+    const [hx, hy, hw, hh] = F.hole;
+    if (MODE === 'screen') { const tw = 1840, k = tw / hw, th = Math.round(hh * k), tx = 40, ty = Math.round((1080 - th) / 2); return { k, fx: tx - hx * k, fy: ty - hy * k, sx: tx, sy: ty, sw: tw, sh: th }; }
+    const fx = F.pos ? F.pos[0] : FX, fy = F.pos ? F.pos[1] : (F.bottom ? 1080 - F.h : FY);   // pos가 있으면 그 자리(노트북이 무대 밖으로 잘림)
+    if (MODE === 'entry') { const k = 0.82, lidW = 1448, ox = 22 + lidW * (1 - k) / 2, ex = ox + (fx - 22) * k, ey = 22 + (fy - 22) * k; return { k, fx: ex, fy: ey, sx: ex + hx * k, sy: ey + hy * k, sw: hw * k, sh: hh * k }; }
+    return { k: 1, fx, fy, sx: fx + hx, sy: fy + hy, sw: hw, sh: hh };
+  }
+  function placeFrame() { const key = P0.get('frame'), F = (key && window.ANALYZER_FRAMES && window.ANALYZER_FRAMES[key]) || window.ANALYZER_FRAME; if (!F) return; const f = $('frame'), sc = $('screen'); if (F.img && !f.src.endsWith(F.img)) f.src = F.img;
+    const r = frameRect(F);
+    Object.assign(f.style, { left: r.fx + 'px', top: r.fy + 'px', width: F.w * r.k + 'px', height: F.h * r.k + 'px' });
+    Object.assign(sc.style, { left: r.sx - 3 + 'px', top: r.sy - 3 + 'px', width: r.sw + 6 + 'px', height: r.sh + 6 + 'px' });
+    $('scene').classList.toggle('zoomed', MODE === 'screen'); const zb = $('zoombtn'); if (zb) zb.textContent = MODE === 'screen' ? '⤡ 책상 보기' : '⤢ 화면 크게'; }
+  const startWork = () => { if (MODE === 'entry') setMode('desk'); };   // 화면을 처음 누르면 카메라가 다가가 키보드가 빠짐(본인: "처음엔 키보드가 보였다가 실제 패킷 분석 들어갈 때는 키보드 부분 딱 없어지면")
+  function setMode(m) { if (m === MODE) return; MODE = m; placeFrame(); setTimeout(() => { drawOverview(); paintRows(); }, 480); }
+  // 진단서 클립보드: 그림의 종이 줄(CLIPBOARD.lines)에 입력칸을 하나씩 얹는다
+  function placeClip() { const C2 = window.CLIPBOARD; if (!C2) return; const [cx, cy] = C2.pos, [px0, py0, px1] = C2.paper, m = 18, w = px1 - px0 - 2 * m, at = (el, x, y, ww, hh) => Object.assign($(el).style, { left: x + 'px', top: y + 'px', width: ww + 'px', ...(hh ? { height: hh + 'px' } : {}) });
+    Object.assign($('clip').style, { left: cx + 'px', top: cy + 'px', width: C2.w + 'px' }); at('sheet', 0, 0, 0);
+    at('stitle', cx + px0 + m, cy + C2.lines[0] - 64, w);
+    ['f1', 'f2', 'f3', 'f4'].forEach((id, i) => at(id, cx + px0 + m, cy + C2.lines[i] - 30, w));
+    if (C2.box) { const [bx0, by0, bx1, by1] = C2.box; at('stamp', cx + bx0, cy + by0, bx1 - bx0, by1 - by0); } }
+  function fit() { const k = Math.min(innerWidth / 1920, innerHeight / 1080), ox = (innerWidth - 1920 * k) / 2, oy = (innerHeight - 1080 * k) / 2; $('scene').style.transform = `translate(${ox}px,${oy}px) scale(${k})`; }
+  const say = (who, t) => `<div class="say${who === '나' ? ' me' : ''}">${who === '나' ? '' : '“'}${esc(t)}${who === '나' ? '' : '”'}</div>`;
+
+  /* ── 사건 시작 ── */
+  function newCase(type, seed) {
+    if (type === 'random') type = Math.random() < 0.7 ? 'scan' : 'normal';
+    C = G.makeCase({ type, seed }); sel = null; range = null; marks = new Map(); asked = {}; firstEv = null; hl = null; curD = null; submitted = false; openState = new Map();
+    $('cseed').value = C.seed; $('fin').value = ''; flt = F.compile(''); hist = []; hpos = -1;
+    const d = C.device; $('dev').innerHTML = `${d.model} (${esc(d.host)}) · fw ${d.fw}<br>${d.ip} · ${esc(d.zone)}<br>캡처 72시간 · ${C.packets.length.toLocaleString()}개 패킷`;
+    $('quote').innerHTML = `<small>손님</small>“${esc(C.statement.say)}”`; $('status').innerHTML = `<span class="lb">밤 분석 · 마감 후</span><br>사건 #<b>${C.seed}</b> · <b>${d.model}</b><br><span class="lb">D1 그저께 · D2 어제 · D3 오늘</span>`;
+    $('talk').innerHTML = say('손님', C.statement.say); $('rmsg').textContent = '';   // 밤이라 손님은 없고, 낮에 접수한 진술이 메모로 남아 있다
+    renderQs(); renderMarks(); renderReport(); recompute(); detail(); setStat();
+    $('list').scrollTop = 0;
+  }
+  const Q = [['when', '언제 그랬는지 물어본다'], ['part', '새로 단 부품이 있는지 물어본다'], ['what', '그때 무엇을 하고 있었는지 물어본다']];
+  function renderQs() {
+    $('qs').innerHTML = Q.map(([k, l]) => `<button class="qbtn" data-q="${k}" ${asked[k] ? 'disabled' : ''}>${l}</button>`).join('');
+    $('qs').querySelectorAll('button').forEach(b => b.onclick = () => {
+      const k = b.dataset.q; asked[k] = true; const lab = Q.find(q => q[0] === k)[1];
+      $('talk').insertAdjacentHTML('beforeend', say('나', lab) + say('손님', C.statement.ask[k])); renderQs();
+    });
+  }
+
+  /* ── 필터와 보기 범위 ── */
+  function recompute() {
+    const lo = range ? range[0] * 3600 : -1, hi = range ? (range[1] + 1) * 3600 : Infinity;
+    view = C.packets.filter(p => p.t >= lo && p.t < hi && flt.match(p));
+    matchHourly = new Array(C.hours).fill(0); C.packets.forEach(p => { if (flt.match(p)) matchHourly[Math.min(C.hours - 1, Math.floor(p.t / 3600))]++; });
+    $('spacer').style.height = view.length * ROW + 'px'; paintRows(); drawOverview(); setStat(); rangeChip();
+  }
+  function setStat() {
+    const el = $('fstat'), src = $('fin').value.trim();
+    if (!flt.ok) { el.className = 'bad'; el.textContent = '필터 오류: ' + flt.error; return; }
+    el.className = 'ok'; el.innerHTML = (src ? '필터 적용 · ' : '필터 없음 · ') + `<b>${view.length.toLocaleString()}</b> / ${C.packets.length.toLocaleString()} 패킷` + (range ? ' (보기 범위 안)' : '');
+  }
+  let ftimer = null;
+  function applyFilter(src, push) {
+    const f = F.compile(src); $('fin').classList.toggle('bad', !f.ok);
+    if (f.ok) { flt = f; recompute(); if (push && src.trim() && hist[hist.length - 1] !== src.trim()) { hist.push(src.trim()); } hpos = -1; }
+    else { $('fstat').className = 'bad'; $('fstat').textContent = '필터 오류: ' + f.error; }
+  }
+  function setFilter(src) { $('fin').value = src; applyFilter(src, true); showSug(); }
+  function addFilter(expr) { const cur = $('fin').value.trim(); setFilter(!cur ? expr : (/\|\|/.test(cur) ? `(${cur}) && ${expr}` : `${cur} && ${expr}`)); }
+  const CHIPS = [['tcp', 'tcp'], ['udp', 'udp'], ['icmp', 'icmp'], ['dns', 'dns'], ['ntp', 'ntp'], ['tls', 'tls'], ['http', 'http'], ['연결 시도(SYN)', 'tcp.flags.syn == 1 && tcp.flags.ack == 0'], ['거부(RST)', 'tcp.flags.rst == 1'], ['중계소 밖에서 온 것', 'ip.src != 10.7.0.0/16']];
+  function renderChips() {
+    $('chips').innerHTML = '<span class="hint" title="버튼은 필터 문장을 만들어 입력줄에 넣는다">빠른 필터</span>' + CHIPS.map(([l, e], i) => `<button class="chip" data-i="${i}" title="${esc(e)}">${esc(l)}</button>`).join('') + '<button class="chip x" id="fclr">필터 지우기</button><span id="rng"></span>';
+    $('chips').querySelectorAll('.chip[data-i]').forEach(b => b.onclick = () => addFilter(CHIPS[+b.dataset.i][1]));
+    $('fclr').onclick = () => { $('fin').value = ''; range = null; applyFilter('', false); };
+  }
+  function rangeChip() { const r = $('rng'); if (!r) return; r.innerHTML = range ? ` 보기 범위: D${Math.floor(range[0] / 24) + 1} ${String(range[0] % 24).padStart(2, '0')}시 ~ D${Math.floor(range[1] / 24) + 1} ${String(range[1] % 24).padStart(2, '0')}시 <button class="chip x" id="rclr">범위 해제</button>` : ''; if (range) $('rclr').onclick = () => { range = null; recompute(); }; }
+
+  /* 자동완성과 이력 */
+  function showSug() {
+    const v = $('fin').value, caret = $('fin').selectionStart; sugList = F.suggest(v.slice(0, caret)); sugIdx = sugList.length ? 0 : -1;
+    const el = $('sug'); if (!sugList.length) { el.style.display = 'none'; return; }
+    el.innerHTML = sugList.map((s, i) => `<div class="${i === sugIdx ? 'on' : ''}" data-i="${i}">${esc(s.name)}<small>${esc(s.desc)}</small></div>`).join(''); el.style.display = 'block';
+    el.querySelectorAll('div').forEach(d => d.onmousedown = e => { e.preventDefault(); acceptSug(+d.dataset.i); });
+  }
+  function acceptSug(i) { const s = sugList[i]; if (!s) return; const inp = $('fin'), caret = inp.selectionStart, head = inp.value.slice(0, caret), tail = inp.value.slice(caret); inp.value = head.slice(0, head.length - s.replace.length) + s.name + ' ' + tail; $('sug').style.display = 'none'; applyFilter(inp.value, false); inp.focus(); }
+  function bindFilterInput() {
+    const inp = $('fin');
+    inp.addEventListener('input', () => { clearTimeout(ftimer); ftimer = setTimeout(() => applyFilter(inp.value, false), 140); showSug(); });
+    inp.addEventListener('blur', () => setTimeout(() => { $('sug').style.display = 'none'; }, 120));
+    inp.addEventListener('keydown', e => {
+      const open = $('sug').style.display === 'block';
+      if (e.key === 'Tab' && open) { e.preventDefault(); acceptSug(sugIdx); }
+      else if (e.key === 'ArrowDown' && open) { e.preventDefault(); sugIdx = (sugIdx + 1) % sugList.length; paintSug(); }
+      else if (e.key === 'ArrowUp' && open) { e.preventDefault(); sugIdx = (sugIdx - 1 + sugList.length) % sugList.length; paintSug(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); if (hist.length) { hpos = hpos < 0 ? hist.length - 1 : Math.max(0, hpos - 1); inp.value = hist[hpos]; applyFilter(inp.value, false); } }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); if (hpos >= 0) { hpos++; inp.value = hpos >= hist.length ? '' : hist[hpos]; if (hpos >= hist.length) hpos = -1; applyFilter(inp.value, false); } }
+      else if (e.key === 'Enter') { e.preventDefault(); $('sug').style.display = 'none'; clearTimeout(ftimer); applyFilter(inp.value, true); }
+      else if (e.key === 'Escape') { $('sug').style.display = 'none'; inp.blur(); }
+    });
+  }
+  function paintSug() { $('sug').querySelectorAll('div').forEach((d, i) => d.classList.toggle('on', i === sugIdx)); }
+
+  /* ── 개요 그래프(회선 맥박) ── */
+  function drawOverview() {
+    const cv = $('ov'), dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; if (!W) return;
+    cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext('2d'); g.scale(dpr, dpr); g.clearRect(0, 0, W, H);
+    const pad = 46, bw = (W - pad - 14) / C.hours, top = 24, bot = H - 20, max = Math.max(...C.hourly, 1), hot = !flt.empty, dim = 'rgba(244,239,228,.5)';
+    g.font = '13px "Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif'; g.fillStyle = dim;
+    for (let d = 0; d < 3; d++) { g.fillText(`D${d + 1} ${G.DAYWORD[d]}`, pad + d * 24 * bw + 6, 17); g.fillStyle = 'rgba(244,239,228,.12)'; g.fillRect(pad + d * 24 * bw, 4, 1, bot - 2); g.fillStyle = dim; }
+    for (let h = 0; h < C.hours; h += 6) g.fillText(String(h % 24), pad + h * bw + 1, bot + 16);
+    g.fillText(String(max), 8, top + 10); g.fillText('0', 24, bot);
+    if (range) { g.fillStyle = 'rgba(159,211,255,.16)'; g.fillRect(pad + range[0] * bw, 4, (range[1] - range[0] + 1) * bw, bot); }
+    const pts = [];
+    for (let h = 0; h < C.hours; h++) {
+      const x = pad + h * bw, th = Math.max(1, (C.hourly[h] / max) * (bot - top)), mh = matchHourly[h] ? Math.max(3, (matchHourly[h] / max) * (bot - top)) : 0;
+      g.fillStyle = hot ? 'rgba(244,239,228,.13)' : 'rgba(244,239,228,.34)'; g.fillRect(x + 1, bot - th, bw - 2, th);
+      if (hot && mh) { g.fillStyle = '#F2B257'; g.fillRect(x + 1, bot - mh, bw - 2, mh); }
+      pts.push([x + bw / 2, bot - (hot ? mh : th)]);
+    }
+    g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.strokeStyle = hot ? 'rgba(244,239,228,.85)' : 'rgba(244,239,228,.55)'; g.lineWidth = 1.5; g.stroke();
+    cv._geo = { pad, bw };
+  }
+  function hourAt(e) { const cv = $('ov'), r = cv.getBoundingClientRect(), g = cv._geo; if (!g) return 0; const sx = r.width / cv.clientWidth; return Math.max(0, Math.min(C.hours - 1, Math.floor(((e.clientX - r.left) / sx - g.pad) / g.bw))); }
+  function bindOverview() {
+    const cv = $('ov');
+    cv.addEventListener('mousedown', e => { dragFrom = hourAt(e); range = [dragFrom, dragFrom]; recompute(); });
+    cv.addEventListener('mousemove', e => {
+      const h = hourAt(e); $('ovinfo').textContent = `D${Math.floor(h / 24) + 1} ${String(h % 24).padStart(2, '0')}시 · 전체 ${C.hourly[h]} · 필터 일치 ${matchHourly[h] || 0}  (끌어서 범위 선택, 두 번 눌러 해제)`;
+      if (dragFrom != null && e.buttons) { range = [Math.min(dragFrom, h), Math.max(dragFrom, h)]; recompute(); }
+    });
+    window.addEventListener('mouseup', () => { dragFrom = null; });
+    cv.addEventListener('dblclick', () => { range = null; recompute(); });
+    window.addEventListener('resize', () => { fit(); drawOverview(); paintRows(); });
+  }
+
+  /* ── 패킷 목록(필요한 줄만 그림) ── */
+  function rowHtml(p, i) {
+    const pr = (p.app || p.transport).toUpperCase(), isMk = marks.has(p.no);
+    return `<div class="row${sel && sel.no === p.no ? ' sel' : ''}${isMk ? ' mk' : ''}${p.flags && p.flags.rst ? ' rst' : ''}" style="top:${i * ROW}px" data-no="${p.no}"><span>${p.no}</span><span>${G.fmtTime(p.t)}</span><span title="${esc(G.zoneOf(p.src))}">${p.src}</span><span title="${esc(G.zoneOf(p.dst))}">${p.dst}</span><span class="p-${pr}">${pr}</span><span>${p.len}</span><span>${esc(p.info)}</span></div>`;
+  }
+  function paintRows() {
+    const L = $('list'), top = L.scrollTop, h = L.clientHeight, a = Math.max(0, Math.floor(top / ROW) - 6), z = Math.min(view.length, Math.ceil((top + h) / ROW) + 6);
+    let html = ''; for (let i = a; i < z; i++) html += rowHtml(view[i], i); $('spacer').innerHTML = html;
+  }
+  function select(p, scroll) { sel = p; hl = null; openState = new Map(); paintRows(); detail(); if (scroll) { const i = view.indexOf(p); if (i >= 0) { const L = $('list'); if (i * ROW < L.scrollTop || (i + 1) * ROW > L.scrollTop + L.clientHeight - 6) L.scrollTop = Math.max(0, i * ROW - 3 * ROW); } } }
+  function bindList() {
+    const L = $('list'); L.addEventListener('scroll', paintRows);
+    L.addEventListener('click', e => { const r = e.target.closest('.row'); if (r) { select(C.packets[+r.dataset.no - 1]); L.focus(); } });
+    L.addEventListener('dblclick', e => { const r = e.target.closest('.row'); if (r) toggleMark(+r.dataset.no); });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && MODE === 'screen' && $('sug').style.display !== 'block') { setMode('desk'); return; }
+      if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+      if (e.key === 'm' || e.key === 'M') { if (sel) toggleMark(sel.no); }
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { if (!view.length) return; e.preventDefault(); const i = sel ? view.indexOf(sel) : -1, n = Math.max(0, Math.min(view.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1))); select(view[n], true); }
+    });
+  }
+  function jumpTo(no) {
+    const p = C.packets[no - 1]; if (!p) return;
+    if (!view.includes(p)) { $('fin').value = ''; range = null; applyFilter('', false); }
+    select(p, true); const i = view.indexOf(p); if (i >= 0) $('list').scrollTop = Math.max(0, i * ROW - 3 * ROW);
+  }
+
+  /* ── 상세와 바이트 ── */
+  function detail() {
+    const dt = $('detail'), keep = dt.scrollTop;
+    if (!sel) { dt.innerHTML = '<div class="empty">줄을 눌러 고른다. 필드를 누르면 아래 바이트에서 그 부분이 밝아진다.</div>'; $('bytes').innerHTML = ''; $('selbtns').innerHTML = ''; return; }
+    curD = B.dissect(sel, G.zoneOf);
+    dt.innerHTML = tree(curD.tree, ''); dt.scrollTop = keep;
+    dt.querySelectorAll('.tl').forEach(el => el.onclick = () => {
+      const id = el.dataset.id, kids = el.dataset.k === '1'; if (kids) openState.set(id, !(openState.has(id) ? openState.get(id) : defOpen(id)));
+      hl = el.dataset.r ? el.dataset.r.split(',').map(Number) : null; detail();
+    });
+    $('selbtns').innerHTML = `<button data-a="rip" title="진단서의 공격자 IP에 이 줄의 출발지를 적는다">→IP</button><button data-a="rt" title="진단서의 첫 증거 시각에 이 줄을 적는다">→시각</button><button data-a="mk">${marks.has(sel.no) ? '마크 해제' : '마크'}(M)</button><button data-a="src">출발지로 필터</button><button data-a="dst">목적지로 필터</button>` + (sel.sport ? '<button data-a="port">목적지 포트로 필터</button>' : '');
+    $('selbtns').querySelectorAll('button').forEach(b => b.onclick = () => {
+      const a = b.dataset.a; if (a === 'rip') { $('rip').value = sel.src; b.textContent = '적었다 ✓'; } else if (a === 'rt') { firstEv = sel; $('rt').textContent = `${G.fmtTime(sel.t)} (No.${sel.no})`; b.textContent = '적었다 ✓'; } else if (a === 'mk') toggleMark(sel.no); else if (a === 'src') addFilter(`ip.src == ${sel.src}`); else if (a === 'dst') addFilter(`ip.dst == ${sel.dst}`); else if (a === 'port') addFilter(`${sel.transport}.dstport == ${sel.dport}`);
+    });
+    bytes();
+  }
+  const defOpen = id => id.split('.').length > 1 ? true : (+id >= 2);
+  function tree(nodes, path) {
+    return nodes.map((n, i) => {
+      const id = path + i, k = n.children.length, open = openState.has(id) ? openState.get(id) : defOpen(id), on = hl && n.range && n.range[0] === hl[0] && n.range[1] === hl[1];
+      return `<div class="tn"><div class="tl${on ? ' on' : ''}" data-id="${id}" data-k="${k ? 1 : 0}" data-r="${n.range ? n.range.join(',') : ''}">${k ? (open ? '▾' : '▸') : '·'} ${esc(n.title)}</div>${k && open ? `<div class="tc">${tree(n.children, id + '.')}</div>` : ''}</div>`;
+    }).join('');
+  }
+  function bytes() {
+    const b = curD.bytes, a = hl ? hl[0] : -1, z = hl ? hl[0] + hl[1] : -1; let out = '';
+    for (let o = 0; o < b.length; o += 16) {
+      let hx = '', asc = '';
+      for (let j = 0; j < 16; j++) {
+        const i = o + j; if (i >= b.length) { hx += '   ' + (j === 7 ? ' ' : ''); continue; }
+        const inH = i >= a && i < z, h = b[i].toString(16).padStart(2, '0'), c = b[i] >= 32 && b[i] < 127 ? esc(String.fromCharCode(b[i])) : '.';
+        hx += (inH ? `<span class="hl">${h}</span>` : h) + ' ' + (j === 7 ? ' ' : ''); asc += inH ? `<span class="hl">${c}</span>` : c;
+      }
+      out += `<span class="off">${o.toString(16).padStart(4, '0')}</span>  ${hx} ${asc}\n`;
+    }
+    $('bytes').innerHTML = out;
+  }
+
+  /* ── 마크 ── */
+  function toggleMark(no) { if (marks.has(no)) marks.delete(no); else marks.set(no, ''); renderMarks(); paintRows(); if (sel && sel.no === no) detail(); }
+  function renderMarks() {
+    const el = $('marks'); if (!marks.size) { el.innerHTML = '<div class="dev">줄을 두 번 누르거나 M 키로 마크한다.</div>'; return; }
+    el.innerHTML = [...marks.entries()].sort((a, b) => a[0] - b[0]).map(([no, note]) => { const p = C.packets[no - 1]; return `<div class="mrow"><a data-j="${no}">No.${no}</a><span class="dev">${G.fmtTime(p.t).slice(0, 11)}</span><input data-n="${no}" value="${esc(note)}" placeholder="메모"><a data-x="${no}">✕</a></div>`; }).join('');
+    el.querySelectorAll('[data-j]').forEach(a => a.onclick = () => jumpTo(+a.dataset.j)); el.querySelectorAll('[data-x]').forEach(a => a.onclick = () => toggleMark(+a.dataset.x));
+    el.querySelectorAll('input').forEach(i => i.oninput = () => marks.set(+i.dataset.n, i.value));
+  }
+
+  /* ── 진단서와 해설 ── */
+  function renderReport() {
+    $('rv').innerHTML = '<option value="">— 판정 고르기 —</option>' + G.VERDICTS.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('');
+    $('ra').innerHTML = '<option value="">— 조치 고르기 —</option>' + G.ACTIONS.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('');
+    $('rip').value = ''; $('rt').textContent = '—';
+  }
+  function submit() {
+    const r = { verdict: $('rv').value, ip: $('rip').value.trim(), t: firstEv ? firstEv.t : null, action: $('ra').value };
+    if (!r.verdict || !r.action) { $('rmsg').textContent = '판정과 조치를 골라야 제출할 수 있다.'; return; }
+    $('rmsg').textContent = '';
+    submitted = true; const T = C.truth, res = G.gradeReport(C, r), vl = Object.fromEntries(G.VERDICTS), al = Object.fromEntries(G.ACTIONS);
+    const mark = ok => ok ? '<span class="ok">맞음</span>' : '<span class="bad">틀림</span>';
+    let h = `<h2>${$('cexam').checked ? (res.full ? '정확하다' : res.all ? '진단은 맞았다(시각이 어긋남)' : '틀린 항목이 있다') : '진단서를 제출했다'}</h2>`;
+    if (!$('cexam').checked) h += '<p>값은 받았다. 맞았는지는 며칠 뒤에 알게 된다. (시험 모드를 켜면 바로 보여 준다)</p>';
+    else {
+      h += `<table><tr><td>판정</td><td>${esc(vl[r.verdict])}</td><td>${mark(res.verdict)}</td></tr><tr><td>공격자 IP</td><td>${esc(r.ip || '(비움)')}</td><td>${mark(res.ip)}${T.attackerIp ? ` · 정답 <code>${T.attackerIp}</code>` : ''}</td></tr>`
+        + `<tr><td>첫 증거 시각</td><td>${firstEv ? G.fmtTime(firstEv.t) : '(비움)'}</td><td>${T.incStart != null ? mark(res.time) + ` · 정답 ${G.fmtTime(T.incStart)} 근처(±10분)` : '해당 없음'}</td></tr>`
+        + `<tr><td>조치</td><td>${esc(al[r.action])}</td><td>${mark(res.action)}</td></tr></table>`;
+      h += `<h2 class="s">무슨 일이었나</h2><p>${esc(T.story)}</p>`;
+      if (T.technique) h += `<p>공격 기법: <code>${T.technique[0]}</code> ${esc(T.technique[1])}</p>`;
+      if (T.ports) h += `<p>두드린 포트: ${T.ports.sort((a, b) => a - b).join(', ')}${T.openPorts.length ? ` · 응답한(열린) 포트: <b>${T.openPorts.join(', ')}</b>` : ' · 열린 포트 없음'} · 증거 패킷 ${T.nos.length}개 (No.${Math.min(...T.nos)} ~ ${Math.max(...T.nos)})</p>`;
+      h += `<h2 class="s">이렇게 찾을 수 있었다</h2><p>필터 <code>${esc(T.hint)}</code></p><p>${esc(T.hintWhy)}</p><span class="btn" id="mhint">이 필터 적용해 보기</span>`;
+    }
+    h += '<span class="btn" id="mnew">새 사건</span><span class="btn" id="mclose">닫기</span>';
+    $('mbox').innerHTML = h; $('modal').style.display = 'block';
+    $('mclose').onclick = () => { $('modal').style.display = 'none'; if (EMBED) parent.postMessage({ type: 'packet-done', ok: res.all, full: res.full, seed: C.seed }, '*'); }; $('mnew').onclick = () => { $('modal').style.display = 'none'; newCase($('ctype').value, null); };
+    if ($('mhint')) $('mhint').onclick = () => { $('modal').style.display = 'none'; range = null; setFilter(T.hint); };
+  }
+
+  /* ── 시작 ── */
+  function savePcap() { const u = B.toPcap(C.packets, 1760000000), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([u], { type: 'application/vnd.tcpdump.pcap' })); a.download = `line-stethoscope-${C.seed}.pcap`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+  function init() {
+    placeFrame(); placeClip(); fit(); setTimeout(() => $('scene').classList.add('anim'), 50);   // 첫 배치는 움직이지 않게
+    $('screen').addEventListener('pointerdown', startWork); $('fin').addEventListener('focus', startWork);
+    $('zoombtn').onclick = () => setMode(MODE === 'screen' ? 'desk' : 'screen'); if (EMBED) { $('devctl').style.display = 'none'; $('closebtn').style.display = 'block'; $('closebtn').onclick = () => parent.postMessage({ type: 'packet-cancel' }, '*'); }
+    renderChips(); bindFilterInput(); bindOverview(); bindList();
+    $('cnew').onclick = () => newCase($('ctype').value, $('cseed').value.trim() ? +$('cseed').value : null);
+    $('cpcap').onclick = savePcap; $('rsub').onclick = submit;
+    $('rpick').onclick = () => { if (sel) $('rip').value = sel.src; };
+    $('rtpick').onclick = () => { if (sel) { firstEv = sel; $('rt').textContent = `${G.fmtTime(sel.t)} (No.${sel.no})`; } };
+    const type = P0.get('type') || 'scan'; $('ctype').value = type;
+    newCase(type, P0.get('seed') ? +P0.get('seed') : null);
+    window.__lab = { setMode, mode: () => MODE, C: () => C, view: () => view, setFilter, select: no => select(C.packets[no - 1]), range: r => { range = r; recompute(); }, submit, jumpTo, state: () => ({ sel, range, marks: [...marks.keys()], flt: flt.ok }) };
+  }
+  document.fonts && document.fonts.ready ? document.fonts.ready.then(init) : init();
+})();

@@ -175,6 +175,7 @@
   <div id="held"></div>
 </div>
 <script src="v3/repair/data.js"></script>
+<script src="v3/merchant.js"></script>
 <script src="v3/jobs.js"></script>
 <script>
 const R = window.RV3, $ = id => document.getElementById(id);
@@ -196,17 +197,7 @@ const E = R.eye;
 const NAME = { motor: '모터', pulley: '힘줄', chip: '칩', connector: '단자', ...E.names };
 const STAT = { motor: '힘', pulley: '정밀', chip: '반응', connector: '감각', ...E.stats };
 const SHORT = { ...NAME, lens: '렌즈', iris: '조리개', focus: '모터', signal: '단자' };   // 측정기 화면·지침서 칸처럼 좁은 곳
-const MODELS = {
-  'M-40': { slot: 'motor', base: 48, heat: 3, price: 120, img: 'part-motor' },
-  'M-60': { slot: 'motor', base: 64, heat: 4, price: 200, img: 'part2-motor' },
-  'P-35': { slot: 'pulley', base: 42, heat: 2, price: 90, img: 'part-pulley' },
-  'P-50': { slot: 'pulley', base: 56, heat: 3, price: 150, img: 'part2-pulley' },
-  'C-20': { slot: 'chip', base: 52, heat: 3, price: 150, img: 'part-chip' },
-  'C-12': { slot: 'chip', base: 68, heat: 4, price: 240, img: 'part2-chip' },
-  'N-05': { slot: 'connector', base: 40, heat: 1, price: 80, img: 'part-connector' },
-  'N-03': { slot: 'connector', base: 55, heat: 2, price: 140, img: 'part2-connector' },
-  ...E.models,
-};
+const MODELS = MERCH.MODELS;   // 모델·가격·등급·값 계산은 v3/merchant.js(메인 화면과 같이 씀)
 // 그림이 아직 없는 모델(ready:false)은 같은 칸 첫째 모델 그림을 대신 쓴다
 const imgOf = model => { const m = MODELS[model]; return m.ready === false ? Object.values(MODELS).find(x => x.slot === m.slot && x.ready !== false).img : m.img; };
 const REVS_ARM = {
@@ -215,17 +206,12 @@ const REVS_ARM = {
   C: { req: { motor: 50, pulley: 40, chip: 55, connector: 35 }, heat: 14, stock: ['M-60', 'P-50', 'C-12', 'N-03'], fee: 400, tab: 'blue' },
 };
 let SLOTS, REVS, PROBLEMS, REQUESTS, C = null;   // 지금 종류(의수/의안)의 설정. applyKind가 채운다
-const TIERS = [['새것', 1, 1], ['A', 0.85, 0.95], ['B', 0.70, 0.84], ['C', 0.55, 0.69], ['고물', 0.35, 0.54]];
-const tierOf = c => (TIERS.find(([, lo]) => c >= lo - 1e-9) || TIERS[4])[0];
+const { TIERS, tierOf, priceOf, newPart, randTier, val } = MERCH;
 const RISK = { '새것': 0, 'A': 0.03, 'B': 0.08, 'C': 0.18, '고물': 0.35 };
-function val(p) { if (!p) return 0; if (p.bent) return MODELS[p.model].base * p.cond * 0.4; return MODELS[p.model].base * p.cond * (1 - 0.25 * (p.dirt || 0)) * (1 + (p.tune || 0)); }
 function heat(p) { if (!p) return 0; const t = p.tune || 0; return MODELS[p.model].heat * (t > 0 ? 1 + 5 * t + 30 * t * t : 1 + 2 * t); }
 const tuneMax = p => Math.max(0, Math.round((0.20 * p.cond - 0.05) * 100) / 100);   // 상태가 나쁠수록 덜 올라감
-const priceOf = (m, c) => Math.round(MODELS[m].price * (0.15 + 0.85 * c * c) / 5) * 5;
 const eul = w => (w.charCodeAt(w.length - 1) - 0xAC00) % 28 ? '을' : '를';   // 받침에 따라 을/를
 const pick1 = a => a[Math.floor(Math.random() * a.length)], rnd = (a, b) => a + Math.random() * (b - a);
-function newPart(model, cond) { cond = Math.round(cond * 100) / 100; return { model, cond, tune: 0, dirt: 0, price: priceOf(model, cond), known: false }; }
-function randTier() { const r = Math.random(); const t = r < 0.15 ? TIERS[0] : r < 0.35 ? TIERS[1] : r < 0.65 ? TIERS[2] : r < 0.88 ? TIERS[3] : TIERS[4]; return rnd(t[1], t[2]); }
 
 /* 재고(이 페이지를 연 동안 유지). 처음 부위마다 4개, 일감마다 2개씩 들어옴(상인 대신 임시) */
 const STOCK = [];
@@ -278,6 +264,8 @@ function applyKind(id) {
   buildTabs();
 }
 const EMBED = new URLSearchParams(location.search).get('embed') === '1';
+const CAP = +(new URLSearchParams(location.search).get('cap')) || 99;   // 서랍 칸 수(메인 화면에서 넘겨줌)
+if (EMBED) { const sj = new URLSearchParams(location.search).get('stock'); if (sj) { STOCK.length = 0; JSON.parse(sj).forEach(x => STOCK.push(x)); } else STOCK.length = 0; }   // 메인 화면의 서랍을 그대로 쓴다
 const TONE = new URLSearchParams(location.search).get('t') || 'polite', WHO = new URLSearchParams(location.search).get('who') || '손님';   // 손님 말투(jobs.js)   // 메인 화면 안에서 열렸는지
 let st;
 function newJob(pi, ri, kind) {
@@ -292,7 +280,7 @@ function newJob(pi, ri, kind) {
   const rq = ri != null ? (ri >= 0 ? REQUESTS[ri] : null) : (Math.random() < 0.3 ? pick1(REQUESTS) : null);
   st = { revK, arm, pr, rq, patience: 6, open: false, opened: false, screws: [0, 0, 0, 0].map(() => ({ out: false, stripped: false })), side: C.id === 'eye' ? 'front' : 'back', lit: false, flipping: false,
          spent: 0, custParts: [], done: false, page: null, worn: Math.random() < 0.4, meterTarget: null, bit: null, picked: null, boxTab: SLOTS[0], boxPage: 0 };
-  restock(2);
+  if (!EMBED) restock(2);                                     // 단독 실행일 때만 상인 대신 임시로 채움
   const L = C.id === 'arm' ? JOBS.lines : JOBS.eye.lines, pi2 = PROBLEMS.indexOf(pr), ri2 = REQUESTS.indexOf(rq);
   $('quote').innerHTML = `<small>${WHO}</small>“${L.sym[pi2][TONE]}${rq ? ' ' + L.req[ri2][TONE] : ''}”` + (rq ? `<div class="rqn">요청: ${STAT[rq.sl]} 기준보다 ${rq.add} 더</div>` : '');
   $('plate').src = `v3/repair/${st.worn ? 'plate-worn' : 'plate'}.png`;
@@ -423,7 +411,7 @@ function setTool(t) {
 
 /* 인내·돈 */
 function say(t) { $('msg').textContent = t; }
-function status() { $('status').innerHTML = `손님 인내 <span class="pt">${'●'.repeat(Math.max(0, st.patience))}${'○'.repeat(Math.max(0, 6 - st.patience))}</span><br>쓴 재고 ₩${st.spent}`; }
+function status() { $('status').innerHTML = `손님 인내 <span class="pt">${'●'.repeat(Math.max(0, st.patience))}${'○'.repeat(Math.max(0, 6 - st.patience))}</span><br>${EMBED ? `서랍 ${STOCK.length}/${CAP}칸` : `쓴 재고 ₩${st.spent}`}`; }
 function measureCost() { st.patience = Math.max(0, st.patience - 1); if (st.patience === 0) say('손님이 시계를 본다.'); status(); }
 
 /* 측정기 화면 */
@@ -596,16 +584,17 @@ function showBill() {
   const bill = R.querySelector('.bill');
   const draw = () => {
     const bought = st.custParts.filter(p => p.bought).reduce((a, p) => a + offer(p), 0); st.boughtSum = bought;
-    const net = r.pay - st.spent - bought;
-    bill.innerHTML = (r.ok ? `일감 ₩${r.fee} + 웃돈 ₩${r.tipW} − 쓴 재고 ₩${st.spent}` : `못 고침 · 쓴 재고 ₩${st.spent}`)
+    const charge = EMBED ? 0 : st.spent;                      // 메인 화면에서는 부품을 주문할 때 이미 값을 냈으니 쓸 때는 다시 빼지 않는다
+    const net = r.pay - charge - bought;
+    bill.innerHTML = (r.ok ? `일감 ₩${r.fee} + 웃돈 ₩${r.tipW}${EMBED ? '' : ` − 쓴 재고 ₩${st.spent}`}` : `못 고침${EMBED ? '' : ` · 쓴 재고 ₩${st.spent}`}`)
       + (bought ? ` − 사들인 부품 ₩${bought}` : '') + ` = <b>₩${net}</b>` + (r.ok ? ` · 다시 고장 날 확률 ${Math.round(r.risk * 100)}%` : ' · 불만 손님으로 다시 옴')
-      + (usable.length ? `<br>뺀 손님 부품: ` + usable.map(p => p.bought ? `${p.model} 샀다` : `${p.model} <span class="buy" data-i="${st.custParts.indexOf(p)}">₩${offer(p)}에 사들이기</span>`).join(' · ')
+      + (usable.length ? `<br>뺀 손님 부품: ` + usable.map(p => p.bought ? `${p.model} 샀다` : (STOCK.length >= CAP ? `${p.model} <span style="opacity:.55">서랍 가득</span>` : `${p.model} <span class="buy" data-i="${st.custParts.indexOf(p)}">₩${offer(p)}에 사들이기</span>`)).join(' · ')
         + ` <span style="opacity:.6">(사지 않은 것은 손님이 가져간다)</span>` : '')
       + `<br><span class="btn" id="finish">${EMBED ? '가게로 돌아가기' : '다음 일감'}</span>`;
-    bill.querySelectorAll('.buy').forEach(b => b.onclick = e => { e.stopPropagation(); const p = st.custParts[+b.dataset.i]; p.bought = true;
+    bill.querySelectorAll('.buy').forEach(b => b.onclick = e => { e.stopPropagation(); const p = st.custParts[+b.dataset.i]; if (STOCK.length >= CAP) return; p.bought = true;
       STOCK.push({ ...p, orig: false, price: priceOf(p.model, p.cond) }); draw(); });
     $('finish').onclick = e => { e.stopPropagation();
-      if (EMBED) parent.postMessage({ type: 'repair-done', ok: r.ok, net, line: r.ok ? JOBS.lines.ok[TONE] : JOBS.lines.fail[TONE], risk: r.risk }, '*');
+      if (EMBED) parent.postMessage({ type: 'repair-done', ok: r.ok, net, line: r.ok ? JOBS.lines.ok[TONE] : JOBS.lines.fail[TONE], risk: r.risk, stock: STOCK }, '*');
       else newJob(null); };
   };
   draw(); bill.classList.add('on');
