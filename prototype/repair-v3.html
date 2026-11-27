@@ -174,6 +174,7 @@
   <div id="result" class="t"></div>
   <div id="held"></div>
 </div>
+<script src="v3/sfx.js"></script>
 <script src="v3/repair/data.js"></script>
 <script src="v3/merchant.js"></script>
 <script src="v3/jobs.js"></script>
@@ -479,6 +480,7 @@ function removePart(sl) {
   st.arm[sl] = null; buildOverlays(); liftOut(sl, old); status(); renderBox(); syncMag();
 }
 function insertPart(sl, p) {
+  SFX.play('plug');
   if (MODELS[p.model].slot !== sl) { say(`${p.model}은 ${NAME[sl]} 자리에 맞지 않는다.`); return; }
   const fromCust = st.custParts.includes(p);
   if (fromCust) { st.custParts.splice(st.custParts.indexOf(p), 1); st.arm[sl] = p; st.picked = null; buildOverlays(); slotFlash(sl); status(); renderBox(); syncMag(); return; }   // 손님 부품을 도로 끼움(값 없음)
@@ -535,7 +537,7 @@ scene.addEventListener('click', e => {
     if (!st.bit) { toggleBits(); return; }
     const sc = st.screws[si], el = $('sc' + si);
     if (st.bit !== C.bit) { sc.stripped = true; el.style.filter = 'sepia(1) saturate(3) hue-rotate(-20deg) brightness(.8)'; measureCost(); say('비트가 맞지 않아 나사 머리가 뭉개졌다.'); syncMag(); return; }
-    const dur = sc.stripped ? 1.6 : 0.6; el.style.transitionDuration = dur + 's'; sc.out = !sc.out; renderScrews(); say('');
+    const dur = sc.stripped ? 1.6 : 0.6; el.style.transitionDuration = dur + 's'; sc.out = !sc.out; SFX.play('screw'); setTimeout(() => SFX.play('screw'), dur * 500); renderScrews(); say('');
     if (!sc.out && st.opened && st.screws.every(s => !s.out)) setTimeout(testRun, dur * 1000 + 200);
     setTimeout(syncMag, dur * 1000 + 50); return;
   }
@@ -556,6 +558,7 @@ scene.addEventListener('click', e => {
 
 /* 시운전 */
 function testRun() {
+  SFX.play('power');
   st.done = true; setTool(null); syncSide();
   const eye = C.id === 'eye'; if (!eye) $('armwrap').classList.add('shake');
   let pre = 0; if (eye) { say(''); swapSide(true, () => runLight()); pre = 260 + 300 + 2200; }   // 의안: 앞면으로 뒤집어 빛 시험을 보여 준 뒤 결과판
@@ -670,7 +673,7 @@ function probeTo(x, y, done) {
     if (u < 1) probeAnim = requestAnimationFrame(step); else probeAnim = null;
   };
   probeAnim = requestAnimationFrame(step);
-  clearTimeout(probeTimer); probeTimer = setTimeout(() => { if (probeAnim) cancelAnimationFrame(probeAnim); probeAnim = null; step(t0 + dur); if (probeAnim) { cancelAnimationFrame(probeAnim); probeAnim = null; } if (done) done(); }, dur + 90);   // 끝나면 남은 움직임을 끊고 꽂힌 자리에 고정(두 번 꽂히는 움직임 방지)   // 움직임과 상관없이 시간이 되면 꽂힌 상태로 값 표시
+  clearTimeout(probeTimer); probeTimer = setTimeout(() => { if (probeAnim) cancelAnimationFrame(probeAnim); probeAnim = null; step(t0 + dur); if (probeAnim) { cancelAnimationFrame(probeAnim); probeAnim = null; } SFX.play('beep'); if (done) done(); }, dur + 90);   // 끝나면 남은 움직임을 끊고 꽂힌 자리에 고정(두 번 꽂히는 움직임 방지)   // 움직임과 상관없이 시간이 되면 꽂힌 상태로 값 표시
 }
 function probeAt(el, done) { const r = el.getBoundingClientRect(); probeTo((r.left + r.width / 2 - ox) / k, (r.top + r.height / 2 - oy) / k, done); }
 function pullProbes() { for (const c of ['R', 'B']) { $('pr' + c).style.display = 'none'; $('cb' + c).removeAttribute('d'); } if (st) { st.meterTarget = null; } meterShow(null); }

@@ -73,6 +73,11 @@
   #startbtn { padding: 12px 40px; font-size: 26px; font-weight: 800; color: #07110d; background: var(--ok); border: 0; border-radius: 12px; box-shadow: 0 6px 0 rgba(0,0,0,.4); } #startbtn:hover { filter: brightness(1.08); }
   #sbtut { margin-top: 16px; padding: 6px 18px; font-size: 18px; color: var(--amber); background: transparent; border: 1.5px solid var(--amber); border-radius: 10px; } #sbtut:hover { background: rgba(242,178,87,.12); }
   #scene.tutorial #sbtut { display: none; }
+  body.night #sbtut, body.night #ctut { display: none; }   /* 밤 분석(가게에서 엶)에는 튜토리얼이 없다: 연습 사건으로 바뀌면 맡은 기기를 잃는다 */
+  /* 제출 도장(11-27): 클립보드가 살짝 흔들린다 */
+  #clip.thud { animation: thud .28s ease-out; } @keyframes thud { 0% { translate: 0 0; } 25% { translate: 0 5px; } 55% { translate: 0 -2px; } 100% { translate: 0 0; } }
+  #fstat b { display: inline-block; min-width: 3.2em; text-align: right; }
+  #qs .nq { margin: 6px 0 0; font-size: 15px; opacity: .6; }
   /* 튜토리얼: 노트북 아래(경첩·키보드 자리)에 안내 띠, 할 곳에 호박색 테두리 */
   #coach { left: 22px; top: 944px; width: 1448px; height: 116px; z-index: 70; display: none; background: rgba(18,22,32,.97); border: 2px solid var(--amber); border-radius: 14px; padding: 12px 20px; box-sizing: border-box; box-shadow: 0 8px 0 rgba(0,0,0,.4); }
   #ctext { font-size: 19px; line-height: 1.55; height: 62px; overflow: hidden; } #ctext b { color: var(--amber); } #ctext code { font: 16px var(--mono); color: var(--ok); }
@@ -158,6 +163,7 @@
   <div id="coach"><div id="ctext"></div><div class="cb"><span id="cstep"></span><button id="cnext">다음</button><button id="coff">튜토리얼 끄기</button></div></div>
   <div id="modal"><div id="mbox"></div></div>
 </div>
+<script src="v3/sfx.js"></script>
 <script src="v3/analyzer-frame.js"></script>
 <script src="v3/analyzer-frame-s1.js"></script>
 <script src="v3/clipboard.js"></script>

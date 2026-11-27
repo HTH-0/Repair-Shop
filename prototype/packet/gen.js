@@ -134,7 +134,7 @@
     sink.sort((a, b) => a.t - b.t); sink.forEach((p, i) => { p.no = i + 1; });
     if (truth.evidence) truth.nos = truth.evidence.map(p => p.no);
     const hourly = new Array(HOURS).fill(0); sink.forEach(p => { hourly[Math.min(HOURS - 1, Math.floor(p.t / 3600))]++; });
-    return { seed, type, grade, device: dev, packets: sink, hours: HOURS, hourly, truth, statement: statement(R, type, truth, grade) };
+    return { seed, type, grade, device: dev, packets: sink, hours: HOURS, hourly, truth, statement: statement(R, type, truth, grade, model) };
   }
 
   /* ── 손님 진술(Claude 초안, 본인 검토 전) ── */
@@ -144,10 +144,11 @@
     if (sense === 'rough') return `${DAYWORD[d]} ${period(h)}쯤`;
     const other = d > 0 ? d - 1 : d + 1; return `${DAYWORD[Math.min(d, other)]}나 ${DAYWORD[Math.max(d, other)]}, ${period(h)}쯤`;
   }
-  function statement(R, type, T, grade) {
+  function statement(R, type, T, grade, model) {
+    const part = model === 'EY-3' ? '눈앞 화면이' : '팔이';   // 의안(EY-3)은 팔이 아니라 눈앞 화면
     const sense = R() < 0.34 ? 'exact' : R() < 0.5 ? 'rough' : 'vague';
     if (type === 'scan') return {
-      sense, say: '팔이 가끔 멈칫해요. 정보창에 접속 시도 경고도 뜨고요. 해킹당한 건 아닌지 무서워요.',
+      sense, say: `${part} 가끔 멈칫해요. 정보창에 접속 시도 경고도 뜨고요. 해킹당한 건 아닌지 무서워요.`,
       ask: { when: `${timeWords(sense, T.incStart)}이었어요.${sense === 'vague' ? ' 정확히는 기억이 안 나요.' : ''}`, part: grade === 'alley' ? '두어 달 전에 싼 통신 모듈로 바꿨어요. 값이 좋더라고요.' : '새로 단 부품은 없어요. 회사 지급 규격품 그대로예요.', what: '그때는 자고 있었어요. 그래서 더 이상하더라고요.' } };
     return {
       sense: 'rough', say: '정보창에 접속 시도 경고가 가끔 떠요. 해킹당한 건가요? 일에 지장이 커서요.',

@@ -4,6 +4,7 @@
   const G = PacketGen, F = PacketFilter, B = PacketBuild, $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const ROW = 28, EMBED = new URLSearchParams(location.search).get('embed') === '1', P0 = new URLSearchParams(location.search);
+  const NIGHT = P0.get('night') === '1', WHO = P0.get('who') || '손님', FEE = +(P0.get('fee') || 0), PRE = (P0.get('asked') || '').split(',').filter(Boolean);   // 밤 분석(가게에서 엶): 낮에 물은 질문만 메모에 남는다
   let C, view = [], flt = F.compile(''), matchHourly = [], sel = null, range = null, marks = new Map(), hist = [], hpos = -1, asked = {}, firstEv = null, curD = null, hl = null, sugIdx = -1, sugList = [], openState = new Map(), submitted = false, dragFrom = null;
 
   // 장비 틀 그림(art/tools/build_analyzer_frame.py가 v3/analyzer-frame.png·.js를 만든다)의 구멍에 분석 패널을 맞춘다
@@ -43,7 +44,8 @@
     $('cseed').value = C.seed; $('fin').value = ''; flt = F.compile(''); hist = []; hpos = -1;
     const d = C.device; $('dev').innerHTML = `${d.model} (${esc(d.host)}) · fw ${d.fw}<br>${d.ip} · ${esc(d.zone)}<br>캡처 72시간 · ${C.packets.length.toLocaleString()}개 패킷`;
     $('quote').innerHTML = `<small>손님</small>“${esc(C.statement.say)}”`; $('status').innerHTML = `<span class="lb">밤 분석 · 마감 후</span><br>사건 #<b>${C.seed}</b> · <b>${d.model}</b><br><span class="lb">D1 그저께 · D2 어제 · D3 오늘</span>`;
-    $('talk').innerHTML = say('손님', C.statement.say); $('rmsg').textContent = '';
+    $('talk').innerHTML = say(NIGHT ? WHO : '손님', C.statement.say); $('rmsg').textContent = '';
+    if (NIGHT) { for (const k of PRE) if (C.statement.ask[k]) { asked[k] = true; $('talk').insertAdjacentHTML('beforeend', say('나', Q.find(q => q[0] === k)[1]) + say(WHO, C.statement.ask[k])); } }
     $('sbinfo').innerHTML = `사건 #${C.seed} · 기기 ${d.model} · ${d.ip}<br>기록 72시간 · ${C.packets.length.toLocaleString()}개 패킷<div class="q">“${esc(C.statement.say)}”</div>`;
     if (MODE !== 'entry') setMode('entry');   // 새 사건은 다시 노트북 앞(안내 화면)에서 시작   // 밤이라 손님은 없고, 낮에 접수한 진술이 메모로 남아 있다
     renderQs(); renderMarks(); renderReport(); recompute(); detail(); setStat();
@@ -51,6 +53,7 @@
   }
   const Q = [['when', '언제 그랬는지 물어본다'], ['part', '새로 단 부품이 있는지 물어본다'], ['what', '그때 무엇을 하고 있었는지 물어본다']];
   function renderQs() {
+    if (NIGHT) { $('qs').innerHTML = `<p class="nq">${PRE.length ? '' : '낮에 아무것도 묻지 않았다. '}손님은 낮에 돌아갔다. 더 물을 수 없다.</p>`; return; }   // 밤엔 손님이 없다
     $('qs').innerHTML = Q.filter(([k]) => !asked[k]).map(([k, l]) => `<button class="qbtn" data-q="${k}">${l}</button>`).join('');   // 물은 질문은 대화에 남으니 버튼은 없앰
     $('qs').querySelectorAll('button').forEach(b => b.onclick = () => {
       const k = b.dataset.q; asked[k] = true; const lab = Q.find(q => q[0] === k)[1];
@@ -68,13 +71,22 @@
   function setStat() {
     const el = $('fstat'), src = $('fin').value.trim();
     if (!flt.ok) { el.className = 'bad'; el.textContent = '필터 오류: ' + flt.error; return; }
-    el.className = 'ok'; el.innerHTML = (src ? '필터 적용 · ' : '필터 없음 · ') + `<b>${view.length.toLocaleString()}</b> / ${C.packets.length.toLocaleString()} 패킷` + (range ? ' (보기 범위 안)' : '');
+    el.className = 'ok'; el.innerHTML = (src ? '필터 적용 · ' : '필터 없음 · ') + `<b id="fcount">${shownCount.toLocaleString()}</b> / ${C.packets.length.toLocaleString()} 패킷` + (range ? ' (보기 범위 안)' : '');
+    countTo(view.length);
+  }
+  let shownCount = 0, countRaf = null, countEnd = null;
+  function countTo(n) {                                        // 필터를 걸면 남은 패킷 수가 카운터처럼 줄어든다(11-27). 끝값은 타이머로도 꼭 맞춘다(프레임이 안 도는 환경)
+    cancelAnimationFrame(countRaf); clearTimeout(countEnd); const from = shownCount, t0 = performance.now(), dur = Math.abs(n - from) > 20 ? 420 : 0;
+    const put = v => { shownCount = v; const b = $('fcount'); if (b) b.textContent = v.toLocaleString(); };
+    if (!dur) { put(n); return; }
+    const step = () => { const k = Math.max(0, Math.min(1, (performance.now() - t0) / dur)); put(Math.round(from + (n - from) * (1 - Math.pow(1 - k, 3)))); if (k < 1) countRaf = requestAnimationFrame(step); };
+    countRaf = requestAnimationFrame(step); countEnd = setTimeout(() => { cancelAnimationFrame(countRaf); put(n); }, dur + 60);
   }
   let ftimer = null;
   function applyFilter(src, push) {
     const f = F.compile(src); $('fin').classList.toggle('bad', !f.ok);
-    if (f.ok) { flt = f; recompute(); if (push && src.trim() && hist[hist.length - 1] !== src.trim()) { hist.push(src.trim()); } hpos = -1; }
-    else { $('fstat').className = 'bad'; $('fstat').textContent = '필터 오류: ' + f.error; }
+    if (f.ok) { const before = view.length; flt = f; recompute(); if (push && view.length !== before) SFX.play('filter'); if (push && src.trim() && hist[hist.length - 1] !== src.trim()) { hist.push(src.trim()); } hpos = -1; }
+    else { $('fstat').className = 'bad'; $('fstat').textContent = '필터 오류: ' + f.error; if (push) SFX.play('error'); }
   }
   function setFilter(src) { $('fin').value = src; applyFilter(src, true); showSug(); }
   function addFilter(expr) { const cur = $('fin').value.trim(); setFilter(!cur ? expr : (/\|\|/.test(cur) ? `(${cur}) && ${expr}` : `${cur} && ${expr}`)); }
@@ -209,7 +221,7 @@
   }
 
   /* ── 마크 ── */
-  function toggleMark(no) { if (marks.has(no)) marks.delete(no); else marks.set(no, ''); renderMarks(); paintRows(); if (sel && sel.no === no) detail(); }
+  function toggleMark(no) { SFX.play('mark'); if (marks.has(no)) marks.delete(no); else marks.set(no, ''); renderMarks(); paintRows(); if (sel && sel.no === no) detail(); }
   function renderMarks() {
     const el = $('marks'); if (!marks.size) { el.innerHTML = '<div class="dev">줄을 두 번 누르거나 M 키로 마크한다.</div>'; return; }
     el.innerHTML = [...marks.entries()].sort((a, b) => a[0] - b[0]).map(([no, note]) => { const p = C.packets[no - 1]; return `<div class="mrow"><a data-j="${no}">No.${no}</a><span class="dev">${G.fmtTime(p.t).slice(0, 11)}</span><input data-n="${no}" value="${esc(note)}" placeholder="메모"><a data-x="${no}">✕</a></div>`; }).join('');
@@ -227,10 +239,12 @@
     const r = { verdict: $('rv').value, ip: $('rip').value.trim(), t: firstEv ? firstEv.t : null, action: $('ra').value };
     if (!r.verdict || !r.action) { $('rmsg').textContent = '판정과 조치를 골라야 제출할 수 있다.'; return; }
     $('rmsg').textContent = '';
+    SFX.play('stamp'); const cl = $('clip'); cl.classList.remove('thud'); void cl.offsetWidth; cl.classList.add('thud');
     submitted = true; const T = C.truth, res = G.gradeReport(C, r), vl = Object.fromEntries(G.VERDICTS), al = Object.fromEntries(G.ACTIONS);
     const mark = ok => ok ? '<span class="ok">맞음</span>' : '<span class="bad">틀림</span>';
     let h = `<h2>${$('cexam').checked ? (res.full ? '정확하다' : res.all ? '진단은 맞았다(시각이 어긋남)' : '틀린 항목이 있다') : '진단서를 제출했다'}</h2>`;
-    if (!$('cexam').checked) h += '<p>값은 받았다. 맞았는지는 며칠 뒤에 알게 된다. (시험 모드를 켜면 바로 보여 준다)</p>';
+    if (NIGHT) h += `<p>분석료 ₩${FEE.toLocaleString()}을 받았다. 맞았는지는 내일 아침 ${esc(WHO)}의 회신으로 안다.</p>`;
+    else if (!$('cexam').checked) h += '<p>값은 받았다. 맞았는지는 며칠 뒤에 알게 된다. (시험 모드를 켜면 바로 보여 준다)</p>';
     else {
       h += `<table><tr><td>판정</td><td>${esc(vl[r.verdict])}</td><td>${mark(res.verdict)}</td></tr><tr><td>공격자 IP</td><td>${esc(r.ip || '(비움)')}</td><td>${mark(res.ip)}${T.attackerIp ? ` · 정답 <code>${T.attackerIp}</code>` : ''}</td></tr>`
         + `<tr><td>첫 증거 시각</td><td>${firstEv ? G.fmtTime(firstEv.t) : '(비움)'}</td><td>${T.incStart != null ? mark(res.time) + ` · 정답 ${G.fmtTime(T.incStart)} 근처(±10분)` : '해당 없음'}</td></tr>`
@@ -240,9 +254,9 @@
       if (T.ports) h += `<p>두드린 포트: ${T.ports.sort((a, b) => a - b).join(', ')}${T.openPorts.length ? ` · 응답한(열린) 포트: <b>${T.openPorts.join(', ')}</b>` : ' · 열린 포트 없음'} · 증거 패킷 ${T.nos.length}개 (No.${Math.min(...T.nos)} ~ ${Math.max(...T.nos)})</p>`;
       h += `<h2 class="s">이렇게 찾을 수 있었다</h2><p>필터 <code>${esc(T.hint)}</code></p><p>${esc(T.hintWhy)}</p><span class="btn" id="mhint">이 필터 적용해 보기</span>`;
     }
-    h += '<span class="btn" id="mnew">새 사건</span><span class="btn" id="mclose">닫기</span>';
+    h += NIGHT ? '<span class="btn" id="mclose">다음 ▶</span>' : '<span class="btn" id="mnew">새 사건</span><span class="btn" id="mclose">닫기</span>';
     $('mbox').innerHTML = h; $('modal').style.display = 'block';
-    $('mclose').onclick = () => { $('modal').style.display = 'none'; if (EMBED) parent.postMessage({ type: 'packet-done', ok: res.all, full: res.full, seed: C.seed }, '*'); }; $('mnew').onclick = () => { $('modal').style.display = 'none'; newCase($('ctype').value, null); };
+    $('mclose').onclick = () => { $('modal').style.display = 'none'; if (EMBED) parent.postMessage({ type: 'packet-done', ok: res.all, full: res.full, seed: C.seed, kind: C.type, verdict: r.verdict, action: r.action }, '*'); }; if ($('mnew')) $('mnew').onclick = () => { $('modal').style.display = 'none'; newCase($('ctype').value, null); };
     if ($('mhint')) $('mhint').onclick = () => { $('modal').style.display = 'none'; range = null; setFilter(T.hint); };
   }
 
@@ -281,18 +295,19 @@
   function init() {
     if (P0.get('dev') === '1') document.body.classList.add('dev');   // 개발용 버튼(사건 종류·시드·시험 모드·.pcap)은 ?dev=1일 때만
     placeFrame(); placeClip(); fit(); setTimeout(() => $('scene').classList.add('anim'), 50);   // 첫 배치는 움직이지 않게
-    $('startbtn').onclick = startWork;   // [분석 시작]을 누르면 카메라가 다가감
+    $('startbtn').onclick = () => { SFX.play('power'); startWork(); };   // [분석 시작]을 누르면 카메라가 다가감
     $('zoombtn').onclick = () => setMode(MODE === 'screen' ? 'desk' : 'screen'); if (EMBED) { $('devctl').style.display = 'none'; $('closebtn').style.display = 'block'; $('closebtn').onclick = () => parent.postMessage({ type: 'packet-cancel' }, '*'); }
     renderChips(); bindFilterInput(); bindOverview(); bindList();
     $('cnew').onclick = () => newCase($('ctype').value, $('cseed').value.trim() ? +$('cseed').value : null);
     $('cpcap').onclick = savePcap; $('rsub').onclick = submit;
     $('rpick').onclick = () => { if (sel) $('rip').value = sel.src; };
     $('rtpick').onclick = () => { if (sel) { firstEv = sel; $('rt').textContent = `${G.fmtTime(sel.t)} (No.${sel.no})`; } };
+    if (NIGHT) { $('cexam').checked = false; document.body.classList.add('night'); $('closebtn').textContent = '✕ 이 건은 넘기기'; }   // 밤: 정답을 바로 보여 주지 않는다(core 규칙), 튜토리얼 버튼은 CSS로 숨김
     const type = P0.get('type') || 'scan'; $('ctype').value = type;
     newCase(type, P0.get('seed') ? +P0.get('seed') : null);
     $('ctut').onclick = startTutorial; $('sbtut').onclick = startTutorial; $('cnext').onclick = () => { const st = TUT[tutStep]; if (st && st.next) { if (tutStep === TUT.length - 1) endTutorial(true); else goStep(tutStep + 1); } }; $('coff').onclick = () => endTutorial(true);
     let seen = null; try { seen = localStorage.getItem('lab-tutorial-done'); } catch (e) {}
-    if (P0.get('tutorial') === '1' || (!seen && P0.get('tutorial') !== '0' && !P0.get('seed'))) startTutorial();   // 처음 오면 튜토리얼부터
+    if (!NIGHT && (P0.get('tutorial') === '1' || (!seen && P0.get('tutorial') !== '0' && !P0.get('seed')))) startTutorial();   // 처음 오면 튜토리얼부터
     window.__lab = { tut: () => tutStep, startTutorial, setMode, mode: () => MODE, C: () => C, view: () => view, setFilter, select: no => select(C.packets[no - 1]), range: r => { range = r; recompute(); }, submit, jumpTo, state: () => ({ sel, range, marks: [...marks.keys()], flt: flt.ok }) };
   }
   document.fonts && document.fonts.ready ? document.fonts.ready.then(init) : init();
