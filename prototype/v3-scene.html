@@ -152,6 +152,7 @@
 <script src="v3/repair/data.js"></script>
 <script src="v3/merchant.js"></script>
 <script src="v3/jobs.js"></script>
+<script src="v3/attach.js"></script>
 <script src="packet/build.js"></script>
 <script src="packet/gen.js"></script>
 <script>
@@ -244,18 +245,22 @@ function use(i) {
     if (!job) { say('', '손님을 먼저 부르세요(번호표).'); return; }
     if (job.served) { say('', '이 손님 일은 끝났다. 다음 손님을 부르세요.'); return; }
     if (job.pk) { play([['나', '겉은 멀쩡하다. 기계보다는 회선 쪽 같은데.']]); return; }   // 임시(11-27): 잘못 고른 대가(재방문)는 다음 작업에서
+    if (job.cz) { play([['나', '고장이 아니라 뭘 달아 달라는 거다. 진열장을 보자.']]); return; }
     startRepair(); return;
   }
   if (o.k === 'ticket') { if (custToday >= DAY_CUSTOMERS) { say('', '오늘 손님은 여기까지다. 금전 등록기(장부)에서 하루를 마감한다.'); return; } nextCustomer(); return; }
   if (o.k === 'rack') {                                        // 회선 분석 랙 = 패킷 분석. 낮에는 기기를 맡기만 하고, 분석은 마감 뒤 밤에 한다(11-27, 하루 순환)
     if (!job) { say('', '손님을 먼저 부르세요(번호표).'); return; }
     if (job.served) { say('', '이 손님 일은 끝났다. 다음 손님을 부르세요.'); return; }
+    if (job.cz) { play([['나', '고장이 아니라 뭘 달아 달라는 거다. 진열장을 보자.']]); return; }
     if (!job.pk) { play([['나', '회선 문제는 아닌 것 같다. 기계 쪽을 봐야겠다.']]); return; }   // 임시(11-27)
     takeDevice(); return;
   }
   if (o.k === 'case') {
     if (!job) { say('', '손님을 먼저 부르세요(번호표).'); return; }
-    say('', '커스터마이징 · 아직 준비 중'); return;
+    if (job.served) { say('', '이 손님 일은 끝났다. 다음 손님을 부르세요.'); return; }
+    if (!job.cz) { play([['나', job.pk ? '회선 쪽 문제다. 진열장 일은 아니다.' : '고장 손님이다. 진열장보다 작업판이다.']]); return; }   // 임시(11-27)
+    if ($('repair')) return; hideChoices(); play([['나', '어떤 걸 달지 같이 보죠.']], () => openFrame(`repair-v3.html?embed=1&mode=custom&k=arm&cq=${job.cz.cq}&t=${job.tone}&who=${encodeURIComponent(job.who)}&cap=${CAP}&stock=${encodeURIComponent(JSON.stringify(drawer))}`)); return;
   }
   if (TUTORIAL) { zoom(i); return; }                       // 확대는 튜토리얼에서만(11-20, 본인). 평소엔 누르면 바로 작동
   say('', `${o.name} · 아직 준비 중`);
@@ -355,7 +360,8 @@ function showChoices(list) {
 function hideChoices() { if ($('choices').style.display !== 'none') { $('choices').style.display = 'none'; if (shown.length) layoutLines(); } }
 const lk = k => k === 'eye' ? { ...JOBS.lines, ...JOBS.eye.lines } : JOBS.lines;   // 의안 손님은 증상·요청·대답·인사·시작 말만 의안 것을 쓰고 나머지(사연, 질문)는 의수와 같다
 /* 통신 손님(11-27): 증상과 질문 답은 분석 생성기(packet/gen.js)의 진술. 질문은 낮 창구에서만 할 수 있고, 들은 답이 밤 분석의 메모로 간다 */
-const PKT_SHARE = 0.4, NIGHT_FEE = 400;                       // 임시: 손님 중 통신 손님 비율, 밤 분석료(가격 설계는 콘텐츠를 다 만든 뒤)
+const PKT_SHARE = 0.4, NIGHT_FEE = 400, CZ_SHARE = 0.33;     // CZ_SHARE: 통신 손님이 아닌 손님 중 커스터마이징 손님(전체의 약 20%), 임시
+let revisits = [], pendingRevisit = null;                       // 재방문 예약: { due: 날, ci: 손님 번호, who, att: 단 부착물 이름 }                       // 임시: 손님 중 통신 손님 비율, 밤 분석료(가격 설계는 콘텐츠를 다 만든 뒤)
 const PQ = [['when', '그게 언제였어요?'], ['part', '최근에 새로 단 부품이 있어요?'], ['what', '그때 뭘 하고 있었어요?']];
 let night = [], replies = [];                                  // night = 오늘 맡은 기기, replies = 내일 아침에 올 회신
 function askMenu() {
@@ -374,16 +380,20 @@ function newJobFor() {
   const kind = !TUTORIAL && Math.random() < 0.4 ? 'eye' : 'arm', J = kind === 'eye' ? JOBS.eye : JOBS;   // 첫 손님(튜토리얼)은 의수
   const p = Math.floor(Math.random() * J.problems.length), r = Math.random() < 0.3 ? Math.floor(Math.random() * J.requests.length) : -1;
   const k = ci % JOBS.customers.length, c = JOBS.customers[k];
-  let pk = null, kd = kind;
-  if (!TUTORIAL && Math.random() < PKT_SHARE) {                  // 통신 손님: 사건을 시드로 정해 두고 밤에 같은 시드로 연다
+  let pk = null, kd = kind, cz = null; const rv = pendingRevisit; pendingRevisit = null;
+  if (rv) {                                                    // 재방문(11-27): 뒷골목 회선 부착물을 단 손님이 통신 손님으로 돌아온다
+    const seed = Math.floor(Math.random() * 1e9), cs = PacketGen.makeCase({ type: 'scan', seed, model: 'CA-7' });
+    pk = { type: 'scan', seed, st: cs.statement, model: 'CA-7', asked: [], back: rv }; kd = 'arm';
+  } else if (!TUTORIAL && Math.random() < PKT_SHARE) {                  // 통신 손님: 사건을 시드로 정해 두고 밤에 같은 시드로 연다
     const type = Math.random() < 0.7 ? 'scan' : 'normal', seed = Math.floor(Math.random() * 1e9), cs = PacketGen.makeCase({ type, seed });
     pk = { type, seed, st: cs.statement, model: cs.device.model, asked: [] }; kd = cs.device.model === 'EY-3' ? 'eye' : 'arm';
-  }
+  } else if (!TUTORIAL && Math.random() < CZ_SHARE) { cz = { cq: Math.floor(Math.random() * ATTACH.REQUESTS.length) }; kd = 'arm'; }
   const L = lk(kd);
   $('job').src = `v3/job-${kd}.png`;   // 작업판 위 물건(의수/의안)
-  job = { k: kd, p, r: pk ? -1 : r, served: false, who: c.who, tone: c.tone, asked: [false, false], no: ++custNo, talked: false, pk };
-  const lines = [[c.who, L.greet[c.tone]], ['나', L.me.open], [c.who, L.talk[k]], [c.who, pk ? pk.st.say : L.sym[p][c.tone]]];
-  if (!pk && r >= 0) lines.push([c.who, L.req[r][c.tone]]);
+  job = { k: kd, p, r: -1, served: false, who: c.who, tone: c.tone, asked: [false, false], no: ++custNo, talked: false, pk, cz };
+  const lines = [[c.who, L.greet[c.tone]], ['나', L.me.open]];
+  if (pk && pk.back) lines.push([c.who, `며칠 전에 여기서 ${pk.back.att.join(', ')} 달았던 사람이에요. 그 뒤로…`], [c.who, pk.st.say]);   // Claude 초안
+  else lines.push([c.who, L.talk[k]], [c.who, cz ? ATTACH.REQUESTS[cz.cq].say : pk ? pk.st.say : L.sym[p][c.tone]]);
   const mine = job;
   setTimeout(() => { if (job === mine) play(lines, () => { mine.talked = true; askMenu(); }); }, 1000);
 }
@@ -403,7 +413,7 @@ function takeDevice() {                                        // 낮: 통신 �
   if (custToday >= DAY_CUSTOMERS) setTimeout(() => say('', '오늘 손님은 여기까지다. 금전 등록기(장부)에서 하루를 마감한다.'), 2600);
 }
 function openPacket(c) {                                       // 밤: 맡은 기기 하나를 분석 화면(packet-lab.html)으로 연다. 같은 시드라 낮에 들은 진술과 같은 사건
-  openFrame(`packet-lab.html?embed=1&night=1&type=${c.type}&seed=${c.seed}&fee=${NIGHT_FEE}&who=${encodeURIComponent(c.who)}&asked=${c.asked.join(',')}`);
+  openFrame(`packet-lab.html?embed=1&night=1&type=${c.type}&seed=${c.seed}&fee=${NIGHT_FEE}&model=${c.model}&who=${encodeURIComponent(c.who)}&asked=${c.asked.join(',')}`);
 }
 /* ── 마감 → 밤 → 정산 → 아침(11-27, 하루 순환) ── */
 let nightIdx = 0, nightLog = [], inNight = false, morningMoney = START_MONEY;   // morningMoney = 오늘 아침 소지금(영수증 첫 줄)
@@ -435,7 +445,7 @@ function settle() {                                            // 정산 영수�
   const done = nightLog.filter(n => !n.skip).length, nightIn = done * NIGHT_FEE, after = money - (payDay ? rent : 0);
   const sgn = n => `<span class="${n < 0 ? 'neg' : 'pos'}">${n < 0 ? '−' : '+'}₩${Math.abs(n).toLocaleString()}</span>`;
   const other = money - morningMoney - today.net - nightIn;     // 상인·긴급 주문으로 산 부품, 되판 부품
-  const rows = [['아침 소지금', `₩${morningMoney.toLocaleString()}`], ['낮 수리 ' + (today.fix + today.fail) + '건', sgn(today.net)], ['밤 분석 ' + done + '건' + (nightLog.length - done ? ` (넘김 ${nightLog.length - done})` : ''), sgn(nightIn)]];
+  const rows = [['아침 소지금', `₩${morningMoney.toLocaleString()}`], ['낮 일감 ' + (today.fix + today.fail) + '건', sgn(today.net)], ['밤 분석 ' + done + '건' + (nightLog.length - done ? ` (넘김 ${nightLog.length - done})` : ''), sgn(nightIn)]];
   if (other) rows.splice(2, 0, ['부품 사고팔기', sgn(other)]);
   if (payDay) rows.push([`자리세 ${weekOf(day)}주차`, sgn(-rent)]);
   box.classList.remove('wide');
@@ -446,7 +456,7 @@ function settle() {                                            // 정산 영수�
   $('dayend').style.display = 'block'; rows.concat([0]).forEach((_, i) => setTimeout(() => SFX.play('print'), (.35 + i * .45 + (i === rows.length ? .3 : 0)) * 1000));   // 줄마다 프린터 소리
   $('dayBtn').onclick = e => { e.stopPropagation();
     if (payDay && after < 0) { box.innerHTML = `<h2>납부하지 못했다</h2><p>자리세 ₩${rent.toLocaleString()}에 ₩${(-after).toLocaleString()}이 모자라 가게를 접는다.</p><p><small>${weekOf(day)}주차(${day}일)까지 버텼다.</small></p><span class="btn" id="dayBtn2">처음부터</span>`;
-      $('dayBtn2').onclick = ev => { ev.stopPropagation(); clearSave(); money = START_MONEY; day = 1; drawer = M.starterParts(); lastRush = -99; night = []; replies = []; startDay(); }; return; }
+      $('dayBtn2').onclick = ev => { ev.stopPropagation(); clearSave(); money = START_MONEY; day = 1; drawer = M.starterParts(); lastRush = -99; night = []; replies = []; revisits = []; startDay(); }; return; }
     if (payDay) money -= rent;
     replies = nightLog; night = []; day++; startDay(); };
 }
@@ -489,10 +499,11 @@ addEventListener('message', e => {
   if (m.type === 'repair-cancel' || m.type === 'packet-cancel' || m.type === 'packet-done') { closeRepair(); return; }
   if (m.type !== 'repair-done') return;
   if (m.stock) drawer = m.stock;                                // 수리 화면에서 쓴 부품·사들인 부품이 반영된 서랍
-  closeRepair(); job.served = true; money += m.net; showMoney(); today.net += m.net; if (m.ok) today.fix++; else today.fail++;
+  const jb = job; closeRepair(); job.served = true; money += m.net; showMoney(); today.net += m.net; if (m.ok) today.fix++; else today.fail++;
+  if (m.revisit) revisits.push({ due: day + 2 + Math.floor(Math.random() * 3), ci, who: job.who, att: m.att || [] });   // 2~4일 뒤
   if (custToday >= DAY_CUSTOMERS) setTimeout(() => say('', '오늘 손님은 여기까지다. 금전 등록기(장부)에서 하루를 마감한다.'), 2600);
   setTimeout(() => {
-    play([[job.who, m.line]]);
+    if (jb === job) play([[jb.who, m.line]]);   // 그 사이 하루를 마감했으면(손님이 이미 감) 말하지 않는다
     const pos = objs.find(o => o.k === 'pos'), g = document.createElement('div'); g.className = 'gain';
     g.textContent = (m.net >= 0 ? '+' : '−') + '₩' + Math.abs(m.net); g.style.color = m.net >= 0 ? '#9ff0c0' : '#ffb36b';
     Object.assign(g.style, { left: (pos.box[0] + pos.box[2]) / 2 - 60 + 'px', top: pos.box[1] - 10 + 'px' });
@@ -569,7 +580,7 @@ function merchantVisit() {                                     // 정기 방문:
 }
 /* 저장(11-27): 아침마다 자동 저장(날짜, 돈, 서랍, 긴급 주문 쿨다운, 아직 안 본 회신). 이 브라우저에만 남는다 */
 const SAVE = 'relay-save';
-function saveGame() { try { localStorage.setItem(SAVE, JSON.stringify({ v: 1, day, money, drawer, lastRush, replies, custNo })); } catch (e) {} }
+function saveGame() { try { localStorage.setItem(SAVE, JSON.stringify({ v: 1, day, money, drawer, lastRush, replies, custNo, revisits })); } catch (e) {} }
 function loadGame() { try { const d = JSON.parse(localStorage.getItem(SAVE) || 'null'); return d && d.v === 1 ? d : null; } catch (e) { return null; } }
 function clearSave() { try { localStorage.removeItem(SAVE); } catch (e) {} }
 function startDay() {                                          // 새 날: 손님은 나가고, 오늘 기록을 비운다
@@ -620,7 +631,9 @@ function nextCustomer() {
   if (!cust.length || busy) return false;   // 교대 중에는 무시(1.1초)
   busy = true; setTimeout(() => { busy = false; }, 1100); custToday++; showDay(); SFX.play('bell');
   if (curEl) { const old = curEl; if (/[?&]nt=1/.test(location.search)) old.remove(); else walk(old, -900, 900).then(() => old.remove()); }
-  ci = (ci + 1) % cust.length; const c = cust[ci];
+  ci = (ci + 1) % cust.length;
+  { const rv = revisits.find(v => v.due <= day && !v.done); if (rv && !TUTORIAL) { rv.done = true; ci = rv.ci; pendingRevisit = rv; } }
+  const c = cust[ci];
   const el = document.createElement('div'); el.className = 'cust';
   Object.assign(el.style, { left: (CX - c.w / 2) + 'px', top: c.y + 'px', transform: 'translateX(900px)' });
   const im = new Image(); im.src = 'v3/' + c.f; im.style.animationDelay = (-Math.random() * 4) + 's'; el.appendChild(im);
@@ -639,7 +652,7 @@ else {
   for (const id of ['title', 'tNew', 'tLoad']) $(id).addEventListener('mousedown', e => e.stopPropagation());
   $('title').addEventListener('click', e => e.stopPropagation());
   $('tNew').onclick = () => { clearSave(); liftTitle(() => { startDay(); setTimeout(firstCustomers, 400); }); };
-  $('tLoad').onclick = () => { const d = loadGame(); if (!d) return; ({ day, money } = d); drawer = d.drawer; lastRush = d.lastRush; replies = d.replies || []; custNo = d.custNo || 0;
+  $('tLoad').onclick = () => { const d = loadGame(); if (!d) return; ({ day, money } = d); drawer = d.drawer; lastRush = d.lastRush; replies = d.replies || []; custNo = d.custNo || 0; revisits = d.revisits || [];
     liftTitle(() => startDay()); };
 }
 
@@ -653,7 +666,7 @@ idimg.addEventListener('load', () => {
   if (q.get('hover')) show(f(q.get('hover')));
   if (q.get('zoom')) zoom(f(q.get('zoom')));
 });
-window.__v3 = { night: () => night, closeDay, settle, drawer: () => drawer, offers: () => offers, rushBuy, merchantVisit, renderOrders, show, use, zoom, back, hit, toggleAll, showLedger, startDay, day: () => ({ day, custToday, today, money }), state: () => ({ cur, zoomed: zoomed && zoomed.k, lampOn }) };
+window.__v3 = { job: () => job, revisits: () => revisits, night: () => night, closeDay, settle, drawer: () => drawer, offers: () => offers, rushBuy, merchantVisit, renderOrders, show, use, zoom, back, hit, toggleAll, showLedger, startDay, day: () => ({ day, custToday, today, money }), state: () => ({ cur, zoomed: zoomed && zoomed.k, lampOn }) };
 </script>
 </body>
 </html>

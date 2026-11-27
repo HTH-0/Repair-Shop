@@ -1,3 +1,5 @@
+> **(11-27 정리)** 이 기록에 나오는 탈락·대체된 그림과 다 쓴 안내 그림은 `_private/art-archive/2026-11-27/`(원래 폴더 구조 그대로, 이 컴퓨터에만 있음)로 옮겼다. 목록은 HANDOFF 3절.
+
 # 그림 생성 요청서 v4 (다른 LLM과 동료에게 넘기는 용)
 
 패킷 게임의 픽셀 아트를 다른 LLM으로 만들기 위한 요청서다. 1절의 공통 지시문을 모든 요청 맨 앞에 붙이고, 3절의 요청을 하나씩 보낸다.
@@ -1692,3 +1694,71 @@ DO NOT: draw any text, letters, numbers or logos (not on the screen, the keys, t
 **배치 수정(본인: "화면 상단에 딱 떨어져서 노트북 느낌이 바로 안 듦"):** 배분 B에서 뚜껑 위가 무대 위로 잘렸던 것을, 뚜껑 윗변이 무대 위에서 22px 떨어지게 노트북을 내렸다(`build_desk_parts.py`의 `LID_GAP = 22`, 화면 크기 1240x670은 그대로, 화면 위 y 56 → 98). 대신 키보드는 아래에서 더 잘려 약 3줄이 보인다.
 **왼쪽도 수정(본인: "왼쪽도 좀 마찬가지 아닌가"):** 뚜껑 왼쪽 변도 무대 왼쪽에서 22px 띄움(`LID_GAP = 22`, 위는 `LID_GAP_TOP = 22`). 오른쪽 열과 겹치지 않게 화면 폭을 1240 → 1200으로(화면 1200x648, 뚜껑 22~1437, 클립보드와 간격 55). 키보드 판 오른쪽 아래 끝은 접수 메모 패널 밑으로 조금 들어감.
 **키보드 줄임(본인: "키보드 부분 좀 더 없애도 되는 거 아니야? 순수 이미지만인데 공간을 너무 잡아먹는 것 같음. 어차피 노트북 클릭해서 진입할 텐데"):** 화면 폭 1200 → **1300(화면 1300x702)**, 뚜껑 위·왼쪽 22px 여백은 유지, 키보드는 아래 약 2줄만 보임. 오른쪽 열을 410 → **327**로 좁힘(클립보드 (1575,22) 폭 327, 접수 메모 y 524~1042). 진단서 글자·칸 크기도 줄임.
+
+### 8-38. 커스터마이징 부착물 · 긴 것 5개 (2026-11-27, 요청 전)
+
+**배경(11-27, 본인 "기본값대로 진행"):** 커스터마이징 = 덮개를 닫은 채 팔 바깥에 부착물을 단다. 규칙·조작은 임시 도형으로 먼저 만들었고(`prototype/v3/attach.js`, `repair-v3.html?mode=custom`), 그림을 받으면 `art/tools/build_attach.py`가 잘라 `prototype/v3/attach/`에 넣고 게임이 임시 도형 대신 그림을 쓴다.
+**방식(8-29·8-33에서 맞은 것):** 캔버스 3:2(1536x1024), 칠한 설계도(`layouts/attach-guide-01.png`, 좌표 `.txt`)의 회색 칸 하나 = 부착물 하나, 칸을 가득 채움. 새 대화에서 첨부를 먼저 올리고 요청문은 따로 보낸다.
+
+요청문(**새 ChatGPT 대화, 첨부 세 장 먼저**: (1) `generated/9A-arm-open-01.png`(그림체 기준) (2) `layouts/attach-placement-01.png`(팔 위 어디에 붙는지, 색 테두리는 표시일 뿐) (3) `layouts/attach-guide-01.png`(설계도). 저장 `generated/9Z-attach-long-01.png`):
+```
+Do not search the web; generate the image directly.
+
+I am making a 2D game set in a cyberpunk repair shop. I need ONE sprite sheet of FIVE separate add-on parts that bolt onto the OUTSIDE of a cybernetic forearm. The game cuts each part out by color, so the background must be flat magenta.
+
+I attach three pictures:
+(1) "STYLE BIBLE": a cybernetic forearm. Match its art style exactly: smooth faceted chrome plates in silver-lavender gray, a thin dark navy outline of one even weight (about 3 px), a few brass accents, near-black recesses, flat color with ONE hard-edged shadow tone, light from the upper left.
+(2) "PLACEMENT": the same forearm seen from above with colored frames showing where parts will sit. Yellow = side rail along the lower edge of the forearm (parts 1 to 3). Green = top edge of the forearm (parts 4 and 5). The frames are only markers: do NOT draw the arm and do NOT draw these colored frames.
+(3) "TEMPLATE": the sheet layout. Five gray rounded blocks on magenta. Each gray block = ONE part. Each part must fill its block (touch or nearly touch all four sides) and stay inside it.
+
+FORMAT: canvas exactly 1536 x 1024 px (3:2), flat solid magenta #FF00FF background everywhere outside the parts. Same top-down view as the forearm (seen from above, no perspective tilt). No cast shadow on the background. Parts must not touch each other.
+
+THE FIVE PARTS (top to bottom, one per gray block):
+1. (block x 318-1218, y 28-216) RAIL FLOODLIGHT, back-alley make: a long light bar that clamps onto a rail; a row of 4 flat pale-yellow lenses, mismatched scavenged plates, a strip of worn tape, one small stubby antenna (it is remote-controlled over the network).
+2. (block x 318-1218, y 244-432) RAIL HYDRAULIC ASSIST, corporate make: a long clean hydraulic strut with a chrome piston, brass fittings at both ends, one black hose loop, tidy and precise.
+3. (block x 318-1218, y 460-648) PLAIN RAIL MOUNT, corporate make: a simple slotted mounting rail with evenly spaced bolts and nothing on it.
+4. (block x 318-1218, y 676-821) ARMOR PLATE, corporate make: a thick bevelled protective plate segment, long and slightly curved like it follows the top of a forearm, two bolts at each end.
+5. (block x 318-1218, y 849-994) NEON TRIM, back-alley make: a thin metal strip holding two flat neon tubes (one hot pink, one cyan), with crude wire clips.
+
+COLOR NOTES: corporate parts = clean chrome with small teal accents (#3FA7B5). Back-alley parts = mismatched gray and dull red-brown plates, tape, rougher edges. Lenses and neon are FLAT bright color with NO glow, NO halo, NO bloom.
+
+DO NOT: draw the forearm or a hand; leave any flat gray template block in the picture; draw text, letters, numbers or logos; add a watermark; use gradients, glow, airbrush or soft shadows. Not pixel art: a clean illustration like the style bible.
+```
+확인할 것(받은 뒤): ① 1536x1024 ② 다섯 개가 각자 칸을 채우고 서로 안 닿음 ③ 팔·색 테두리·회색 칸·글자 없음 ④ 9A와 같은 그림체(외곽선 굵기, 그림자 한 단계) ⑤ 기업/골목 구분이 보임 ⑥ 빛 번짐 없음. 받으면 `python art/tools/build_attach.py` → 게임에서 확인.
+
+### 8-39. 커스터마이징 부착물 · 작은 것 6개 (2026-11-27, 요청 전)
+
+8-38과 같은 대화에서 이어 보내도 된다(그림체가 맞게 나왔다면). 새 대화면 8-38과 같은 첨부 (1)(2) + (3) `layouts/attach-guide-02.png`. 저장 `generated/9Z-attach-small-01.png`.
+```
+Same style and rules as before, new sheet. Canvas exactly 1536 x 1024 px, flat magenta #FF00FF background. Use the new TEMPLATE: six gray rounded blocks, each block = ONE part that fills its block. Top-down view, no perspective, no cast shadow on the background, parts do not touch each other.
+
+PLACEMENT: blue frame = back of the hand (parts 1 and 2). White circles = the five fingertips (part 3 is ONE small cap; the game puts a copy on each fingertip). Orange frame = the front end of the side rail near the wrist (parts 4 to 6). Do NOT draw the arm, the hand or the frames.
+
+THE SIX PARTS:
+1. (block x 40-480, y 40-413) BACK-OF-HAND WORK LAMP, corporate: a compact square lamp housing on a small mounting plate, one flat pale-yellow lens, clean chrome, small teal accent.
+2. (block x 540-980, y 40-413) BACK-OF-HAND BRACE, corporate: a reinforcing brace plate with two short struts, bolted, sturdy, clean chrome and brass bolts.
+3. (block x 1120-1360, y 120-360) FINGERTIP LIGHT CAP, back-alley: a small round cap that slips over a robot fingertip, with a flat amber light band around it, a bit crude.
+4. (block x 40-440, y 520-818) SIGNAL RECEIVER, back-alley: a small boxy receiver with a stubby antenna and a short loose wire, mismatched scavenged panels, worn tape.
+5. (block x 568-968, y 520-818) CERTIFIED LINK CONNECTOR, corporate: a sleek rounded connector module with a brass-ringed port and a small teal status lamp, very tidy.
+6. (block x 1096-1496, y 520-818) HEAT SINK FINS, corporate: a block of parallel cooling fins on a base plate, clean chrome.
+
+Corporate = clean chrome with small teal accents (#3FA7B5). Back-alley = mismatched gray and dull red-brown plates, tape, rough edges. Lights are FLAT color, NO glow.
+DO NOT: draw the arm or hand; leave gray template blocks; draw text, numbers or logos; watermark; gradients, glow, airbrush or soft shadows.
+```
+확인할 것: 8-38과 같음 + 손끝 캡이 작고 둥근지(다섯 손가락 끝에 복사해 얹는다).
+
+**8-38·8-39 1차 결과(11-27, `generated/9Z-attach-long-01.png`, `9Z-attach-small-01.png`, 채팅 첨부본 복사): 적용(본인 판정 전).** 둘 다 1536x1024, 11개 모두 따로 떨어져 있고 글자·팔·색 테두리·회색 칸 없음, 9A와 같은 외곽선·크롬·그림자 한 단계, 기업(청록 줄)·골목(적갈색 판, 테이프, 안테나) 구분이 보임. 칸보다 크게 그린 것이 많아(긴 것은 폭 1,050~1,100) **`build_attach.py`를 "덩어리마다 가장 가까운 칸에 배정"으로 바꿈.** 분홍 네온관 색(249,41,195)이 원래 마젠타 판정(G<100)에 걸려 지워질 뻔해서 바탕 판정을 G<24로 좁힘(실제 바탕 G는 99%가 6 이하). 팔 위에서 레일 부착물이 작아 보여 레일 자리를 명판 아래로 길게(x 860~1420, y 636~704), 레일 끝 자리를 키움(690~860). 결과: `prototype/v3/attach/*.png` + `meta.js`.
+
+### 8-40. 패치 방식 시험: 손끝 캡을 손 위에 직접 그려 받기 (2026-11-27, 채택)
+
+**왜:** 본인 "지금 커스터마이징 넣으면 너무 이질적으로 따로 논다". 따로 그린 부착물을 축소해 얹으니 붙은 흔적이 없고, 각도가 다르고(손끝 캡이 옆에서 본 원통), 외곽선이 1px 남짓으로 얇아지고(축소 탓, 다른 LLM이 짚음), 색이 어둡고 푸르렀다. 다른 LLM 상담(본인이 받아 옴) 결과와 합쳐 "패치 방식"(팔 위에 그려 받고 바뀐 곳만 뽑기)을 시험했다.
+**요청:** 첨부 `layouts/patch-hand-01.png`(닫힌 팔을 마젠타 바탕에 합성한 `layouts/arm-closed-magenta.png`에서 손 768x768을 1:1로 자름) + `generated/9A-arm-open-01.png`. 요청문은 채팅 답변과 같음(다섯 손끝에 캡, 위에서 본 시점, 손 크기·위치 그대로).
+**결과(`generated/9Z-patch-cap-01.png`):** 1254x1254로 옴(요청 768). 손 전체를 다시 그렸지만 정렬하니 원본과 97.3% 겹침(배율 0.615, 이동 1~2px). 캡이 손가락마다 각도·굵기에 맞게 마디를 감싸고 나사·그림자·외곽선 굵기가 손과 같음. `art/tools/build_patch.py`(정렬 → 차이 마스크 ∩ 손끝 원 → 경계 부드럽게 → 바탕 가장자리 마젠타 걷기 → 밝기 보정)로 `prototype/v3/attach/cap.png`(팔 좌표 [16,300,353,461]) → 게임이 팔 좌표 그대로 얹음. **이 방식으로 나머지 부착물도 받는다.**
+
+### 8-41~8-43. 부착물 패치 3장 — 보류(11-27)
+
+본인 "커스터마이징에 확장성을 좀 늘릴 방법 없을까, 할 때마다 그림 뽑아야 하잖아" → 패치 방식은 그림이 부착물 수 × 팔 종류 수만큼 든다. 본인 "그 순서대로 진행해줘"로 **규격 장착부 방식**으로 바꾸고 이 세 장은 보류(장착부 방식이 그래도 따로 놀면 다시 쓴다). 요청문은 채팅 답변에 있다.
+
+### 8-44. 규격 장착부 패치 (2026-11-27, 채택)
+
+첨부 `layouts/arm-closed-magenta.png` + `generated/9Z-patch-cap-01.png`, 요청문은 채팅 답변과 같음(손등 소켓 판, 팔뚝 아래 홈 레일, 레일 끝 소켓 받침, 팔뚝 윗면 띠. 아무것도 달지 않은 빈 장착부). **결과 `generated/9Z-patch-mounts-01.png`: 1672x941 그대로, 정렬 겹침 98.9%(배율 1, 이동 0).** 네 곳 모두 공장에서 붙은 것처럼 나옴. `build_patch.py mounts ... "r:..."`(사각형 영역)로 `prototype/v3/attach/mounts.png`(팔 좌표 [446,295,944,394]). 부착 자리를 장착부 실측에 맞추고 레일은 8.5° 기울기를 따름. 기존 부착물 11개는 `build_attach.py`가 게임에서 보이는 크기로 미리 줄이고(외곽선이 축소로 얇아지던 문제), 외곽선 2px을 의수 남색으로 다시 그리고, 금속 색을 의수 크롬 기준색(140,142,155)에 맞추고, 렌즈·네온 채도를 25% 낮춘다. 확인은 `python art/tools/attach_preview.py` → `layouts/attach-preview.png`.

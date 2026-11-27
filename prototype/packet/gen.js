@@ -101,7 +101,7 @@
   function makeCase(o) {
     o = o || {}; const seed = (o.seed != null ? o.seed : Math.floor(Math.random() * 1e9)) >>> 0, R = rng(seed), type = o.type || 'scan';
     ipidState = {}; ipidR = R;
-    const grade = o.grade || (R() < 0.5 ? 'alley' : 'corp'), model = R() < 0.5 ? 'CA-7' : 'EY-3', fw = '2.3.' + (1 + Math.floor(R() * 4));
+    const grade = o.grade || (R() < 0.5 ? 'alley' : 'corp'), model = (m => o.model || m)(R() < 0.5 ? 'CA-7' : 'EY-3'),   /* o.model: 기기를 정해서 만들 때(재방문 손님의 의수). R()는 그대로 불러 시드 재현을 지킨다 */ fw = '2.3.' + (1 + Math.floor(R() * 4));
     const dev = { ip: `10.7.${1 + Math.floor(R() * 8)}.${10 + Math.floor(R() * 200)}`, model, fw, host: `${model.toLowerCase().replace('-', '')}-${Math.floor(R() * 9000 + 1000)}`, zone: '중계소 내부' };
     const sink = [], ua = `${model}/${fw} (line-client)`;
     // 배경 트래픽: 시간마다 ping, DNS+NTP, 기업 서버 TLS 접속. 8시간마다 펌웨어 확인(평문 HTTP), 4시간마다 중계소 점검(내부 호스트가 8080에 접속), 5시간마다 광고 서버 TLS

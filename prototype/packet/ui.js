@@ -40,7 +40,7 @@
   /* ── 사건 시작 ── */
   function newCase(type, seed) {
     if (type === 'random') type = Math.random() < 0.7 ? 'scan' : 'normal';
-    C = G.makeCase({ type, seed }); sel = null; range = null; marks = new Map(); asked = {}; firstEv = null; hl = null; curD = null; submitted = false; openState = new Map();
+    C = G.makeCase({ type, seed, model: NIGHT && P0.get('model') ? P0.get('model') : undefined }); sel = null; range = null; marks = new Map(); asked = {}; firstEv = null; hl = null; curD = null; submitted = false; openState = new Map();
     $('cseed').value = C.seed; $('fin').value = ''; flt = F.compile(''); hist = []; hpos = -1;
     const d = C.device; $('dev').innerHTML = `${d.model} (${esc(d.host)}) · fw ${d.fw}<br>${d.ip} · ${esc(d.zone)}<br>캡처 72시간 · ${C.packets.length.toLocaleString()}개 패킷`;
     $('quote').innerHTML = `<small>손님</small>“${esc(C.statement.say)}”`; $('status').innerHTML = `<span class="lb">밤 분석 · 마감 후</span><br>사건 #<b>${C.seed}</b> · <b>${d.model}</b><br><span class="lb">D1 그저께 · D2 어제 · D3 오늘</span>`;
