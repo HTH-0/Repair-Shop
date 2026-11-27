@@ -23,6 +23,32 @@ for (const type of ['scan', 'normal']) for (let seed = 1; seed <= 25; seed++) {
   const sample = [c.packets[0], c.packets[100], c.packets[c.packets.length >> 1], c.packets[c.packets.length - 1]];
   sample.forEach(p => { const d = B.dissect(p, G.zoneOf); ok(d.bytes.length === p.len, `프레임 길이 ${d.bytes.length} vs ${p.len} (${p.info})`); ok(d.tree.length >= 3, '트리'); ok(d.bytes[12] === 8 && d.bytes[13] === 0, '이더타입'); });
 }
+// 사건 B(밤마다 나가는 짐, 11-28): 정해진 업로드는 펌웨어가 밝힌 시간대에만 기업 서버로, 유출 변주는 그 밖에서 뒷골목으로 하나
+let leaks = 0;
+for (let seed = 1; seed <= 40; seed++) {
+  const c = G.makeCase({ type: 'upload', seed }), T = c.truth, m = s => c.packets.filter(F.compile(s).match);
+  ok(JSON.stringify(G.makeCase({ type: 'upload', seed }).packets.slice(-30).map(p => [p.t, p.info])) === JSON.stringify(c.packets.slice(-30).map(p => [p.t, p.info])), '같은 시드는 같은 사건(B)');
+  ok(c.packets.every((p, i) => p.no === i + 1 && (i === 0 || p.t >= c.packets[i - 1].t)), '번호와 시간순(B)');
+  const fw = m('http.file_data contains "upload-window"'); ok(fw.length >= 8, '펌웨어 응답에 업로드 시간대');
+  ok(fw[0].meta.text.includes(`upload-window=`), '본문');
+  const big = m('tcp.len > 1000'), corp = big.filter(p => p.dst === '198.51.100.20');
+  ok(T.uploads.slice(0, 3).every(t => { const s = t % 86400; return s >= T.window[0] && s < T.window[1]; }), '정해진 업로드는 시간대 안');
+  ok(corp.every(p => { const s = p.t % 86400; return s >= T.window[0] && s < T.window[1] + 60; }), '기업 서버로 가는 큰 세그먼트는 모두 시간대 안');
+  ok(!m('tcp.len > 1000 && ip.src != 10.7.0.0/16').length, '큰 세그먼트는 기기가 보낸 것뿐');
+  if (T.variant === 'leak') {
+    leaks++; const h = m(T.hint); ok(h.length >= 40 && h.every(p => p.dst === T.attackerIp), '유출 힌트는 유출 흐름만');
+    ok(G.gradeReport(c, { verdict: 'exfil', ip: T.attackerIp, t: T.incStart + 1, action: 'block' }).full, '유출 정답');
+    ok(!G.gradeReport(c, { verdict: 'normal', ip: '', t: null, action: 'none' }).all, '유출을 정상으로 = 오답');
+  } else {
+    ok(big.length === corp.length, '정상 변주: 큰 업로드는 모두 기업 서버로');
+    ok(G.gradeReport(c, { verdict: 'normal', ip: '', t: null, action: 'none' }).full, '정상 정답(B)');
+    ok(!G.gradeReport(c, { verdict: 'exfil', ip: '198.51.100.20', t: T.uploads[0], action: 'cut' }).all, '정상을 유출로 = 오답');
+    ok(!G.gradeReport(c, { verdict: 'normal', ip: '', t: null, action: 'replace' }).all, '정상인데 교체 = 조치 틀림');
+  }
+  const s = [c.packets[0], big[0], fw[0], c.packets[c.packets.length - 1]];
+  s.forEach(p => { const d = B.dissect(p, G.zoneOf); ok(d.bytes.length === p.len, `프레임 길이(B) ${d.bytes.length} vs ${p.len}`); });
+}
+ok(leaks >= 4 && leaks <= 18, `유출 변주 비율 ${leaks}/40`);
 // 필터 엔진
 const c = G.makeCase({ type: 'scan', seed: 7 }), P = c.packets;
 const cnt = s => { const f = F.compile(s); assert(f.ok, s + ' → ' + f.error); return P.filter(f.match).length; };

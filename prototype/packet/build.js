@@ -120,7 +120,12 @@
         T.push(node(`Transport Layer Security`, [off, pl.length], kids));
       } else if (p.app === 'http') {
         let o = off; const kids = m.text.split('\r\n').filter((_, i, a) => !(i === a.length - 1 && !a[i])).map(line => { const k = leaf(line || '\\r\\n', o, line.length + 2); o += line.length + 2; return k; });
-        T.push(node(m.resp ? 'Hypertext Transfer Protocol (response)' : 'Hypertext Transfer Protocol (request)', [off, pl.length], kids));
+        const bi = m.text.indexOf('\r\n\r\n'), body = bi >= 0 ? m.text.slice(bi + 4) : '';
+        if (body) {                                                      // 11-28: 본문은 줄마다 따로(사건 B의 업로드 시간대를 읽을 수 있게)
+          kids.pop(); let bo = off + bi + 4; const bl = body.split('\n'), lines = bl.map((line, i) => { const n = line.length + (i < bl.length - 1 ? 1 : 0), k = leaf(line, bo, n); bo += n; return k; });
+          T.push(node(m.resp ? 'Hypertext Transfer Protocol (response)' : 'Hypertext Transfer Protocol (request)', [off, bi + 4], kids));
+          T.push(node(`Line-based text data: text/plain (${lines.length} lines)`, [off + bi + 4, body.length], lines));
+        } else T.push(node(m.resp ? 'Hypertext Transfer Protocol (response)' : 'Hypertext Transfer Protocol (request)', [off, pl.length], kids));
       }
     }
     return T;

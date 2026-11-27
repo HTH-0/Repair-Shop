@@ -39,7 +39,7 @@
 
   /* ── 사건 시작 ── */
   function newCase(type, seed) {
-    if (type === 'random') type = Math.random() < 0.7 ? 'scan' : 'normal';
+    if (type === 'random') { const x = Math.random(); type = x < 0.5 ? 'scan' : x < 0.75 ? 'upload' : 'normal'; }
     C = G.makeCase({ type, seed, model: NIGHT && P0.get('model') ? P0.get('model') : undefined }); sel = null; range = null; marks = new Map(); asked = {}; firstEv = null; hl = null; curD = null; submitted = false; openState = new Map();
     $('cseed').value = C.seed; $('fin').value = ''; flt = F.compile(''); hist = []; hpos = -1;
     const d = C.device; $('dev').innerHTML = `${d.model} (${esc(d.host)}) · fw ${d.fw}<br>${d.ip} · ${esc(d.zone)}<br>캡처 72시간 · ${C.packets.length.toLocaleString()}개 패킷`;
@@ -243,7 +243,7 @@
     submitted = true; const T = C.truth, res = G.gradeReport(C, r), vl = Object.fromEntries(G.VERDICTS), al = Object.fromEntries(G.ACTIONS);
     const mark = ok => ok ? '<span class="ok">맞음</span>' : '<span class="bad">틀림</span>';
     let h = `<h2>${$('cexam').checked ? (res.full ? '정확하다' : res.all ? '진단은 맞았다(시각이 어긋남)' : '틀린 항목이 있다') : '진단서를 제출했다'}</h2>`;
-    if (NIGHT) h += `<p>분석료 ₩${FEE.toLocaleString()}을 받았다. 맞았는지는 내일 아침 ${esc(WHO)}의 회신으로 안다.</p>`;
+    if (NIGHT) h += FEE ? `<p>분석료 ₩${FEE.toLocaleString()}을 받았다. 맞았는지는 내일 아침 ${esc(WHO)}의 회신으로 안다.</p>` : `<p>다시 보는 건이라 돈은 받지 않는다. 맞았는지는 내일 아침 ${esc(WHO)}의 회신으로 안다.</p>`;
     else if (!$('cexam').checked) h += '<p>값은 받았다. 맞았는지는 며칠 뒤에 알게 된다. (시험 모드를 켜면 바로 보여 준다)</p>';
     else {
       h += `<table><tr><td>판정</td><td>${esc(vl[r.verdict])}</td><td>${mark(res.verdict)}</td></tr><tr><td>공격자 IP</td><td>${esc(r.ip || '(비움)')}</td><td>${mark(res.ip)}${T.attackerIp ? ` · 정답 <code>${T.attackerIp}</code>` : ''}</td></tr>`
@@ -256,7 +256,7 @@
     }
     h += NIGHT ? '<span class="btn" id="mclose">다음 ▶</span>' : '<span class="btn" id="mnew">새 사건</span><span class="btn" id="mclose">닫기</span>';
     $('mbox').innerHTML = h; $('modal').style.display = 'block';
-    $('mclose').onclick = () => { $('modal').style.display = 'none'; if (EMBED) parent.postMessage({ type: 'packet-done', ok: res.all, full: res.full, seed: C.seed, kind: C.type, verdict: r.verdict, action: r.action }, '*'); }; if ($('mnew')) $('mnew').onclick = () => { $('modal').style.display = 'none'; newCase($('ctype').value, null); };
+    $('mclose').onclick = () => { $('modal').style.display = 'none'; if (EMBED) parent.postMessage({ type: 'packet-done', ok: res.all, full: res.full, seed: C.seed, kind: C.type, variant: T.variant || null, verdict: r.verdict, action: r.action }, '*'); }; if ($('mnew')) $('mnew').onclick = () => { $('modal').style.display = 'none'; newCase($('ctype').value, null); };
     if ($('mhint')) $('mhint').onclick = () => { $('modal').style.display = 'none'; range = null; setFilter(T.hint); };
   }
 

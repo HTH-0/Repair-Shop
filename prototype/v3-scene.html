@@ -374,6 +374,9 @@ const CPL = {
   missed: ['이상 없다고 하셨잖아요. 그 뒤로 또 멈췄어요.', '다시 봐 주든지, 분석료를 돌려주든지 하세요.'],
   wrong:  ['막으라고 해서 막았더니 중계소 점검이 끊겼어요.', '괜히 돈만 썼잖아요. 어떻게 하실 거예요?'],
   still:  ['시키는 대로 했는데 경고가 아직도 떠요.', '뭔가 잘못 보신 것 같은데요. 어떻게 하실 거예요?'],
+  lease:  ['끊으라고 해서 끊었더니 회사에서 일을 못 하게 했어요. 하루 일당이 날아갔다고요.', '어떻게 하실 거예요?'],
+  leaseX: ['이상 없다면서 모듈을 바꾸라고 하셨잖아요. 알아보니 멀쩡한 거였대요.', '바꾼 값은 어떻게 하실 거예요?'],
+  leak:   ['이상 없다고 하셨잖아요. 회사에서 제 기록이 엉뚱한 데로 샌다고 연락이 왔어요.', '다시 봐 주든지, 돈을 돌려주든지 하세요.'],
 };
 function cpMenu() {
   const cp = job.cp, me = (t, back, fn) => play([['나', t], [job.who, back]], fn);
@@ -415,14 +418,14 @@ function newJobFor() {
     const seed = Math.floor(Math.random() * 1e9), cs = PacketGen.makeCase({ type: 'scan', seed, model: 'CA-7' });
     pk = { type: 'scan', seed, st: cs.statement, model: 'CA-7', asked: [], back: rv }; kd = 'arm';
   } else if (!TUTORIAL && Math.random() < PKT_SHARE) {                  // 통신 손님: 사건을 시드로 정해 두고 밤에 같은 시드로 연다
-    const type = Math.random() < 0.7 ? 'scan' : 'normal', seed = Math.floor(Math.random() * 1e9), cs = PacketGen.makeCase({ type, seed });
+    const x = Math.random(), type = x < 0.5 ? 'scan' : x < 0.75 ? 'upload' : 'normal', seed = Math.floor(Math.random() * 1e9), cs = PacketGen.makeCase({ type, seed });   // 11-28: 사건 B(밤 업로드) 추가, 비율 임시
     pk = { type, seed, st: cs.statement, model: cs.device.model, asked: [] }; kd = cs.device.model === 'EY-3' ? 'eye' : 'arm';
   } else if (!TUTORIAL && Math.random() < CZ_SHARE) { cz = { cq: Math.floor(Math.random() * ATTACH.REQUESTS.length) }; kd = 'arm'; }
   const L = lk(kd);
   $('job').src = `v3/job-${kd}.png`;   // 작업판 위 물건(의수/의안)
   job = { k: kd, p: pp, r: -1, served: false, who: c.who, tone: c.tone, asked: [false, false], no: ++custNo, talked: false, pk, cz, cp, ci, free: false };
   const lines = [[c.who, L.greet[c.tone]], ['나', L.me.open]];
-  if (cp) lines.push(...CPL[cp.kind === 'fix' ? (cp.paid ? 'broke' : 'fail') : cp.type === 'normal' ? 'wrong' : cp.verdict === 'normal' ? 'missed' : 'still'].map(t => [c.who, t]));
+  if (cp) lines.push(...CPL[cp.kind === 'fix' ? (cp.paid ? 'broke' : 'fail') : cp.type === 'upload' ? (cp.variant === 'leak' ? 'leak' : cp.verdict === 'normal' ? 'leaseX' : 'lease') : cp.type === 'normal' ? 'wrong' : cp.verdict === 'normal' ? 'missed' : 'still'].map(t => [c.who, t]));
   else if (pk && pk.back) lines.push([c.who, `며칠 전에 여기서 ${pk.back.att.join(', ')} 달았던 사람이에요. 그 뒤로…`], [c.who, pk.st.say]);   // Claude 초안
   else lines.push([c.who, L.talk[k]], [c.who, cz ? ATTACH.REQUESTS[cz.cq].say : pk ? pk.st.say : L.sym[p][c.tone]]);
   const mine = job;
@@ -466,7 +469,7 @@ function nightCard() {                                         // 밤 카드: �
 }
 function nightResult(m) {                                      // 분석 화면이 닫힘: 제출이면 분석료를 바로 받고(core: 값은 바로, 맞았는지는 나중), 넘기면 0
   const c = night[nightIdx], skip = m.type === 'packet-cancel';
-  nightLog.push({ ...c, skip, ok: !skip && m.ok, verdict: m.verdict });
+  nightLog.push({ ...c, skip, ok: !skip && m.ok, verdict: m.verdict, action: m.action, variant: m.variant });
   if (!skip && !c.free) { money += NIGHT_FEE; showMoney(); SFX.play('coin'); }
   closeRepair(); nightIdx++;
   setTimeout(() => nightIdx < night.length ? nightCard() : settle(), 400);
@@ -491,12 +494,16 @@ function settle() {                                            // 정산 영수�
       $('dayBtn2').onclick = ev => { ev.stopPropagation(); clearSave(); money = START_MONEY; day = 1; drawer = M.starterParts(); lastRush = -99; night = []; replies = []; revisits = []; rumor = 0; startDay(); }; return; }
     if (payDay) money -= rent;
     for (const n of nightLog) if (!n.skip && !n.ok) {             // 오진: 다음 날 손님이 찾아온다. 공짜로 다시 봤는데 또 틀리면 포기하고 소문
-      if (n.free) rumor++; else revisits.push({ kind: 'pkt', due: day + 1, ci: n.ci, who: n.who, type: n.type, seed: n.seed, model: n.model, verdict: n.verdict, asked: n.asked, paid: NIGHT_FEE }); }
+      if (n.free) rumor++; else revisits.push({ kind: 'pkt', due: day + 1, ci: n.ci, who: n.who, type: n.type, seed: n.seed, model: n.model, verdict: n.verdict, variant: n.variant, asked: n.asked, paid: NIGHT_FEE }); }
     replies = nightLog; night = []; day++; startDay(); };
 }
 /* 아침 회신(Claude 초안, 본인 검토 전): 어제 분석 건마다 손님 한 줄. 맞았는지는 여기서 처음 안다. 평판·재방문은 다음 작업 */
 function replyLine(n) {
   if (n.skip) return [`어제 맡긴 기기요, 아무 연락이 없던데… 그냥 찾으러 갈게요.`, 'badr'];
+  if (n.type === 'upload') {                                   // 사건 B(11-28): 리스 업로드(정상) / 유출 변주
+    if (n.ok) return n.variant === 'leak' ? ['말씀대로 끊었더니 낮에 나가던 이상한 업로드가 멈췄대요. 고마워요.', 'good'] : ['회사로 가는 작업 기록이었다니… 계약서를 다시 읽어 봤어요. 마음이 놓여요.', 'good'];
+    if (n.variant === 'leak') return ['이상 없다고 하셨는데, 회사에서 제 기록이 이상한 데로 샌다고 연락이 왔어요.', 'badr'];
+    return n.verdict === 'normal' ? ['이상 없다면서 왜 모듈을 바꾸래요? 괜히 돈만 들 뻔했어요.', 'badr'] : ['시키는 대로 끊었더니 회사에서 기록이 안 올라온다고 일을 못 하게 했어요.', 'badr']; }
   if (n.ok) return n.type === 'scan' ? ['말씀대로 막아 두니까 접속 경고가 싹 사라졌어요. 고마워요.', 'good'] : ['중계소 점검 신호였다니 마음이 놓여요. 이제 신경 안 쓸게요.', 'good'];
   if (n.type === 'scan') return n.verdict === 'normal' ? [`이상 없다고 하셨는데… 어젯밤에도 ${n.model === 'EY-3' ? '눈앞 화면이' : '팔이'} 또 멈칫했어요.`, 'badr'] : ['시키는 대로 했는데 경고가 아직도 떠요. 뭔가 다른 것 같아요.', 'badr'];
   return ['막으라고 해서 막았더니 중계소에서 점검이 안 된다고 연락이 왔어요. 괜히 했나 봐요.', 'badr'];

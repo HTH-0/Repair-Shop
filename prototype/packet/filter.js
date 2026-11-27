@@ -49,6 +49,7 @@
     'http.request.uri': S(p => p.app === 'http' && !M(p).resp ? [M(p).uri] : [], 'HTTP 요청 경로'),
     'http.user_agent': S(p => p.app === 'http' && !M(p).resp ? [M(p).ua] : [], 'HTTP 요청이 밝힌 기기 이름'),
     'http.response.code': U(p => p.app === 'http' && M(p).resp ? [M(p).code] : [], 'HTTP 응답 코드'),
+    'http.file_data': S(p => p.app === 'http' && M(p).resp ? [(M(p).text || '').split('\r\n\r\n').slice(1).join('')] : [], 'HTTP 응답 본문(평문)'),
   };
   const FIELD_LIST = Object.keys(FIELDS).map(name => ({ name, type: FIELDS[name].type, desc: FIELDS[name].desc }));
   const OPS = ['==', '!=', '>=', '<=', '>', '<', 'contains'];

@@ -98,39 +98,95 @@
   }
 
   /* ── 사건 ── */
+  /* ── 큰 업로드(사건 B, 11-28): 기기가 TLS로 데이터를 잔뜩 올린다. 세그먼트마다 받는 쪽이 ACK ── */
+  function upload(sink, R, t, dev, srv, sni, nseg) {
+    const f = new Flow(sink, R, t, { ip: dev.ip, port: eph(R), ttl: 64 }, { ip: srv.ip, port: 443, ttl: srv.ttl || 55 }), from = sink.length;
+    f.handshake(0.018 + R() * 0.01).data('a', 'tls', { kind: 'client_hello', sni, seed: Math.floor(R() * 1e6) }, 0.02).data('b', 'tls', { kind: 'server_hello', seed: Math.floor(R() * 1e6) }, 0.01);
+    for (let k = 0; k < nseg; k++) f.data('a', 'tls', { kind: 'appdata', len: 1180 + Math.floor(R() * 180), seed: Math.floor(R() * 1e6) }, 0.006 + R() * 0.004);
+    f.data('b', 'tls', { kind: 'appdata', len: 40 + Math.floor(R() * 30), seed: Math.floor(R() * 1e6) }, 0.02).fin();
+    return sink.slice(from);
+  }
+  const hm = sec => `${String(Math.floor(sec / 3600)).padStart(2, '0')}:${String(Math.floor((sec % 3600) / 60)).padStart(2, '0')}`;
+
+  /* ── 사건 정의(11-28, 설계서 packet-cases.md): 사건마다 pre(배경을 바꿀 값, 선택) → build(진실) → statement(손님 진술).
+     기존 scan·normal은 난수를 부르는 순서를 그대로 두어 같은 시드가 같은 사건을 만든다. ── */
+  const CASES = {
+    scan: {
+      build({ sink, R, dev, grade, o }) {
+        const day = 1 + Math.floor(R() * 2), hh = [1, 2, 3, 22, 23, 12, 14, 19][Math.floor(R() * 8)], mm = Math.floor(R() * 60), start = day * 86400 + hh * 3600 + mm * 60 + Math.floor(R() * 40);
+        const n = 6 + Math.floor(R() * 5), pool = PORTS.slice(), ports = []; while (ports.length < n) ports.push(pool.splice(Math.floor(R() * pool.length), 1)[0]);
+        let open = []; if (grade === 'alley') { const op = [80, 9000][Math.floor(R() * 2)]; if (!ports.includes(op)) ports[Math.floor(R() * ports.length)] = op; open = [op]; }
+        const att = { ip: `203.0.113.${10 + Math.floor(R() * 60)}`, ttl: 49 }, spread = !!o.spread, gapf = spread ? () => 25 + R() * 30 : () => 0.015 + R() * 0.2;
+        const pk = scan(sink, R, start, att, { ip: dev.ip, ttl: 64 }, ports, open, gapf);
+        const end = Math.max(...pk.map(p => p.t));
+        return { type: 'scan', verdict: 'scan', actions: ['firewall', 'block'], attackerIp: att.ip, ports, openPorts: open, incStart: start, incEnd: end, evidence: pk, spread,
+          technique: ['T1046', 'Network Service Discovery (네트워크 서비스 탐색)'],
+          story: '뒷골목망의 낯선 주소가 이 기기의 포트를 하나씩 두드려 어느 문이 열려 있는지 알아냈다. 아직 침입한 것은 아니고 정찰이다.',
+          hint: 'tcp.flags.syn == 1 && tcp.flags.ack == 0 && ip.src != 10.7.0.0/16', hintWhy: '연결을 시작만 하는 패킷(SYN, ACK 아님) 중에서 중계소 밖 주소가 보낸 것만 남긴다. 한 주소가 짧은 시간에 여러 포트로 시도하면 스캔이다.' };
+      },
+      statement(R, T, grade, part) {
+        const sense = R() < 0.34 ? 'exact' : R() < 0.5 ? 'rough' : 'vague';
+        return { sense, say: `${part} 가끔 멈칫해요. 정보창에 접속 시도 경고도 뜨고요. 해킹당한 건 아닌지 무서워요.`,
+          ask: { when: `${timeWords(sense, T.incStart)}이었어요.${sense === 'vague' ? ' 정확히는 기억이 안 나요.' : ''}`, part: grade === 'alley' ? '두어 달 전에 싼 통신 모듈로 바꿨어요. 값이 좋더라고요.' : '새로 단 부품은 없어요. 회사 지급 규격품 그대로예요.', what: '그때는 자고 있었어요. 그래서 더 이상하더라고요.' } };
+      },
+    },
+    normal: {
+      build() {
+        return { type: 'normal', verdict: 'normal', actions: ['none'], attackerIp: null, incStart: null, incEnd: null, evidence: [], technique: null,
+          story: '이상은 없었다. 중계소 점검 호스트(10.7.0.9)가 4시간마다 이 기기의 8080 포트로 접속해 상태를 확인한 것이 경고로 보였을 뿐이다. 연결을 끝까지 맺고 한 포트만 확인하며 정해진 주기로 온다.',
+          hint: 'ip.src == 10.7.0.9', hintWhy: '의심스러운 접속을 보냈다면 출발지가 누구인지, 연결이 정상적으로 맺어졌는지, 주기가 있는지를 본다.' };
+      },
+      statement() {
+        return { sense: 'rough', say: '정보창에 접속 시도 경고가 가끔 떠요. 해킹당한 건가요? 일에 지장이 커서요.',
+          ask: { when: '며칠 전부터 가끔요. 딱 언제라고는 말을 못 하겠어요.', part: '새로 단 부품은 없어요.', what: '경고는 일하는 중에도, 쉬는 중에도 떠요.' } };
+      },
+    },
+    // 사건 B. 밤마다 나가는 짐(반증): 리스 의수가 매일 새벽 정해진 시간대에 작업 기록을 기업 서버로 올린다. 펌웨어 확인 응답에 그 시간대가 적혀 있다.
+    // 변주 B′(약 25%): 정해진 업로드와 별개로 낮에 한 번, 뒷골목망 저장소로 큰 업로드가 나간다 → 진짜 유출
+    upload: {
+      pre({ R }) {
+        const ws = (2 + Math.floor(R() * 2)) * 3600 + (R() < 0.5 ? 0 : 1800), leak = R() < 0.25;
+        return { ws, leak, fwResp: `up-to-date\nupload-window=${hm(ws)}-${hm(ws + 1800)}\nupload-target=${HOST.telemetry.name}` };
+      },
+      build({ sink, R, dev, pre }) {
+        const ups = [];
+        for (let d = 0; d < 3; d++) { const t = d * 86400 + pre.ws + 60 + R() * 1200; dns(sink, R, t, dev, HOST.telemetry.name, HOST.telemetry.ip); ups.push(upload(sink, R, t + 0.03, dev, HOST.telemetry, HOST.telemetry.name, 18 + Math.floor(R() * 14))); }
+        const base = { type: 'upload', variant: pre.leak ? 'leak' : 'lease', window: [pre.ws, pre.ws + 1800], uploads: ups.map(u => u[0].t) };
+        if (!pre.leak) return { ...base, verdict: 'normal', actions: ['none'], attackerIp: null, incStart: null, incEnd: null, evidence: [], technique: null,
+          story: `이상은 없었다. 이 리스 의수의 펌웨어는 매일 ${hm(pre.ws)}~${hm(pre.ws + 1800)}에 하루치 작업 기록을 기업 텔레메트리 서버로 올린다. 펌웨어 확인 응답(평문 HTTP)에 그 시간대와 대상이 적혀 있고, 업로드는 매일 그 시간대에만, 늘 같은 기업 서버로 갔다. 유출이라면 낯선 목적지, 불규칙한 시각이어야 한다.`,
+          hint: 'http.file_data contains "upload-window" || tcp.len > 1000', hintWhy: '큰 업로드(데이터가 큰 TCP 세그먼트)가 언제, 어디로 가는지 보고, 펌웨어 확인 응답 본문에서 기기가 스스로 밝힌 업로드 시간대와 맞춰 본다.' };
+        const lip = `203.0.113.${100 + Math.floor(R() * 50)}`, lname = 'store.quietbox.example', lt = 86400 + (13 + Math.floor(R() * 4)) * 3600 + Math.floor(R() * 3000);
+        dns(sink, R, lt, dev, lname, lip); const lk = upload(sink, R, lt + 0.03, dev, { ip: lip, ttl: 47 }, lname, 40 + Math.floor(R() * 20));
+        return { ...base, verdict: 'exfil', actions: ['block', 'cut'], attackerIp: lip, incStart: lk[0].t, incEnd: lk[lk.length - 1].t, evidence: lk,
+          technique: ['T1567', 'Exfiltration Over Web Service (웹 서비스로 유출)'],
+          story: `새벽 ${hm(pre.ws)}~${hm(pre.ws + 1800)}의 업로드는 리스 계약대로 기업 서버로 가는 작업 기록이라 정상이었다. 그런데 어제 낮에 한 번, 펌웨어가 밝힌 시간대 밖에서 뒷골목망의 낯선 저장소(${lname})로 더 큰 업로드가 나갔다. 이것이 유출이다.`,
+          hint: 'tcp.len > 1000 && ip.dst != 198.51.100.0/24', hintWhy: '큰 업로드 중에서 기업망(정해진 대상)이 아닌 곳으로 간 것만 남긴다. 정해진 업로드를 반증으로 걸러 내고 남은 하나가 진짜다.' };
+      },
+      statement(R, T, grade, part) {
+        return { sense: 'rough', say: `밤마다 제 ${part === '팔이' ? '팔' : '눈'}에서 데이터가 줄줄 샌대요. 아는 넷러너가 그러더라고요. 회사 몰래 빼 가는 놈이 있는 거 아니에요?`,
+          ask: { when: '밤마다요. 자고 있을 때라 정확히는 몰라요.', part: '없어요. 회사 리스 그대로예요.', what: '낮에 창고 일 하고, 밤엔 자요.' } };
+      },
+    },
+  };
+  const TYPES = Object.keys(CASES);
+
   function makeCase(o) {
-    o = o || {}; const seed = (o.seed != null ? o.seed : Math.floor(Math.random() * 1e9)) >>> 0, R = rng(seed), type = o.type || 'scan';
+    o = o || {}; const seed = (o.seed != null ? o.seed : Math.floor(Math.random() * 1e9)) >>> 0, R = rng(seed), type = CASES[o.type] ? o.type : 'scan';
     ipidState = {}; ipidR = R;
     const grade = o.grade || (R() < 0.5 ? 'alley' : 'corp'), model = (m => o.model || m)(R() < 0.5 ? 'CA-7' : 'EY-3'),   /* o.model: 기기를 정해서 만들 때(재방문 손님의 의수). R()는 그대로 불러 시드 재현을 지킨다 */ fw = '2.3.' + (1 + Math.floor(R() * 4));
     const dev = { ip: `10.7.${1 + Math.floor(R() * 8)}.${10 + Math.floor(R() * 200)}`, model, fw, host: `${model.toLowerCase().replace('-', '')}-${Math.floor(R() * 9000 + 1000)}`, zone: '중계소 내부' };
-    const sink = [], ua = `${model}/${fw} (line-client)`;
+    const sink = [], ua = `${model}/${fw} (line-client)`, CD = CASES[type], pre = CD.pre ? CD.pre({ R, dev, grade }) : {};
     // 배경 트래픽: 시간마다 ping, DNS+NTP, 기업 서버 TLS 접속. 8시간마다 펌웨어 확인(평문 HTTP), 4시간마다 중계소 점검(내부 호스트가 8080에 접속), 5시간마다 광고 서버 TLS
     for (let h = 0; h < HOURS; h++) {
       const base = h * 3600;
       ping(sink, R, base + 20 + R() * 40, dev, (h % 250) + 1);
       const td = base + 600 + R() * 300; dns(sink, R, td, dev, HOST.ntp.name, HOST.ntp.ip); ntp(sink, R, td + 0.03 + R() * 0.02, dev);
       tls(sink, R, base + 1800 + R() * 900, dev, HOST.telemetry, HOST.telemetry.name);
-      if (h % 8 === 3) { const tf = base + 2400 + R() * 600; dns(sink, R, tf, dev, HOST.fw.name, HOST.fw.ip); http(sink, R, tf + 0.05, { ip: dev.ip, ttl: 64 }, { ip: HOST.fw.ip, port: 80, ttl: 55 }, { method: 'GET', uri: `/firmware/check?model=${model}&v=${fw}`, host: HOST.fw.name, ua }, 'up-to-date'); }
+      if (h % 8 === 3) { const tf = base + 2400 + R() * 600; dns(sink, R, tf, dev, HOST.fw.name, HOST.fw.ip); http(sink, R, tf + 0.05, { ip: dev.ip, ttl: 64 }, { ip: HOST.fw.ip, port: 80, ttl: 55 }, { method: 'GET', uri: `/firmware/check?model=${model}&v=${fw}`, host: HOST.fw.name, ua }, pre.fwResp || 'up-to-date'); }
       if (h % 4 === 1) { const tm = base + 3000 + R() * 400; http(sink, R, tm, { ip: HOST.monitor.ip, ttl: 64 }, { ip: dev.ip, port: 8080, ttl: 64 }, { method: 'GET', uri: '/health', host: dev.host, ua: 'line-check/1.0' }, 'ok'); }
       if (h % 5 === 2) { const ta = base + 1000 + R() * 500; dns(sink, R, ta, dev, HOST.ads.name, HOST.ads.ip); tls(sink, R, ta + 0.04, dev, HOST.ads, HOST.ads.name); }
     }
-    let truth;
-    if (type === 'scan') {
-      const day = 1 + Math.floor(R() * 2), hh = [1, 2, 3, 22, 23, 12, 14, 19][Math.floor(R() * 8)], mm = Math.floor(R() * 60), start = day * 86400 + hh * 3600 + mm * 60 + Math.floor(R() * 40);
-      const n = 6 + Math.floor(R() * 5), pool = PORTS.slice(), ports = []; while (ports.length < n) ports.push(pool.splice(Math.floor(R() * pool.length), 1)[0]);
-      let open = []; if (grade === 'alley') { const op = [80, 9000][Math.floor(R() * 2)]; if (!ports.includes(op)) ports[Math.floor(R() * ports.length)] = op; open = [op]; }
-      const att = { ip: `203.0.113.${10 + Math.floor(R() * 60)}`, ttl: 49 }, spread = !!o.spread, gapf = spread ? () => 25 + R() * 30 : () => 0.015 + R() * 0.2;
-      const pk = scan(sink, R, start, att, { ip: dev.ip, ttl: 64 }, ports, open, gapf);
-      const end = Math.max(...pk.map(p => p.t));
-      truth = { type: 'scan', verdict: 'scan', actions: ['firewall', 'block'], attackerIp: att.ip, ports, openPorts: open, incStart: start, incEnd: end, evidence: pk, spread,
-        technique: ['T1046', 'Network Service Discovery (네트워크 서비스 탐색)'],
-        story: '뒷골목망의 낯선 주소가 이 기기의 포트를 하나씩 두드려 어느 문이 열려 있는지 알아냈다. 아직 침입한 것은 아니고 정찰이다.',
-        hint: 'tcp.flags.syn == 1 && tcp.flags.ack == 0 && ip.src != 10.7.0.0/16', hintWhy: '연결을 시작만 하는 패킷(SYN, ACK 아님) 중에서 중계소 밖 주소가 보낸 것만 남긴다. 한 주소가 짧은 시간에 여러 포트로 시도하면 스캔이다.' };
-    } else {
-      truth = { type: 'normal', verdict: 'normal', actions: ['none'], attackerIp: null, incStart: null, incEnd: null, evidence: [], technique: null,
-        story: '이상은 없었다. 중계소 점검 호스트(10.7.0.9)가 4시간마다 이 기기의 8080 포트로 접속해 상태를 확인한 것이 경고로 보였을 뿐이다. 연결을 끝까지 맺고 한 포트만 확인하며 정해진 주기로 온다.',
-        hint: 'ip.src == 10.7.0.9', hintWhy: '의심스러운 접속을 보냈다면 출발지가 누구인지, 연결이 정상적으로 맺어졌는지, 주기가 있는지를 본다.' };
-    }
+    const truth = CD.build({ sink, R, dev, grade, model, o, pre });
     sink.sort((a, b) => a.t - b.t); sink.forEach((p, i) => { p.no = i + 1; });
     if (truth.evidence) truth.nos = truth.evidence.map(p => p.no);
     const hourly = new Array(HOURS).fill(0); sink.forEach(p => { hourly[Math.min(HOURS - 1, Math.floor(p.t / 3600))]++; });
@@ -146,20 +202,15 @@
   }
   function statement(R, type, T, grade, model) {
     const part = model === 'EY-3' ? '눈앞 화면이' : '팔이';   // 의안(EY-3)은 팔이 아니라 눈앞 화면
-    const sense = R() < 0.34 ? 'exact' : R() < 0.5 ? 'rough' : 'vague';
-    if (type === 'scan') return {
-      sense, say: `${part} 가끔 멈칫해요. 정보창에 접속 시도 경고도 뜨고요. 해킹당한 건 아닌지 무서워요.`,
-      ask: { when: `${timeWords(sense, T.incStart)}이었어요.${sense === 'vague' ? ' 정확히는 기억이 안 나요.' : ''}`, part: grade === 'alley' ? '두어 달 전에 싼 통신 모듈로 바꿨어요. 값이 좋더라고요.' : '새로 단 부품은 없어요. 회사 지급 규격품 그대로예요.', what: '그때는 자고 있었어요. 그래서 더 이상하더라고요.' } };
-    return {
-      sense: 'rough', say: '정보창에 접속 시도 경고가 가끔 떠요. 해킹당한 건가요? 일에 지장이 커서요.',
-      ask: { when: '며칠 전부터 가끔요. 딱 언제라고는 말을 못 하겠어요.', part: '새로 단 부품은 없어요.', what: '경고는 일하는 중에도, 쉬는 중에도 떠요.' } };
+    return CASES[type].statement(R, T, grade, part);
   }
+
   function gradeReport(c, r) {
     const T = c.truth, res = { verdict: r.verdict === T.verdict, action: T.actions.includes(r.action) };
-    res.ip = T.type === 'normal' ? !r.ip : r.ip === T.attackerIp;
-    res.time = T.type === 'normal' ? true : (r.t != null && Math.abs(r.t - T.incStart) <= 600);
+    res.ip = T.attackerIp == null ? !r.ip : r.ip === T.attackerIp;
+    res.time = T.incStart == null ? true : (r.t != null && Math.abs(r.t - T.incStart) <= 600);
     res.all = res.verdict && res.action && res.ip; res.full = res.all && res.time; return res;
   }
-  const API = { makeCase, gradeReport, fmtTime, zoneOf, HOST, HOURS, VERDICTS, ACTIONS, DAYWORD, ZONES };
+  const API = { makeCase, gradeReport, TYPES, fmtTime, zoneOf, HOST, HOURS, VERDICTS, ACTIONS, DAYWORD, ZONES };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.PacketGen = API;
 })(typeof window !== 'undefined' ? window : globalThis);
