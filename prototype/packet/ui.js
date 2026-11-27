@@ -251,15 +251,15 @@
   let tutStep = -1, tutTimer = null, tutTarget = null;
   const chip = expr => [...document.querySelectorAll('#chips .chip[data-i]')].find(b => CHIPS[+b.dataset.i][1] === expr);
   const TUT = [
-    { t: () => '손님의 의수가 밤마다 멈칫하고 정보창에 접속 경고가 뜬다고 한다. 노트북 화면의 <b>[분석 시작]</b>을 눌러 기록을 연다.', el: () => $('startbtn'), done: () => MODE !== 'entry' },
-    { t: () => `맨 위 그래프는 <b>시간별 패킷 수</b>다(72시간: 그저께·어제·오늘). 지금은 기록 ${C.packets.length.toLocaleString()}개가 전부 보인다. 평소 기록(ping, DNS, NTP, 회사 서버 접속)은 매시간 비슷한 높이로 쌓인다.`, el: () => $('ovwrap'), next: true },
-    { t: () => '먼저 손님에게 <b>언제</b>였는지 묻자. 오른쪽 아래 <b>"언제 그랬는지 물어본다"</b>를 누른다. 질문은 공짜다.', el: () => document.querySelector('#qs button[data-q=when]'), done: () => asked.when },
-    { t: () => '"접속 시도"가 의심된다. TCP 연결은 <b>SYN(시작) → SYN-ACK(수락) → ACK</b>로 맺는다. 빠른 필터 <b>[연결 시도(SYN)]</b>을 누르면 연결을 <b>시작만</b> 한 패킷만 남는다. 필터 줄에 실제 문장 <code>tcp.flags.syn == 1 && tcp.flags.ack == 0</code>이 써지는 것도 보자.', el: () => chip('tcp.flags.syn == 1 && tcp.flags.ack == 0'), done: () => $('fin').value.includes('tcp.flags.syn == 1') },
-    { t: () => '이 기기가 스스로 회사 서버에 거는 연결도 섞여 있다. <b>[중계소 밖에서 온 것]</b>을 눌러 바깥 주소(10.7.x.x가 아닌 곳)에서 <b>들어온</b> 것만 남긴다.', el: () => chip('ip.src != 10.7.0.0/16'), done: () => $('fin').value.includes('ip.src != 10.7.0.0/16') },
-    { t: () => { const T = C.truth; return `그래프가 <b>한 시간에만</b> 튀었다(손님이 말한 시각과 비슷하다). 목록을 보면 한 주소가 아주 짧은 간격으로 ${T.ports.slice(0, 4).join(', ')}… 포트를 하나씩 두드렸다. 이것이 <b>포트 스캔</b>(열린 문 찾기)이다. 목록의 <b>첫 줄</b>을 누른다.`; }, el: () => $('list'), done: () => sel && sel.src === C.truth.attackerIp },
-    { t: () => '패킷 상세에서 출발지가 <b>[뒷골목망]</b> 주소인 것을 확인하자. 상세 줄의 <b>[→IP]</b>와 <b>[→시각]</b>을 눌러 진단서에 공격자 IP와 첫 증거 시각을 적는다.', el: () => $('selbtns'), done: () => $('rip').value === C.truth.attackerIp && !!firstEv },
-    { t: () => '진단서에서 <b>판정</b>은 "포트 스캔", <b>조치</b>는 "방화벽 규칙을 추가해 접근을 막는다"를 고르고 아래 칸의 <b>[제출]</b> 도장을 찍는다.', el: () => $('clip'), done: () => submitted },
-    { t: () => '끝! 해설을 읽어 보자. 같은 순서(언제였나 → 시작만 한 연결 → 바깥에서 온 것 → 한 주소가 여러 포트)로 다른 사건도 풀 수 있다. 다시 보려면 오른쪽 아래 <b>[튜토리얼]</b>.', el: () => null, next: true },
+    { t: () => '손님의 의수가 밤마다 멈칫하고 정보창에 접속 경고가 뜬다고 한다. 이 기기의 72시간 회선 기록이 노트북에 들어 있다. 화면의 <b>[분석 시작]</b>을 눌러 기록을 열어 보자.', el: () => $('startbtn'), done: () => MODE !== 'entry' },
+    { t: () => `맨 위 그래프는 <b>시간별 패킷 수</b>다(72시간: 그저께·어제·오늘). 지금은 기록 ${C.packets.length.toLocaleString()}개가 전부 보이는 상태다. 평소 기록(ping, DNS, NTP, 회사 서버 접속)은 매시간 비슷한 높이다. 훑어보고 <b>[다음]</b>을 눌러 보자.`, el: () => $('ovwrap'), next: true },
+    { t: () => '손님의 말은 사건의 첫 단서다. 오른쪽 아래 <b>"언제 그랬는지 물어본다"</b>를 눌러 <b>언제</b>였는지 물어보자. 질문은 공짜다.', el: () => document.querySelector('#qs button[data-q=when]'), done: () => asked.when },
+    { t: () => 'TCP 연결은 <b>SYN(시작) → SYN-ACK(수락) → ACK</b>로 맺는 약속이다. "접속 시도"라면 시작만 한 패킷이 단서다. 빠른 필터 <b>[연결 시도(SYN)]</b>을 눌러 보자. 필터 줄에 <code>tcp.flags.syn == 1 && tcp.flags.ack == 0</code>이 써진다.', el: () => chip('tcp.flags.syn == 1 && tcp.flags.ack == 0'), done: () => $('fin').value.includes('tcp.flags.syn == 1') },
+    { t: () => '10.7.x.x는 중계소 안쪽 주소다. 이 기기가 스스로 회사 서버에 거는 연결도 섞여 있다. <b>[중계소 밖에서 온 것]</b>을 눌러 바깥에서 <b>들어온</b> 것만 남겨 보자.', el: () => chip('ip.src != 10.7.0.0/16'), done: () => $('fin').value.includes('ip.src != 10.7.0.0/16') },
+    { t: () => { const T = C.truth; return `그래프가 <b>한 시간에만</b> 튀었다. 손님이 말한 시각과 비슷한 때다. 목록에서는 한 주소가 아주 짧은 간격으로 ${T.ports.slice(0, 4).join(', ')}… 포트를 하나씩 두드렸다. 이것이 <b>포트 스캔</b>(열린 문 찾기)이다. 목록의 <b>첫 줄</b>을 눌러 보자.`; }, el: () => $('list'), done: () => sel && sel.src === C.truth.attackerIp },
+    { t: () => '출발지는 <b>[뒷골목망]</b> 주소다. 이 주소가 공격자다. 상세 줄의 <b>[→IP]</b>와 <b>[→시각]</b>을 눌러 진단서에 공격자 IP와 첫 증거 시각을 적어 보자.', el: () => $('selbtns'), done: () => $('rip').value === C.truth.attackerIp && !!firstEv },
+    { t: () => '이제 진단서를 마무리할 차례다. <b>판정</b>은 "포트 스캔", <b>조치</b>는 "방화벽 규칙을 추가해 접근을 막는다"를 고르고, 아래 칸의 <b>[제출]</b> 도장을 찍어 보자.', el: () => $('clip'), done: () => submitted },
+    { t: () => '사건 하나를 풀었다. 순서는 언제였나 → 시작만 한 연결 → 바깥에서 온 것 → 한 주소가 여러 포트다. 해설을 읽어 보고, 같은 순서로 다른 사건도 풀어 보자. 다시 배우려면 필터 줄 오른쪽 <b>[? 튜토리얼]</b>을 누르면 된다.', el: () => null, next: true },
   ];
   function goStep(i) {
     if (tutTarget) tutTarget.classList.remove('coach-target'); tutStep = i; const st = TUT[i];
