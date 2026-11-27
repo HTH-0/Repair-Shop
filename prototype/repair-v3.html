@@ -308,6 +308,7 @@ const CAP = +(new URLSearchParams(location.search).get('cap')) || 99;   // 서�
 if (EMBED) { const sj = new URLSearchParams(location.search).get('stock'); if (sj) { STOCK.length = 0; JSON.parse(sj).forEach(x => STOCK.push(x)); } else STOCK.length = 0; }   // 메인 화면의 서랍을 그대로 쓴다
 const CUSTOM = new URLSearchParams(location.search).get('mode') === 'custom', CQ = +(new URLSearchParams(location.search).get('cq') || 0), A = window.ATTACH;   // 커스터마이징 모드(진열장)
 if (CUSTOM) document.body.classList.add('custom');
+const FREE = new URLSearchParams(location.search).get('free') === '1';   // 항의 손님을 공짜로 다시 고침(11-28): 일감 값·웃돈 없음
 const TONE = new URLSearchParams(location.search).get('t') || 'polite', WHO = new URLSearchParams(location.search).get('who') || '손님';   // 손님 말투(jobs.js)   // 메인 화면 안에서 열렸는지
 let st;
 function newJob(pi, ri, kind) {
@@ -725,7 +726,7 @@ function testRun() {
     rows.push({ name: '목적', v: got, r: need.length, pass: tp, hi: true, max: need.length }); rows.push({ name: '예산', v: tot, r: st.cz.rq.budget, pass: bp, hi: false, max: st.cz.rq.budget * 1.5 });
     if (!tp) why = 'tags'; else if (!bp) why = 'budget'; ok = ok && tp && bp; }
   let risk = 0; for (const p of Object.values(st.arm)) { if (!p) continue; const r = (p.orig ? 0 : RISK[tierOf(p.cond)]) + 1.5 * Math.max(0, p.tune || 0); risk = 1 - (1 - risk) * (1 - r); }
-  const fee = st.cz ? attTotal() : rv.fee + (st.rq ? st.rq.fee : 0), tipW = st.patience * 15, pay = ok ? fee + tipW : 0;
+  const fee = FREE ? 0 : st.cz ? attTotal() : rv.fee + (st.rq ? st.rq.fee : 0), tipW = FREE ? 0 : st.patience * 15, pay = ok ? fee + tipW : 0;
   const cost = st.cz && ok ? attItems().reduce((a, x) => a + x.cost, 0) : 0, revisit = !!(st.cz && ok && attItems().some(x => x.grade === 'alley' && x.net));   // 못 하면 부착물은 진열장으로 돌아가니 원가도 0
   st.result = { ok, fee, tipW, pay, risk, cost, revisit, why };
   const R = $('result'); R.innerHTML = `<h3>시운전 · ${C.model} rev.${st.revK}</h3>` + rows.map((w, i) => {
@@ -752,8 +753,8 @@ function showBill() {
     const charge = EMBED ? 0 : st.spent;                      // 메인 화면에서는 부품을 주문할 때 이미 값을 냈으니 쓸 때는 다시 빼지 않는다
     const net = r.pay - charge - bought - (r.cost || 0);
     bill.innerHTML = (st.cz ? (r.ok ? `부착물·공임 ₩${r.fee} + 웃돈 ₩${r.tipW} − 부착물 원가 ₩${r.cost}${EMBED ? '' : ` − 쓴 재고 ₩${st.spent}`}` : `손님이 받지 않았다 · 부착물은 진열장으로`)
-      : r.ok ? `일감 ₩${r.fee} + 웃돈 ₩${r.tipW}${EMBED ? '' : ` − 쓴 재고 ₩${st.spent}`}` : `못 고침${EMBED ? '' : ` · 쓴 재고 ₩${st.spent}`}`)
-      + (bought ? ` − 사들인 부품 ₩${bought}` : '') + ` = <b>₩${net}</b>` + (st.cz ? '' : r.ok ? ` · 다시 고장 날 확률 ${Math.round(r.risk * 100)}%` : ' · 불만 손님으로 다시 옴')
+      : FREE ? (r.ok ? '다시 고침 · 돈은 받지 않는다' : '또 못 고쳤다') : r.ok ? `일감 ₩${r.fee} + 웃돈 ₩${r.tipW}${EMBED ? '' : ` − 쓴 재고 ₩${st.spent}`}` : `못 고침${EMBED ? '' : ` · 쓴 재고 ₩${st.spent}`}`)
+      + (bought ? ` − 사들인 부품 ₩${bought}` : '') + ` = <b>₩${net}</b>` + (st.cz ? '' : r.ok ? ` · 다시 고장 날 확률 ${Math.round(r.risk * 100)}%` : FREE ? ' · 손님이 포기하고 소문을 낸다' : ' · 내일 손님이 다시 찾아온다')
       + (usable.length ? `<br>뺀 손님 부품: ` + usable.map(p => p.bought ? `${p.model} 샀다` : (STOCK.length >= CAP ? `${p.model} <span style="opacity:.55">서랍 가득</span>` : `${p.model} <span class="buy" data-i="${st.custParts.indexOf(p)}">₩${offer(p)}에 사들이기</span>`)).join(' · ')
         + ` <span style="opacity:.6">(사지 않은 것은 손님이 가져간다)</span>` : '')
       + `<br><span class="btn" id="finish">${EMBED ? '가게로 돌아가기' : '다음 일감'}</span>`;
