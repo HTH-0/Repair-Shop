@@ -1763,7 +1763,7 @@ DO NOT: draw the arm or hand; leave gray template blocks; draw text, numbers or 
 
 첨부 `layouts/arm-closed-magenta.png` + `generated/9Z-patch-cap-01.png`, 요청문은 채팅 답변과 같음(손등 소켓 판, 팔뚝 아래 홈 레일, 레일 끝 소켓 받침, 팔뚝 윗면 띠. 아무것도 달지 않은 빈 장착부). **결과 `generated/9Z-patch-mounts-01.png`: 1672x941 그대로, 정렬 겹침 98.9%(배율 1, 이동 0).** 네 곳 모두 공장에서 붙은 것처럼 나옴. `build_patch.py mounts ... "r:..."`(사각형 영역)로 `prototype/v3/attach/mounts.png`(팔 좌표 [446,295,944,394]). 부착 자리를 장착부 실측에 맞추고 레일은 8.5° 기울기를 따름. 기존 부착물 11개는 `build_attach.py`가 게임에서 보이는 크기로 미리 줄이고(외곽선이 축소로 얇아지던 문제), 외곽선 2px을 의수 남색으로 다시 그리고, 금속 색을 의수 크롬 기준색(140,142,155)에 맞추고, 렌즈·네온 채도를 25% 낮춘다. 확인은 `python art/tools/attach_preview.py` → `layouts/attach-preview.png`.
 
-### 8-45. 하위 자리 부착물 3개 (2026-11-27, 요청 전)
+### 8-45. 하위 자리 부착물 3개 (2026-11-27 요청, 11-28 적용)
 
 **배경(11-27, 본인 "그 순서대로 진행"):** 부착물 위에 다는 부착물(자리 안의 자리)을 넣었다. 유압 보조대 끝 소켓에 하중 센서, 방호판 위에 경광등 또는 돌기. 지금은 임시 도형으로 보인다. 받으면 `python art/tools/build_attach.py`가 `generated/9Z-attach-sub-01.png`를 설계도 `layouts/attach-guide-03.png`(칸 3개) 순서대로 잘라 크기·외곽선·색을 맞춘다. 확인은 `python art/tools/attach_preview.py`(조합 4).
 
@@ -1790,3 +1790,5 @@ COLOR NOTES: corporate = clean chrome with small teal accents (#3FA7B5). Back-al
 DO NOT: draw the forearm, a hand, the strut or the plate; leave any flat gray template block; draw text, letters, numbers or logos; add a watermark; use gradients, glow, airbrush or soft shadows. Not pixel art: a clean illustration like the style bible.
 ```
 확인할 것: ① 1536x1024 ② 세 개가 각자 칸을 채우고 서로 안 닿음 ③ 팔·보조대·방호판·회색 칸·글자 없음 ④ 9A와 같은 그림체 ⑤ 기업/골목 구분 ⑥ 빛 번짐 없음. 받으면 `build_attach.py` → `attach_preview.py`로 첫인상.
+
+**결과(11-28, `generated/9Z-attach-sub-01.png`): 적용(본인 판정 전).** 1536x1024, 세 개 따로, 글자·회색 칸 없음, 9A와 같은 외곽선. 칸보다 작게 그렸지만 덩어리 배정이라 문제없음. 하중 센서는 보조대 끝 소켓에 맞게 들어감. 경광등·돌기가 방호판 위에 떠 보여 자리를 낮추고 그림 바닥을 방호판 윗면에 붙이게 함(`attach.js` 자리의 `anchor: 'bottom'`).

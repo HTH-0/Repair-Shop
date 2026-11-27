@@ -369,7 +369,7 @@ function renderAtt(drop) {
       const pts = it.multi ? A.TIP_POINTS.map(([px, py, r]) => [...S(px - 29, py - 29), 58 * K, 58 * K, r]) : [[a, b, c - a, d - b, 0]];
       for (const [x, y, w, h, r] of pts) { const s2 = Math.min(w / art.w, h / art.h), im = new Image(); im.src = `v3/attach/${it.img || it.id}.png`; im.className = drop === sp ? 'drop' : '';
         const rr = r || (!it.multi && v.rot) || 0;   // 장착부 기울기를 따라 돈다
-        Object.assign(im.style, { position: 'absolute', left: x + (w - art.w * s2) / 2 + 'px', top: y + (h - art.h * s2) / 2 + 'px', width: art.w * s2 + 'px', transform: rr ? `rotate(${rr}deg)` : '', filter: 'drop-shadow(3px 4px 0 rgba(20,24,34,.72))' }); L.appendChild(im); }
+        Object.assign(im.style, { position: 'absolute', left: x + (w - art.w * s2) / 2 + 'px', top: y + (v.anchor === 'bottom' ? h - art.h * s2 : (h - art.h * s2) / 2) + 'px', width: art.w * s2 + 'px', transform: rr ? `rotate(${rr}deg)` : '', filter: 'drop-shadow(3px 4px 0 rgba(20,24,34,.72))' }); L.appendChild(im); }
       continue; }
     if (id) { el.className = 'att ' + it.grade + (drop === sp ? ' drop' : ''); el.innerHTML = `<span>${it.name}<small>${it.grade === 'corp' ? '기업 규격' : '뒷골목'}${it.net ? ' · 회선' : ''}</small></span>`; }
     else { el.className = 'az' + (st.cz.picked && A.item(st.cz.picked).spot === sp ? ' on' : ''); el.textContent = v.name; }
