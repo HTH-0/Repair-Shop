@@ -1,5 +1,5 @@
 """받은 부착물 그림(마젠타 바탕, 설계도 칸 순서대로)을 잘라 prototype/v3/attach/<id>.png와 meta.js로 만든다(11-27).
-  python build_attach.py [긴 그림] [작은 그림]   (기본 generated/9Z-attach-long-01.png, generated/9Z-attach-small-01.png)
+  python build_attach.py [긴 그림] [작은 그림] [하위 자리 그림]   (기본 generated/9Z-attach-long-01.png, 9Z-attach-small-01.png, 9Z-attach-sub-01.png)
 덩어리(가까운 조각은 붙여서)마다 가장 가까운 설계도 칸에 배정해 모아 자른다(받은 그림이 칸 밖으로 크게 나와도 된다).
 바탕 판정은 엄격하게(G<24): 분홍 네온관(249,41,195)이 바탕으로 지워지지 않게. 둘레 2px만 반투명(key_magenta와 같은 방식). 없는 그림은 건너뛴다(게임은 임시 도형을 쓴다).
 """
@@ -14,7 +14,8 @@ from make_attach_guide import SHEETS
 ART = Path(__file__).resolve().parent.parent
 OUT = ART.parent / 'prototype' / 'v3' / 'attach'
 SRC = {'attach-guide-01': sys.argv[1] if len(sys.argv) > 1 else '9Z-attach-long-01.png',
-       'attach-guide-02': sys.argv[2] if len(sys.argv) > 2 else '9Z-attach-small-01.png'}
+       'attach-guide-02': sys.argv[2] if len(sys.argv) > 2 else '9Z-attach-small-01.png',
+       'attach-guide-03': sys.argv[3] if len(sys.argv) > 3 else '9Z-attach-sub-01.png'}
 MERGE = 8         # 이만큼 떨어진 조각(안테나, 호스)은 한 부착물로 본다
 
 

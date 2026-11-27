@@ -13,7 +13,7 @@ from PIL import Image
 ART = Path(__file__).resolve().parent.parent
 PROTO = ART.parent / 'prototype'
 CHROME = r'C:\Program Files\Google\Chrome\Application\chrome.exe'
-COMBOS = sys.argv[1:] or ['', 'hand:lamp,rail:flood,railEnd:recv,shell:plate,tip:ring', 'hand:brace,rail:hydro,railEnd:linkc,shell:neon', 'rail:mount,railEnd:fin']
+COMBOS = sys.argv[1:] or ['', 'hand:lamp,rail:flood,railEnd:recv,shell:plate,tip:ring', 'hand:brace,rail:flood,railEnd:linkc,shell:neon', 'rail:mount,railEnd:fin', 'hand:lamp,rail:hydro,hydroEnd:loadc,shell:plate,plateTop:beacon']
 CROP = (80, 380, 1500, 800)   # 팔이 있는 부분
 
 

@@ -155,6 +155,23 @@
   .cell .tg.at b { font-size: 13px; display: block; } .cell .tg.at .g1 { color: #1d5f6e; } .cell .tg.at .g2 { color: #8a2a6a; }
   .cell.picked .tg.at { box-shadow: 0 0 0 3px #F4EFE4; }
   #cbtn { pointer-events: auto; }
+  /* 설계 계산판·부품 카드(11-27) */
+  #czp { left: 40px; top: 214px; width: 560px; display: none; font-family: var(--mono); font-size: 16px; line-height: 1; text-shadow: 0 1px 0 #000; }
+  #czp .hd { font-family: var(--gothic); font-size: 16px; margin-bottom: 6px; height: 20px; white-space: nowrap; overflow: hidden; } #czp .dim { opacity: .5; }
+  #czp .cr { display: grid; grid-template-columns: 92px 200px 96px 1fr; gap: 10px; align-items: center; height: 24px; }
+  #czp .cb { position: relative; height: 10px; background: #222633; border-radius: 3px; }
+  #czp .cb i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: #9ff0c0; transition: width .18s; } #czp .cb i.g { background: rgba(244,239,228,.28); z-index: 1; }
+  #czp .cb i.bad { background: #ffb36b; } #czp .cb b { position: absolute; top: -5px; bottom: -5px; width: 3px; background: #F4EFE4; z-index: 2; }
+  #czp em { font-style: normal; font-size: 14px; } #czp .ok { color: #9ff0c0; } #czp .bad { color: #ffb36b; } #czp .cn { font-size: 14px; opacity: .75; } #czp .cn.bad { opacity: 1; }
+  #czp .tags { grid-column: span 3; display: flex; gap: 6px; } #czp .tags i { font-style: normal; font-family: var(--gothic); font-size: 14px; padding: 2px 8px; border-radius: 4px; border: 1.5px solid rgba(244,239,228,.35); opacity: .6; }
+  #czp .tags i.on { background: #9ff0c0; color: #14202a; border-color: #9ff0c0; opacity: 1; text-shadow: none; } #czp .tags i.new { background: transparent; color: #9ff0c0; border-style: dashed; }
+  #czp .tags i.lost { border-color: #ffb36b; color: #ffb36b; opacity: 1; text-decoration: line-through; }
+  #czcard { position: absolute; display: none; width: 380px; z-index: 70; padding: 14px 18px 12px; background: #EFE6D2; color: #1c2230; border-radius: 10px; border-left: 8px solid #3b8ea0; box-shadow: 6px 8px 0 rgba(8,8,14,.5); font-family: var(--gothic); }
+  #czcard.on { display: block; } #czcard.alley { border-left-color: #b43c8c; }
+  #czcard .mk { font-size: 13px; opacity: .65; } #czcard h4 { margin: 2px 0 6px; font-size: 22px; } #czcard p { margin: 0 0 8px; font-size: 15px; line-height: 1.4; }
+  #czcard table { border-collapse: collapse; font-size: 14px; width: 100%; } #czcard td { padding: 3px 0; border-top: 1px solid rgba(28,34,48,.15); vertical-align: top; } #czcard td:first-child { width: 78px; opacity: .6; }
+  #czcard .bad { color: #a5411a; font-weight: 700; } #czcard .cl { margin-top: 8px; font-size: 12px; opacity: .45; }
+  .cell .tg.at .lk { color: #a5411a; font-weight: 700; }
   body.custom #quote { font-size: 24px; width: 1360px; left: 40px; } body.custom #status { top: 150px !important; }   /* 요청 문장이 길어 상태 줄과 겹치지 않게 */
 </style>
 </head>
@@ -180,8 +197,10 @@
   <div id="quote" class="t"></div>
   <div id="status" class="t"></div>
   <div id="msg" class="t"></div>
+  <div id="czp" class="t"></div>
+  <div id="czcard"></div>
   <div id="flipbtn" class="t sbtn" style="left:40px;top:222px">↻ 뒤집어서 뒷면 열기</div>
-  <div id="cbtn" class="t sbtn" style="left:40px;top:330px">▶ 다 달았다 · 시운전</div>
+  <div id="cbtn" class="t sbtn" style="left:40px;top:790px">▶ 다 달았다 · 시운전</div>
   <div id="tools"></div>
   <div id="bits"></div>
   <div id="box"><div class="tabs"></div><img class="tray" src="v3/repair/tray.png" alt=""><div id="trayin"></div></div>
@@ -323,11 +342,18 @@ function newJob(pi, ri, kind) {
 function req(sl) { return REVS[st.revK].req[sl] + (st.rq && st.rq.sl === sl ? st.rq.add : 0) + attLoad(sl); }
 function heatSum() { return SLOTS.reduce((a, sl) => a + heat(st.arm[sl]), 0) + attHeat(); }
 /* ── 커스터마이징: 부착물 ── */
-const attItems = () => st && st.cz ? Object.values(st.cz.att).filter(Boolean).map(A.item) : [];
-const attLoad = sl => attItems().reduce((a, x) => a + (x.load[sl] || 0), 0);
-const attHeat = () => attItems().reduce((a, x) => a + x.heat, 0);
-const attTotal = () => attItems().reduce((a, x) => a + x.price, 0) + (st.cz ? A.LABOR : 0);
-const spotOpen = sp => !A.SPOTS[sp].needs || !!st.cz.att[A.SPOTS[sp].needs];
+// att = { 자리: 부착물 id }. 기본은 지금 팔, 미리보기 때는 simAtt가 만든 가상의 팔
+const attItems = (att = st && st.cz && st.cz.att) => att ? Object.values(att).filter(Boolean).map(A.item) : [];
+const attLoad = (sl, att) => attItems(att).reduce((a, x) => a + (x.load[sl] || 0), 0);
+const attHeat = att => attItems(att).reduce((a, x) => a + x.heat, 0);
+const attTotal = att => attItems(att).reduce((a, x) => a + x.price, 0) + (st.cz ? A.LABOR : 0);
+function spotOpen(sp, att = st.cz.att) {                      // 열린 자리: 받쳐 줄 자리/부착물이 있고, 다른 부착물에 막히지 않음
+  const v = A.SPOTS[sp], on = Object.values(att).filter(Boolean);
+  if (v.needs && !att[v.needs]) return false; if (v.on && !on.includes(v.on)) return false;
+  return !on.some(id => (A.item(id).blocks || []).includes(sp)); }
+function prune(att) { const out = []; let ch = true;            // 자리가 닫힌 부착물은 빠진다(받침을 떼거나 막는 것을 달면). 연쇄로
+  while (ch) { ch = false; for (const sp of Object.keys(att)) if (att[sp] && !spotOpen(sp, att)) { out.push(att[sp]); att[sp] = null; ch = true; } } return out; }
+function simAtt(id) { const it = A.item(id), att = { ...st.cz.att }; if (!spotOpen(it.spot, att)) return null; const was = att[it.spot]; att[it.spot] = id; const gone = prune(att); return { att, was: was !== id ? was : null, gone }; }
 function spotAt(x, y) { if (!st.cz) return null; for (const [sp, v] of Object.entries(A.SPOTS)) { if (!spotOpen(sp)) continue; const [a, b] = S(v.rect[0], v.rect[1]), [c, d] = S(v.rect[2], v.rect[3]); if (x >= a && x <= c && y >= b && y <= d) return sp; } return null; }
 function renderAtt(drop) {
   const L = $('attl'); L.innerHTML = ''; if (!st.cz) return;
@@ -352,10 +378,10 @@ function renderAtt(drop) {
 }
 function attach(sp) {                                          // 고른 부착물을 그 자리에 단다(있던 것은 진열장으로). 레일을 떼면 레일 끝도 같이 빠진다
   const it = A.item(st.cz.picked); if (it.spot !== sp) { say(`${it.name}은 ${A.SPOTS[it.spot].name} 자리에 단다.`); return; }
-  st.cz.att[sp] = it.id; st.cz.picked = null; SFX.play('plug'); say(''); renderAtt(sp); renderBox(); status(); meterRefresh(); setTimeout(syncMag, 360);
+  st.cz.att[sp] = it.id; st.cz.picked = st.cz.hover = null; const gone = prune(st.cz.att); SFX.play('plug'); say(gone.length ? `${gone.map(g => A.item(g).name).join(', ')}이(가) 빠졌다.` : ''); renderAtt(sp); renderBox(); status(); meterRefresh(); setTimeout(syncMag, 360);
 }
 function detach(sp) {
-  st.cz.att[sp] = null; for (const [s2, v] of Object.entries(A.SPOTS)) if (v.needs === sp) st.cz.att[s2] = null;
+  st.cz.att[sp] = null; prune(st.cz.att);
   SFX.play('click'); renderAtt(); renderBox(); status(); meterRefresh(); syncMag();
 }
 function syncCustom() { const show = !!(st && st.cz && !st.done && !st.open && attItems().length && st.screws.every(s => !s.out)); $('cbtn').style.display = show ? 'block' : 'none'; }
@@ -474,9 +500,51 @@ function setTool(t) {
 
 /* 인내·돈 */
 function say(t) { $('msg').textContent = t; }
-function status() { const ld = st.cz ? SLOTS.filter(sl => attLoad(sl)).map(sl => `${STAT[sl]}+${attLoad(sl)}`).concat(attHeat() ? [`열${attHeat() > 0 ? '+' : ''}${Math.round(attHeat() * 10) / 10}`] : []) : [];
-  $('status').innerHTML = `손님 인내 <span class="pt">${'●'.repeat(Math.max(0, st.patience))}${'○'.repeat(Math.max(0, 6 - st.patience))}</span><br>${EMBED ? `서랍 ${STOCK.length}/${CAP}칸` : `쓴 재고 ₩${st.spent}`}`
-    + (st.cz ? `<br>부착 부담 ${ld.join(' ') || '없음'}<br>합계 ₩${attTotal()} / 예산 ₩${st.cz.rq.budget}` : ''); }
+function status() {
+  $('status').innerHTML = `손님 인내 <span class="pt">${'●'.repeat(Math.max(0, st.patience))}${'○'.repeat(Math.max(0, 6 - st.patience))}</span><br>${EMBED ? `서랍 ${STOCK.length}/${CAP}칸` : `쓴 재고 ₩${st.spent}`}`;
+  calc(st.cz && (st.cz.hover || st.cz.picked)); }
+/* 설계 계산판(11-27): 지금 팔 → 이 부착물을 달면. 부착물 위에 마우스를 올리거나 고르면 바뀔 값이 미리 보인다.
+   안쪽 부품 값은 측정기로 잰 것만 보인다(재는 일은 그대로 남긴다). */
+const r1 = v => Math.round(v * 10) / 10;
+function calc(pid) {
+  const P = $('czp'); if (!st || !st.cz) { P.style.display = 'none'; return; } P.style.display = 'block';
+  const now = st.cz.att, sim = pid ? simAtt(pid) : null, nx = sim ? sim.att : now, it = pid && A.item(pid), rv = REVS[st.revK];
+  let head = '';
+  if (it && !sim) { const v = A.SPOTS[it.spot]; head = `<div class="hd bad">${it.name}: ${v.on ? `먼저 ${A.item(v.on).name}을(를) 단다` : `${v.name} 자리가 막혀 있다`}</div>`; }
+  else if (it) head = `<div class="hd">${it.name}${sim.was ? ` ↔ ${A.item(sim.was).name}` : ''}${sim.gone.length ? ` <span class="bad">· ${sim.gone.map(g => A.item(g).name).join(', ')} 빠짐</span>` : ''}</div>`;
+  else head = `<div class="hd dim">부착물에 마우스를 올리면 바뀔 값이 보인다 · 우클릭은 부품 카드</div>`;
+  const row = (name, a, b, max, opt = {}) => { const d = r1(b - a), w = v => Math.max(0, Math.min(100, v / max * 100));
+    const worse = opt.lowGood ? d > 0 : d < 0, dc = d ? (worse ? 'bad' : 'ok') : '';
+    const mk = opt.mark != null ? `<b style="left:${w(opt.mark)}%"></b>` : '';
+    const over = opt.mark != null && b > opt.mark;
+    return `<div class="cr"><span>${name}</span><div class="cb"><i class="g" style="width:${w(a)}%"></i><i class="${over ? 'bad' : ''}" style="width:${w(b)}%"></i>${mk}</div>`
+      + `<span class="cv">${r1(b)}${d ? ` <em class="${dc}">${d > 0 ? '▲' : '▼'}${Math.abs(d)}</em>` : ''}</span><span class="cn ${over ? 'bad' : ''}">${opt.note || ''}</span></div>`; };
+  let h = head;
+  for (const sl of SLOTS) { if (!attLoad(sl, now) && !attLoad(sl, nx)) continue;
+    const base = rv.req[sl], p = st.arm[sl], have = p && p.known ? Math.round(val(p)) : null;
+    h += row(`필요 ${STAT[sl]}`, base + attLoad(sl, now), base + attLoad(sl, nx), 80, { lowGood: true, mark: have, note: have != null ? `부품 ${have}` : '부품 안 잼' }); }
+  const inKnown = SLOTS.every(sl => !st.arm[sl] || st.arm[sl].known), inner = SLOTS.reduce((a, sl) => a + heat(st.arm[sl]), 0);
+  h += row('부착 열', attHeat(now), attHeat(nx), rv.heat, { lowGood: true, mark: inKnown ? r1(rv.heat - inner) : null, note: inKnown ? `여유 ${r1(rv.heat - inner)}` : '여유 안 잼' });
+  const tg = att => new Set(attItems(att).flatMap(x => x.tags)), tn = tg(now), tx = tg(nx);
+  h += `<div class="cr"><span>목적</span><div class="tags">${st.cz.rq.tags.map(t => `<i class="${tx.has(t) ? (tn.has(t) ? 'on' : 'on new') : (tn.has(t) ? 'lost' : '')}">${A.TAGS[t]}</i>`).join('')}</div></div>`;
+  h += row('합계 ₩', attTotal(now), attTotal(nx), st.cz.rq.budget * 1.4, { lowGood: true, mark: st.cz.rq.budget, note: `예산 ${st.cz.rq.budget}` });
+  P.innerHTML = h;
+}
+/* 부품 카드(우클릭): 제조사·등급·자리·하위 자리·막는 자리·수치 */
+function card(id, x, y) {
+  const it = A.item(id), C2 = $('czcard'), subs = Object.entries(A.SPOTS).filter(([, v]) => v.on === id).map(([, v]) => v.name);
+  const ld = [...Object.entries(it.load).map(([k, v]) => `${STAT[k]} ${v > 0 ? '+' : ''}${v}`), `열 ${it.heat > 0 ? '+' : ''}${it.heat}`].join(' · ');
+  C2.className = 'on ' + it.grade; SFX.play('click');
+  C2.innerHTML = `<div class="mk">${it.maker || '—'} · ${it.grade === 'corp' ? '기업 규격' : '뒷골목'}</div><h4>${it.name}</h4><p>${it.desc}</p>`
+    + `<table><tr><td>자리</td><td>${A.SPOTS[it.spot].name}${A.SPOTS[it.spot].on ? ` (${A.item(A.SPOTS[it.spot].on).name} 위)` : ''}</td></tr>`
+    + (subs.length ? `<tr><td>달면 생김</td><td>${subs.join(', ')} 자리</td></tr>` : '')
+    + (it.blocks ? `<tr><td>막는 자리</td><td class="bad">${it.blocks.map(b => A.SPOTS[b].name).join(', ')}</td></tr>` : '')
+    + `<tr><td>목적</td><td>${it.tags.map(t => A.TAGS[t]).join(' · ') || '없음'}</td></tr><tr><td>부담</td><td>${ld}</td></tr>`
+    + `<tr><td>값</td><td>원가 ₩${it.cost} · 손님 값 ₩${it.price}</td></tr>`
+    + (it.net ? `<tr><td>회선</td><td class="bad">회선을 쓴다${it.grade === 'alley' ? ' · 출처를 모른다' : ''}</td></tr>` : '') + `</table><div class="cl">아무 데나 누르면 닫힌다</div>`;
+  Object.assign(C2.style, { left: Math.min(x + 16, 1920 - 400) + 'px', top: Math.max(20, Math.min(y - 120, 1080 - 400)) + 'px' });
+}
+function closeCard() { $('czcard').className = ''; }
 function measureCost() { st.patience = Math.max(0, st.patience - 1); if (st.patience === 0) say('손님이 시계를 본다.'); status(); }
 
 /* 측정기 화면 */
@@ -534,8 +602,10 @@ function renderShelf() {                                      // 진열장의 �
   items.slice(st.boxPage * 4, st.boxPage * 4 + 4).forEach((x, i) => {
     const c = document.createElement('div'); c.className = 'cell' + (st.cz.picked === x.id ? ' picked' : ''); c.style.left = CELLX[i] + 'px'; c.style.width = CELLW[i] + 'px';
     const on = Object.values(st.cz.att).includes(x.id);
-    c.innerHTML = `<div class="tg at"><b>${x.name}</b><span class="${x.grade === 'corp' ? 'g1' : 'g2'}">${x.grade === 'corp' ? '기업' : '골목'}${x.net ? '·회선' : ''}</span> ₩${x.price}<br>${A.SPOTS[x.spot].name} · ${x.tags.map(t => A.TAGS[t]).join('·') || '—'}<br>${ld(x)}${on ? '<br><b style="color:#1f6a3f">달림</b>' : ''}</div>`;
-    c.title = x.desc; c.onclick = e => { e.stopPropagation(); st.cz.picked = st.cz.picked === x.id ? null : x.id; setTool(null); say(st.cz.picked ? x.desc : ''); renderBox(); renderAtt(); };
+    c.innerHTML = `<div class="tg at"><b>${x.name}</b><span class="${x.grade === 'corp' ? 'g1' : 'g2'}">${x.grade === 'corp' ? '기업' : '골목'}${x.net ? '·회선' : ''}</span> ₩${x.price}<br>${A.SPOTS[x.spot].name}${spotOpen(x.spot) ? '' : ' <span class="lk">닫힘</span>'} · ${x.tags.map(t => A.TAGS[t]).join('·') || '—'}<br>${ld(x)}${on ? '<br><b style="color:#1f6a3f">달림</b>' : ''}</div>`;
+    c.onmouseenter = () => { st.cz.hover = x.id; calc(x.id); }; c.onmouseleave = () => { st.cz.hover = null; calc(st.cz.picked); };
+    c.oncontextmenu = e => { e.preventDefault(); e.stopPropagation(); const [px, py] = pos(e); card(x.id, px, py); };
+    c.onclick = e => { e.stopPropagation(); st.cz.picked = st.cz.picked === x.id ? null : x.id; setTool(null); say(st.cz.picked ? x.desc : ''); renderBox(); renderAtt(); };
     tin.appendChild(c); });
 }
 
@@ -608,7 +678,9 @@ scene.addEventListener('mousemove', e => {
 });
 scene.addEventListener('mousedown', e => { if (e.button === 0) { down = true; [lx, ly] = pos(e); } });
 addEventListener('mouseup', () => { if (down && tool === 'brush') syncMag(); down = false; });
-scene.addEventListener('contextmenu', e => { e.preventDefault(); setTool(null); });
+scene.addEventListener('contextmenu', e => { e.preventDefault(); const [x, y] = pos(e), sp = st && st.cz && spotAt(x, y);
+  if (sp && st.cz.att[sp]) { card(st.cz.att[sp], x, y); return; } closeCard(); setTool(null); });
+addEventListener('click', closeCard, true);
 scene.addEventListener('click', e => {
   if (st.done || st.side === 'front') return;
   const [x, y] = pos(e);
