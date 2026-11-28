@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Relay Repair</title>
+<title>Repair Shop · 뒷골목 의체 수리점</title>
 <!--
   v3 화면 시제품 (11-19). 재료는 art/tools/build_v3.py가 v3/에 만든다.
   겹(뒤 → 앞): 통로(시차) → 네온 빛 띠 → [손님 자리, 아직 없음] → 가게 → 일감 → 빛·네온·글자(코드) → 강조 윤곽
@@ -110,7 +110,8 @@
   #title .tt { position: absolute; left: 0; right: 0; top: 300px; text-align: center; font-family: var(--gothic); color: var(--hl); text-shadow: 0 3px 0 #000, 0 0 24px rgba(0,0,0,.8); }
   #title .tt h1 { margin: 0; font-size: 96px; font-weight: 800; letter-spacing: .06em; }
   #title .tt h1 span { color: #7fe3ff; text-shadow: 0 0 18px rgba(80,220,255,.55), 0 3px 0 #000; }
-  #title .tt p { margin: 10px 0 46px; font-size: 24px; opacity: .7; }
+  #title .tt .sub { margin: 6px 0 0; font-size: 34px; font-weight: 700; letter-spacing: .3em; color: #cfeef7; }   /* 부제(11-28, 본인 "부제로 그냥 한국어로 간단하게") */
+  #title .tt p { margin: 18px 0 46px; font-size: 24px; opacity: .7; }
   #title .tb { display: inline-block; min-width: 260px; margin: 8px; padding: 12px 28px; font-size: 28px; font-weight: 700; border: 2px solid rgba(244,239,228,.55); border-radius: 12px;
                background: rgba(10,12,18,.75); cursor: pointer; } #title .tb:hover { border-color: var(--hl); background: rgba(244,239,228,.1); } #title .tb.dis { opacity: .3; pointer-events: none; }
   #title .tt small { display: block; margin-top: 26px; font-size: 16px; opacity: .45; }
@@ -145,7 +146,7 @@
   <div id="nightfx"></div>
   <div id="fade"></div>
   <div id="sndbtn"></div>
-  <div id="title"><div class="sh"></div><div class="tt"><h1>Relay <span>Repair</span></h1><p>뒷골목 끝, 낡은 회선 중계소. 낮에는 몸을 고치고 밤에는 회선 기록을 읽는다.</p><div><span class="tb" id="tNew">새로 시작</span></div><div><span class="tb" id="tLoad">이어하기</span></div></div></div>
+  <div id="title"><div class="sh"></div><div class="tt"><h1>Repair <span>Shop</span></h1><div class="sub">뒷골목 의체 수리점</div><p>낡은 회선 중계소. 낮에는 몸을 고치고 밤에는 회선 기록을 읽는다.</p><div><span class="tb" id="tNew">새로 시작</span></div><div><span class="tb" id="tLoad">이어하기</span></div></div></div>
 </div></div>
 <script src="v3/sfx.js"></script>
 <script src="v3/data.js"></script>
