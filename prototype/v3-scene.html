@@ -69,6 +69,27 @@
   #dayend .btn { display: inline-block; margin-top: 22px; padding: 10px 26px; border: 1.5px solid var(--hl); border-radius: 10px; font-size: 24px; cursor: pointer; } #dayend .btn:hover { background: rgba(244,239,228,.12); }
   #dayend .ok { color: #9ff0c0; } #dayend .bad { color: #ffb36b; }
   #dayend .box.wide { left: 300px; top: 24px; width: 1320px; padding: 26px 36px 30px; }
+  /* 통지서(공문) 종이 */
+  #dayend .box.notice { left: 470px; top: 22px; width: 980px; padding: 24px 40px 26px; }
+  #dayend .paper { margin: 10px 0 4px; padding: 26px 44px 18px; background: #efeadf; color: #1d1d22; border-radius: 3px; box-shadow: 0 6px 24px rgba(0,0,0,.6); transform: rotate(-.4deg);
+    font-family: "Nanum Myeongjo", "Batang", "Noto Serif KR", serif; font-size: 19px; line-height: 1.6; position: relative; }
+  #dayend .paper .org { text-align: center; font-size: 34px; font-weight: 700; letter-spacing: .25em; }
+  #dayend .paper .motto { text-align: center; font-size: 14px; opacity: .6; letter-spacing: .2em; margin-top: 2px; }
+  #dayend .paper hr { border: 0; border-top: 2.5px solid #1d1d22; margin: 10px 0; } #dayend .paper hr.thin { border-top-width: 1px; }
+  #dayend .paper table.hd { border-collapse: collapse; width: auto; margin: 0; } #dayend .paper table.hd th { text-align: left; font-weight: 400; width: 76px; vertical-align: top; } #dayend .paper table.hd td { padding: 0 0 1px 10px; text-align: left; }
+  #dayend .paper ol { margin: 6px 0 0; padding-left: 26px; } #dayend .paper li { margin: 3px 0; }
+  #dayend .paper .it { padding-left: 14px; } #dayend .paper .it2 { padding-left: 38px; }
+  #dayend .paper .sign { text-align: center; font-size: 30px; font-weight: 700; letter-spacing: .3em; margin: 20px 0 10px; position: relative; }
+  #dayend .paper .seal { position: absolute; margin-left: 4px; margin-top: -16px; width: 66px; height: 66px; border: 3px solid #c0362c; color: #c0362c; font-size: 12px; line-height: 1.25; letter-spacing: 0;
+    display: inline-flex; align-items: center; justify-content: center; text-align: center; transform: rotate(8deg); opacity: .85; border-radius: 4px; }
+  #dayend .paper .ft { border-top: 1px solid #1d1d22; padding-top: 6px; font-size: 13px; opacity: .7; }
+  #dayend .lead { font-size: 24px; opacity: .85; margin: 0 0 4px; }
+  /* 첫 손님 안내(11-28, 본인 "첫 손님에서는 튜토리얼처럼 안내") */
+  #coach { position: absolute; left: 560px; top: 128px; width: 800px; padding: 16px 24px 18px; box-sizing: border-box; display: none; z-index: 40; pointer-events: none;
+    background: rgba(14,16,22,.93); border: 1.5px solid #7fe3ff; border-radius: 12px; font-family: var(--gothic); color: var(--hl); font-size: 23px; line-height: 1.5; box-shadow: 0 0 22px rgba(80,220,255,.25); }
+  #coach small { display: block; font-size: 15px; color: #7fe3ff; letter-spacing: .08em; margin-bottom: 4px; }
+  #coachHl { position: absolute; pointer-events: none; display: none; animation: chl 1.1s ease-in-out infinite alternate; z-index: 3; }
+  @keyframes chl { from { filter: drop-shadow(0 0 4px #7fe3ff) brightness(1.1); opacity: .65; } to { filter: drop-shadow(0 0 16px #7fe3ff) brightness(1.4); opacity: 1; } }
   #dayend .tabs { margin-bottom: 14px; } #dayend .tab { display: inline-block; margin-right: 8px; padding: 6px 20px; border: 1.5px solid rgba(244,239,228,.35); border-radius: 10px; font-size: 22px; cursor: pointer; opacity: .7; }
   #dayend .tab.on { opacity: 1; border-color: var(--hl); background: rgba(244,239,228,.1); }
   #dayend .cols { display: flex; gap: 36px; } #dayend .cols > div { flex: 1; min-width: 0; } #dayend .cols > .dr { flex: 0 0 560px; }
@@ -131,7 +152,7 @@
     <canvas id="fx" width="1920" height="1080"></canvas>
     <div id="number" class="screen"><span>1<small>/5</small></span></div>
     <div id="posmoney" class="screen"></div>
-    <div id="allwrap"></div>
+    <div id="allwrap"></div><img id="coachHl" alt="">
     <img id="hl" alt="">
     <div id="label"><b></b><span></span></div>
   </div>
@@ -140,6 +161,7 @@
   <div id="choices"></div>
   <div id="talkx">✕ 대화 닫기</div><div id="talkopen">▴ 대화 보기</div>
   <div id="note"></div>
+  <div id="coach"></div>
   <div id="log"></div>
   <div id="daybar"></div>
   <div id="dayend"><div class="box"></div></div>
@@ -231,9 +253,11 @@ function show(i) {
 scene.addEventListener('mousemove', e => {
   const x = (e.clientX - ox) / k, y = (e.clientY - oy) / k;
   mx = x / D.W * 2 - 1; my = y / D.H * 2 - 1;
-  if (!zoomed) { const i = hit(x, y); if (i !== cur) show(i); }
+  if (!zoomed) { const i = talking() ? -1 : hit(x, y); if (i !== cur) show(i); }   // 대화 중에는 물건 윤곽을 띄우지 않는다
 });
+const talking = () => $('sub').classList.contains('on') && !!curLine;   // 대화 띠가 떠 있는 동안
 scene.addEventListener('click', () => { if (logOpen && !(cur >= 0 && objs[cur].k === 'mic')) { toggleLog(false); return; }
+  if (talking()) { skipLine(); return; }                       // 11-28 본인: 메시지가 떠 있으면 어디를 눌러도 다음 줄로, 마지막 줄이면 띠를 접는다. 아래 진열장 등이 눌리지 않게
   if (!zoomed && cur >= 0) use(cur); else skipLine(); });
 
 /* 쓰기: 링 조명은 켜고 끄기, 번호표는 다음 번호, 나머지는 카메라 확대 */
@@ -354,6 +378,7 @@ function skipLine() {                                         // 빈 곳을 누�
   if (curLine.over || $('choices').style.display === 'block') { if ($('sub').classList.contains('on')) closeTalk(); return; }   // 11-28 본인: 다 끝난 대화(또는 질문만 남음)는 누르면 띠를 접는다. 다시 보기는 왼쪽 아래 탭
   clearTimeout(typing);
   if (curLine.n < curLine.text.length) { curLine.n = curLine.text.length; paint(curLine); typing = setTimeout(next, 700); }
+  else if (!queue.length && !after) { curLine.over = true; closeTalk(); }   // 마지막 줄: 누르면 꺼진다
   else next();
 }
 let noteT = null;
@@ -411,9 +436,9 @@ function askMenu() {
   // 일은 고르는 글이 아니라 가게 물건을 눌러 정한다(11-20, 본인): 작업판 의수 = 수리, 분석 랙 = 패킷 분석, 진열장 = 커스터마이징
   if (opts.length) showChoices(opts); else { hideChoices(); clearTimeout(idleHide); idleHide = setTimeout(closeTalk, 3000); }   // 물을 것이 없으면 잠시 뒤 띠를 접는다
 }
-let custNo = 0;
+let custNo = 0, deck = [];
 function newJobFor() {
-  const OP = CAL.open(day), first = fresh && day === 1 && custNo === 0;   // 날짜표(11-28): 그날 열린 손님·사건만. 새 판 첫 손님은 의수 수리(안내)
+  const OP = CAL.open(day), first = fresh && day === 1 && custNo === 0, want = pendingRevisit ? (deck.shift(), null) : (deck.shift() || 'fix');   // 항의·재방문 손님은 그날 칸 하나를 대신 쓴다   // 날짜표(11-28): 그날 열린 손님·사건만. 새 판 첫 손님은 의수 수리(안내)
   const kind = !TUTORIAL && !first && Math.random() < 0.4 ? 'eye' : 'arm', J = kind === 'eye' ? JOBS.eye : JOBS;   // 첫 손님(튜토리얼)은 의수
   const p = Math.floor(Math.random() * J.problems.length), r = Math.random() < 0.3 ? Math.floor(Math.random() * J.requests.length) : -1;
   const k = ci % JOBS.customers.length, c = JOBS.customers[k];
@@ -426,12 +451,12 @@ function newJobFor() {
   } else if (rv) {                                             // 재방문(11-27): 뒷골목 회선 부착물을 단 손님이 통신 손님으로 돌아온다
     const seed = Math.floor(Math.random() * 1e9), cs = PacketGen.makeCase({ type: 'scan', seed, model: 'CA-7' });
     pk = { type: 'scan', seed, st: cs.statement, model: 'CA-7', grade: cs.grade, asked: [], back: rv }; kd = 'arm';
-  } else if (!TUTORIAL && !first && OP.pkt && Math.random() < PKT_SHARE) {   // 통신 손님(3일부터): 사건을 시드로 정해 두고 밤에 같은 시드로 연다
+  } else if (!TUTORIAL && !first && OP.pkt && want === 'pkt') {   // 통신 손님(3일부터): 사건을 시드로 정해 두고 밤에 같은 시드로 연다
     const x = Math.random() * (OP.upload ? 4 : 3), type = x < 2 ? 'scan' : x < 3 ? 'normal' : 'upload';   // 비율 스캔 2 : 정상 1 : 밤 업로드 1(2주부터), 임시
     let seed = Math.floor(Math.random() * 1e9), cs = PacketGen.makeCase({ type, seed });
     for (let i = 0; i < 40 && type === 'scan' && !OP.scanOpen && cs.truth.variant === 'open'; i++) { seed = Math.floor(Math.random() * 1e9); cs = PacketGen.makeCase({ type, seed }); }   // 열린 문 변주는 3주부터: 그전엔 닫힌 사건이 나올 때까지 시드를 다시 뽑는다
     pk = { type, seed, st: cs.statement, model: cs.device.model, grade: cs.grade, asked: [] }; kd = cs.device.model === 'EY-3' ? 'eye' : 'arm';
-  } else if (!TUTORIAL && !first && OP.custom && Math.random() < CZ_SHARE) { cz = { cq: Math.floor(Math.random() * ATTACH.REQUESTS.length) }; kd = 'arm'; }
+  } else if (!TUTORIAL && !first && OP.custom && want === 'cz') { cz = { cq: Math.floor(Math.random() * ATTACH.REQUESTS.length) }; kd = 'arm'; }
   const L = lk(kd);
   $('job').src = `v3/job-${kd}.png`;   // 작업판 위 물건(의수/의안)
   job = { k: kd, p: pp, r: -1, served: false, who: c.who, tone: c.tone, asked: [false, false], no: ++custNo, talked: false, pk, cz, cp, ci, free: false };
@@ -440,8 +465,8 @@ function newJobFor() {
   else if (pk && pk.back) lines.push([c.who, `며칠 전에 여기서 ${pk.back.att.join(', ')} 달았던 사람이에요. 그 뒤로…`], [c.who, pk.st.say]);   // Claude 초안
   else lines.push([c.who, L.talk[k]], [c.who, cz ? ATTACH.REQUESTS[cz.cq].say : pk ? pk.st.say : L.sym[p][c.tone]]);
   const mine = job;
-  if (first) guide = 1;
-  setTimeout(() => { if (job === mine) play(lines, () => { mine.talked = true; askMenu(); if (guide === 1) { guide = 2; say('', '고장 손님이다. 궁금한 것은 질문으로 묻고, 작업판의 의수를 눌러 고쳐 보자.'); } }); }, 1000);
+  if (fresh && pk && !pk.back && !cp && !pkGuided) { pkGuided = true; pkGuide(mine); }
+  setTimeout(() => { if (job === mine) play(lines, () => { mine.talked = true; askMenu(); }); }, 1000);
 }
 function startRepair() {
   if (!job || job.served || $('repair')) return;
@@ -449,7 +474,7 @@ function startRepair() {
 }
 function openRepair() {
   hideChoices();
-  openFrame(`repair-v3.html?embed=1&k=${job.k}&p=${job.p}&r=${job.r}&t=${job.tone}&who=${encodeURIComponent(job.who)}${job.free ? '&free=1' : ''}&cap=${CAP}&stock=${encodeURIComponent(JSON.stringify(drawer))}`);
+  openFrame(`repair-v3.html?embed=1&k=${job.k}&p=${job.p}&r=${job.r}&t=${job.tone}&who=${encodeURIComponent(job.who)}${job.free ? '&free=1' : ''}${guide > 0 && guide < 9 ? '&guide=1' : ''}&cap=${CAP}&stock=${encodeURIComponent(JSON.stringify(drawer))}`);
 }
 function takeDevice() {                                        // 낮: 통신 손님의 기기를 랙에 맡는다. 손님은 돌아가고 분석은 밤에
   hideChoices(); job.served = true; today.pk = (today.pk || 0) + 1; const j = job; SFX.play('plug');
@@ -568,7 +593,7 @@ addEventListener('message', e => {
   const jb = job; closeRepair(); job.served = true; money += m.net; showMoney(); today.net += m.net; if (m.ok) today.fix++; else today.fail++;
   if (!m.custom) { if (m.ok) { stats.fixOk++; bump(CAL.sideOf(jb.who), 1); } else stats.fixFail++; }   // 신뢰(campaign 2절): 맞게 고치면 그 손님 쪽 ▲
   else if (m.ok) { stats.czOk++; const g = m.attg || []; if (g.some(([gr, net]) => gr === 'alley' && net)) { bump('corp', -1); bump('alley', 1); } if (g.some(([gr]) => gr === 'corp')) bump('corp', 1); }   // 골목 회선 부착물 = 기업 ▼ 골목 ▲, 기업 규격품 = 기업 ▲
-  if (guide === 2 && day === 1) { guide = 3; setTimeout(() => say('', '일이 끝났다. 번호표를 눌러 다음 손님을 부르자. 손님을 다 받으면 금전 등록기(장부)에서 하루를 마감한다.'), 3200); }
+
   if (!m.custom && !TUTORIAL) {                                // 항의 손님 예약(11-28): 못 고침 → 내일, 고쳤어도 '다시 고장 날 확률'에 걸리면 2~4일 뒤. 공짜로 다시 한 일은 한 번 더 오지 않는다
     const base = { kind: 'fix', ci: jb.ci, who: jb.who, k: jb.k, p: jb.p };
     if (!m.ok) { if (jb.free) rumor++; else revisits.push({ ...base, due: day + 1, paid: 0 }); }
@@ -658,15 +683,16 @@ function loadGame() { try { const d = JSON.parse(localStorage.getItem(SAVE) || '
 const labSeen = () => { try { return !!localStorage.getItem('lab-tutorial-done'); } catch (e) { return false; } };
 function clearSave() { try { localStorage.removeItem(SAVE); } catch (e) {} }
 function startDay() {                                          // 새 날: 손님은 나가고, 오늘 기록을 비운다
-  custToday = 0; today = { net: 0, fix: 0, fail: 0, refund: 0, cp: 0 }; offers = [];   // 안 산 상인 물건은 상인이 가져간다
+  custToday = 0; today = { net: 0, fix: 0, fail: 0, refund: 0, cp: 0 }; offers = [];
+  deck = CAL.mix(day).slice(); if (day !== 1) for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }   // 그날 손님 차례(날짜표)   // 안 산 상인 물건은 상인이 가져간다
   const cut = Math.min(rumor, DAY_CUSTOMERS - 3); cap = DAY_CUSTOMERS - cut; rumor = 0;   // 어제 돌려보낸 항의 손님만큼 오늘 손님이 준다
   $('dayend').style.display = 'none';
   if (curEl) { const old = curEl; curEl = null; walk(old, -900, 900).then(() => old.remove()); }
   job = null; clearTimeout(typing); queue = []; after = null; curLine = null; hideChoices(); clearTalk(); showMoney(); showDay();
   if (inNight) SFX.play('shutter', true); SFX.amb(false); inNight = false; morningMoney = money; lampOn = true; draw(); $('nightfx').classList.remove('on');   // 아침: 셔터를 올리고 불을 켠다
-  const open = () => { say('', cut ? `${day}일차 시작 · 소문이 돌아 오늘 손님은 ${cap}명이다.` : `${day}일차 시작 · 번호표를 눌러 손님을 부르세요.`); if (day % M.RULES.VISIT_EVERY === 0) merchantVisit(); if (fresh && day === 1) setTimeout(firstCustomers, 400); };
+  const open = () => { say('', cut ? `${day}일차 시작 · 소문이 돌아 오늘 손님은 ${cap}명이다.` : `${day}일차 시작 · 번호표를 눌러 손님을 부르세요.`); if (day % M.RULES.VISIT_EVERY === 0) merchantVisit(); if (fresh && day === 1 && !custNo) startGuide(); };
   const news = CAL.NEWS[day], withNews = () => news ? infoCard(`${day}일차 아침 · ${news[0]}`, `<p>${news[1]}</p>`, '가게 열기', open) : open();
-  const first = fresh && day === 1 ? () => infoCard(`1일차 아침 · 가게 문에 ${CAL.NOTICE[0]}가 붙어 있다`, CAL.NOTICE[1], '가게 열기', withNews) : withNews;
+  const first = fresh && day === 1 ? noticeCard.bind(null, withNews) : withNews;
   saveGame();
   if (replies.length) setTimeout(() => morningCard(first), 700); else if (first !== open && (news || (fresh && day === 1))) setTimeout(first, 700); else open();   // 어제 맡은 기기가 있으면 회신부터, 그다음 통지·알림
 }
@@ -675,9 +701,55 @@ function infoCard(title, html, btn, then) {                    // 아침 알림 
   box.innerHTML = `<h2>${title}</h2>${html}<span class="btn" id="dayBtn">${btn}</span>`; $('dayend').style.display = 'block';
   $('dayBtn').onclick = e => { e.stopPropagation(); $('dayend').style.display = 'none'; then(); };
 }
+function noticeCard(then) {                                    // 1일 아침 통지서(공문). 11-28 본인: "1일차 아침" → "가게 문에 통지서가 붙어 있다." → 공문
+  const box = $('dayend').querySelector('.box'), N = CAL.NOTICE; box.classList.remove('wide'); box.classList.add('notice');
+  box.innerHTML = `<h2>1일차 아침</h2><p class="lead">${N.lead}</p><div class="paper">${N.doc}</div><p>${N.after}</p><span class="btn" id="dayBtn">가게 열기</span>`;
+  $('dayend').style.display = 'block'; SFX.play('print');
+  $('dayBtn').onclick = e => { e.stopPropagation(); box.classList.remove('notice'); $('dayend').style.display = 'none'; then(); };
+}
+/* 첫 손님 안내(11-28, 본인 "첫 손님에서는 튜토리얼처럼 안내"). 문구 규칙: 설명은 "~는 ~이다.", 할 일은 "~해 보자."
+   guide = 단계 번호(0 꺼짐, 9 끝). 단계마다 다음 조건이 되면 저절로 넘어간다. 수리 화면 안의 안내는 repair-v3.html ?guide=1 */
+const GUIDE = [
+  null,
+  { t: '번호표는 손님을 부르는 기계다. 번호표를 눌러 첫 손님을 불러 보자.', hl: 'ticket', done: () => job },
+  { t: '손님이 증상을 말한다. 아무 데나 누르면 다음 말로 넘어간다.', done: () => job && job.talked },
+  { t: '오른쪽 아래 파란 글은 손님에게 물을 질문이다. 질문을 하나 골라 고장의 단서를 들어 보자.', done: () => job && job.asked.some(Boolean) && !queue.length && curLine && curLine.n >= curLine.text.length },
+  { t: '증상과 단서를 들었으면 작업판 위의 의수를 눌러 수리를 시작해 보자. (대화가 떠 있으면 한 번 눌러 닫는다.)', hl: 'mat', done: () => !!$('repair') },
+  { t: '', hide: true, done: () => job && job.served && !$('repair') },
+  { t: '일이 끝났다. 받은 돈은 금전 등록기에 쌓인다. 번호표를 눌러 다음 손님을 불러 보자.', hl: 'ticket', done: () => custNo >= 2 },
+  { t: '손님을 다 받으면 금전 등록기(장부)를 눌러 하루를 마감한다. 이제부터는 혼자 해 보자.', hl: 'pos', until: 9000 },
+];
+let guideT = null, guideAt = 0, pkGuided = false;
+function pkGuide(j) {                                          // 첫 통신 손님 안내(11-28): 기기를 맡는 것까지. 밤 분석은 밤 카드의 연습 사건이 가르친다
+  const steps = [
+    ['이 손님은 몸이 아니라 회선 문제다. 정보창 경고는 누군가 회선으로 기기를 건드렸다는 뜻이다. 손님 말을 끝까지 들어 보자.', null, () => j.talked],
+    ['질문으로 "언제", "새 부품", "그때 무엇을 했는지"를 물어 두자. 들은 답은 밤 분석 때 메모로 남는다. 다 물었으면 분석 랙을 눌러 기기를 맡아 보자. (대화가 떠 있으면 한 번 눌러 닫는다.)', 'rack', () => j.served],
+    ['기기를 맡았다. 회선 기록은 가게 문을 닫은 뒤 밤에 분석한다. 처음이면 밤에 "연습 사건"으로 먼저 배워 보자. 손님을 다 받으면 금전 등록기(장부)를 눌러 하루를 마감한다.', null, null],
+  ];
+  let i = 0; const c = $('coach'), hl = $('coachHl');
+  const show = () => { const [t, k] = steps[i]; c.innerHTML = `<small>통신 손님 안내 ${i + 1} / ${steps.length}</small>${t}`; c.style.display = 'block';
+    const o = k && objs.find(x => x.k === k); if (o) { hl.src = `v3/o_${o.k}.png`; Object.assign(hl.style, { left: o.box[0] + 'px', top: o.box[1] + 'px', display: 'block' }); } else hl.style.display = 'none'; };
+  setTimeout(() => { if (guide > 0 && guide < 9 && GUIDE[guide] && !GUIDE[guide].hide) endGuide(); show();
+    const t = setInterval(() => { if (job !== j && i < 2) { clearInterval(t); c.style.display = 'none'; hl.style.display = 'none'; return; }
+      if (steps[i][2] && steps[i][2]()) { i++; show(); if (i === steps.length - 1) setTimeout(() => { clearInterval(t); if (c.innerHTML.includes('통신 손님 안내 3')) { c.style.display = 'none'; hl.style.display = 'none'; } }, 9000); } }, 250); }, 600);
+}
+function startGuide() { guide = 1; guideAt = performance.now(); showGuide(); clearInterval(guideT); guideT = setInterval(tickGuide, 250); }
+function showGuide() {
+  const g = GUIDE[guide], c = $('coach'), hl = $('coachHl');
+  if (!g || g.hide) { c.style.display = 'none'; hl.style.display = 'none'; return; }
+  c.innerHTML = `<small>첫 손님 안내 ${guide} / ${GUIDE.length - 1}</small>${g.t}`; c.style.display = 'block';
+  const o = g.hl && objs.find(x => x.k === g.hl);
+  if (o) { hl.src = `v3/o_${o.k}.png`; Object.assign(hl.style, { left: o.box[0] + 'px', top: o.box[1] + 'px', display: 'block' }); } else hl.style.display = 'none';
+}
+function tickGuide() {
+  const g = GUIDE[guide]; if (!g) return endGuide();
+  for (let j = GUIDE.length - 1; j > guide; j--) if (GUIDE[j].done && GUIDE[j].done()) { guide = j + 1; guideAt = performance.now(); if (guide >= GUIDE.length) return endGuide(); showGuide(); return; }   // 단계를 건너뛰고 앞서 나가면(질문 없이 수리 등) 따라간다
+  if ((g.done && g.done()) || (g.until && performance.now() - guideAt > g.until)) { guide++; guideAt = performance.now(); if (guide >= GUIDE.length) return endGuide(); showGuide(); }
+}
+function endGuide() { guide = 9; clearInterval(guideT); $('coach').style.display = 'none'; $('coachHl').style.display = 'none'; }
 function newGame() {                                           // 새 판: 저장을 지우고 1일 아침부터(통지서, 첫 손님 안내)
   clearSave(); money = START_MONEY; day = 1; drawer = M.starterParts(); lastRush = -99; night = []; replies = []; revisits = []; rumor = 0; custNo = 0;
-  trust = { corp: 0, alley: 0 }; weekTrust = { corp: 0, alley: 0 }; stats = { fixOk: 0, fixFail: 0, pktOk: 0, pktMiss: 0, czOk: 0 }; fresh = true; guide = 0; startDay();
+  trust = { corp: 0, alley: 0 }; weekTrust = { corp: 0, alley: 0 }; stats = { fixOk: 0, fixFail: 0, pktOk: 0, pktMiss: 0, czOk: 0 }; fresh = true; endGuide(); guide = 0; pkGuided = false; startDay();
 }
 function showEnding(key) {                                     // 36일 아침 엔딩(11-28, 글 카드 먼저, 그림은 나중). 글은 Claude 초안
   const [name, text] = CAL.ENDINGS[key], box = $('dayend').querySelector('.box'), paid = money >= CAL.DEPOSIT; clearSave(); box.classList.remove('wide');
@@ -762,7 +834,7 @@ idimg.addEventListener('load', () => {
   if (q.get('hover')) show(f(q.get('hover')));
   if (q.get('zoom')) zoom(f(q.get('zoom')));
 });
-window.__v3 = { trust: () => ({ trust, weekTrust, stats }), setDay: (d, m, t) => { day = d; if (m != null) { money = m; showMoney(); } if (t) trust = t; showDay(); }, newGame, showEnding, next: () => { busy = false; nextCustomer(); }, rumor: () => ({ rumor, cap }), takeDevice, job: () => job, revisits: () => revisits, night: () => night, closeDay, settle, drawer: () => drawer, offers: () => offers, rushBuy, merchantVisit, renderOrders, show, use, zoom, back, hit, toggleAll, showLedger, startDay, day: () => ({ day, custToday, today, money }), state: () => ({ cur, zoomed: zoomed && zoomed.k, lampOn }) };
+window.__v3 = { guide: () => guide, startGuide, trust: () => ({ trust, weekTrust, stats }), setDay: (d, m, t) => { day = d; if (m != null) { money = m; showMoney(); } if (t) trust = t; showDay(); }, newGame, showEnding, next: () => { busy = false; nextCustomer(); }, rumor: () => ({ rumor, cap }), takeDevice, job: () => job, revisits: () => revisits, night: () => night, closeDay, settle, drawer: () => drawer, offers: () => offers, rushBuy, merchantVisit, renderOrders, show, use, zoom, back, hit, toggleAll, showLedger, startDay, day: () => ({ day, custToday, today, money }), state: () => ({ cur, zoomed: zoomed && zoomed.k, lampOn }) };
 </script>
 </body>
 </html>

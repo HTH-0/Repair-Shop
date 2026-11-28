@@ -6,20 +6,42 @@
   const WEEKS = ['견습', '밤의 일', '골목과 기업 사이', '얽힌 고장', '재편'];
   const week = d => Math.ceil(d / 7);
   // 그날 열린 것. pkt = 통신 손님·밤 분석, upload = 사건 B, custom = 진열장(커스터마이징), scanOpen = 사건 A 열린 문 변주
-  const open = d => ({ pkt: d >= 3, upload: d >= 8, custom: d >= 15, scanOpen: d >= 15 });
+  const open = d => ({ pkt: d >= 1, upload: d >= 8, custom: d >= 15, scanOpen: d >= 15 });
+  // 그날 손님 섞음(11-28 본인 "35일로 끝나는 일정이면 적절하게 배분"): 하루 5명 기준. fix = 수리(의수·의안), pkt = 통신(밤 분석), cz = 커스터마이징.
+  // 1일은 순서까지 고정(수리 안내 → 통신 안내). 그 밖의 날은 섞어서 차례를 정한다. 항의·재방문 손님은 그날 칸 하나를 대신 쓴다.
+  // 합계(35일): 수리 약 80, 통신 약 74, 커스터마이징 21. 임시
+  function mix(d) {
+    if (d === 1) return ['fix', 'pkt', 'fix', 'fix', 'pkt'];
+    if (d <= 7) return ['fix', 'fix', 'fix', 'pkt', 'pkt'];
+    if (d <= 14) return d % 2 ? ['fix', 'fix', 'fix', 'pkt', 'pkt'] : ['fix', 'fix', 'pkt', 'pkt', 'pkt'];
+    return ['fix', 'fix', 'pkt', 'pkt', 'cz'];
+  }
   // 그날 아침 알림(새로 열린 것). 없으면 null
   const NEWS = {
-    3: ['오늘부터 통신 손님', '회선 경고를 들고 오는 손님이 온다. 기계는 멀쩡한데 정보창에 경고가 뜬다면 회선 일이다. 분석 랙을 눌러 기기를 맡아 두고, 문을 닫은 뒤 밤에 회선 기록을 분석한다.'],
     8: ['2주차 · 밤의 일', '기업 리스 의수를 찬 손님이 늘었다. 회사가 밤마다 작업 기록을 가져간다는 소문이 돈다. 정해진 업로드인지, 새는 것인지 가려야 한다.'],
     15: ['3주차 · 골목과 기업 사이', '진열장을 열었다. 부착물을 달아 달라는 손님이 온다. 골목 물건은 싸고, 기업 규격품은 비싸다. 무엇을 다느냐로 양쪽의 눈길이 달라진다. 싼 통신 모듈을 단 기기에서는 열린 문도 나오기 시작한다.'],
     22: ['4주차 · 얽힌 고장', '운영권 심사가 2주 남았다. 기업 쪽 사람과 골목 사람이 가게 앞을 자주 지나간다.'],
     29: ['5주차 · 재편', '마지막 주다. 35일째 밤이 지나면 운영권 심사 결과가 온다. 보증금 ₩' + DEPOSIT.toLocaleString() + '을 낼 수 있어야 신청이 된다.'],
   };
-  const NOTICE = ['통지서',
-    '<p>이 구역 회선을 기업망으로 정리하면서, <b>35일 뒤</b> 회선 중계소 운영권을 다시 정한다.</p>'
-    + '<p>지금 운영자도 신청할 수 있다. 조건은 두 가지다.</p>'
-    + `<p>① 운영권 보증금 <b>₩${DEPOSIT.toLocaleString()}</b> (35일째 자리세를 낸 뒤 남은 돈)<br>② 구역 주민과 기업의 평판</p>`
-    + '<p><small>— 한울 회선관리국</small></p>'];
+  // 1일 아침 통지서(11-28, 본인 "실제로 배포할만한 문서 형식", "그럴듯한 공문"). 기관·문서 번호는 모두 가상
+  const NOTICE = {
+    lead: '가게 문에 통지서가 붙어 있다.',
+    doc: `<div class="org">한울 회선관리국</div><div class="motto">깨끗한 회선, 안전한 구역</div><hr>`
+      + `<table class="hd"><tr><th>수신</th><td>제7구역 회선 중계소 운영자 귀하</td></tr><tr><th>(경유)</th><td></td></tr>`
+      + `<tr><th>제목</th><td><b>구역 회선 정비에 따른 중계소 운영권 재심사 안내</b></td></tr></table><hr class="thin">`
+      + `<ol><li>귀 중계소의 무궁한 발전을 기원합니다.</li>`
+      + `<li>우리 국은 「제7구역 회선 정비 계획」에 따라 구역 회선을 기업망으로 통합하고 있으며, 이에 따라 구역 중계소의 운영권을 아래와 같이 재심사하고자 합니다.`
+      + `<div class="it">가. 심사일: 본 통지일로부터 <b>35일 후</b></div>`
+      + `<div class="it">나. 신청 자격: 현 운영자를 포함한 구역 사업자</div>`
+      + `<div class="it">다. 심사 기준</div>`
+      + `<div class="it2">1) 운영권 보증금 <b>₩${DEPOSIT.toLocaleString()}</b> 이상 보유 (심사일 자리세 납부 후 잔액 기준)</div>`
+      + `<div class="it2">2) 구역 주민 및 기업 고객의 평판</div>`
+      + `<div class="it">라. 기준에 미달하거나 신청하지 않은 경우, 운영권은 우리 국이 지정한 사업자에게 이관됩니다.</div></li>`
+      + `<li>심사일 전에 정기 자리세를 납부하지 못한 중계소는 심사 대상에서 제외됨을 알려 드립니다.&nbsp; 끝.</li></ol>`
+      + `<div class="sign">한울 회선관리국장<span class="seal">한울회선<br>관리국장<br>의인</span></div>`
+      + `<div class="ft">시행 회선정비과-0735 &nbsp;·&nbsp; 접수 &nbsp;·&nbsp; 공개 구분: 게시</div>`,
+    after: '35일 안에 보증금을 모으고 손님들의 평판을 쌓아야 이 가게를 지킬 수 있다.',
+  };
   // 주말 영수증 한 줄: 이번 주 신뢰가 어느 쪽으로 움직였나(숫자는 보여 주지 않는다)
   function weekLine(dc, da) {
     if (dc > 0 && da > 0) return '이번 주에는 골목에서도, 회사 쪽에서도 "거기 잘 본다"는 말이 돈다.';
@@ -48,5 +70,5 @@
   // 손님 쪽(임시): 통신 손님은 기기 등급(기업망/뒷골목망), 수리·부착물 손님은 이 표. 단골 짝을 정하면 다시 본다
   const SIDE = { '야간 간호사': 'corp', '경호원': 'corp', '퇴역 군인': 'corp', '하역 반장': 'corp', '회사 도망자': 'alley' };
   const sideOf = who => SIDE[who] || 'alley';
-  window.CAL = { LAST, DEPOSIT, HI, WEEKS, week, open, NEWS, NOTICE, weekLine, ENDINGS, ending, sideOf };
+  window.CAL = { LAST, DEPOSIT, HI, WEEKS, week, open, mix, NEWS, NOTICE, weekLine, ENDINGS, ending, sideOf };
 })();

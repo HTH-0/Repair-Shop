@@ -60,6 +60,10 @@
   #status { left: 40px; top: 118px; font-size: 20px; line-height: 1.6; font-family: var(--mono); }
   #status .pt { letter-spacing: 2px; }
   #msg { left: 0; width: 1440px; top: 712px; text-align: center; font-size: 23px; }
+  /* 첫 손님 안내(11-28, ?guide=1) */
+  #rcoach { position: absolute; left: 40px; top: 250px; width: 430px; padding: 14px 20px 16px; box-sizing: border-box; display: none; z-index: 50; pointer-events: none;
+    background: rgba(14,16,22,.93); border: 1.5px solid #7fe3ff; border-radius: 12px; font-family: var(--gothic); color: var(--hl); font-size: 21px; line-height: 1.5; box-shadow: 0 0 22px rgba(80,220,255,.25); }
+  #rcoach small { display: block; font-size: 14px; color: #7fe3ff; letter-spacing: .08em; margin-bottom: 4px; }
   #plateTxt { font-family: var(--mono); color: #2b2d36; font-size: 8.5px; line-height: 1.15; text-align: center; letter-spacing: .3px; font-weight: 700; }
   /* 정비 지침서: 표 칸 안에 글자 */
   #manual { left: 1386px; top: 12px; width: 520px; transform-origin: 0 0; transition: transform .35s cubic-bezier(.3,0,.2,1); cursor: zoom-in; }
@@ -197,6 +201,7 @@
   <div id="quote" class="t"></div>
   <div id="status" class="t"></div>
   <div id="msg" class="t"></div>
+  <div id="rcoach"></div>
   <div id="czp" class="t"></div>
   <div id="czcard"></div>
   <div id="flipbtn" class="t sbtn" style="left:40px;top:222px">↻ 뒤집어서 뒷면 열기</div>
@@ -324,6 +329,10 @@ function newJob(pi, ri, kind) {
   st = { revK, arm, pr, rq, patience: 6, open: false, opened: false, screws: [0, 0, 0, 0].map(() => ({ out: false, stripped: false })), side: C.id === 'eye' ? 'front' : 'back', lit: false, flipping: false,
          spent: 0, custParts: [], done: false, page: null, worn: Math.random() < 0.4, meterTarget: null, bit: null, picked: null, boxTab: CUSTOM ? 'att' : SLOTS[0], boxPage: 0,
          cz: CUSTOM ? { rq: A.REQUESTS[CQ % A.REQUESTS.length], att: {}, picked: null } : null };
+  if (!CUSTOM && pr.sl !== 'heat') {                           // 11-28: 개정판 기준이 낮으면(B의 모터, C의 힘줄) 때 낀 부품이 닦기 전부터 기준을 넘던 것(시험 200건 중 13~23%). 고장 부위는 처음엔 반드시 미달
+    const p = arm[pr.sl], r = req(pr.sl), ratio = r / MODELS[p.model].base;
+    if (Math.round(val(p)) >= r) p.cond = p.dirt ? Math.min(0.98, ratio * rnd(1.05, 1.2)) : ratio * rnd(0.7, 0.9);   // 때: 닦으면 넘고 닦기 전엔 미달 / 그 밖: 미달로
+  }
   if (!EMBED) restock(2);                                     // 단독 실행일 때만 상인 대신 임시로 채움
   const L = C.id === 'arm' ? JOBS.lines : JOBS.eye.lines, pi2 = PROBLEMS.indexOf(pr), ri2 = REQUESTS.indexOf(rq);
   $('quote').innerHTML = CUSTOM ? `<small>${WHO} · 커스터마이징</small>“${st.cz.rq.say}”<div class="rqn">목적: ${st.cz.rq.tags.map(t => A.TAGS[t]).join(' · ')} · 예산 ₩${st.cz.rq.budget} (부착물 값 + 공임 ₩${A.LABOR})</div>`
@@ -462,6 +471,7 @@ function buildOverlays() {
     if (p.dirt > 0) add('fault-grime', fitIn('fault-grime', sl, 0.7), 'dirt-' + sl, 0.85 * p.dirt);
   }
 }
+function dirtyAt(x, y) { for (const sl of SLOTS) { const p = st.arm[sl]; if (!p || !(p.dirt > 0)) continue; const [x0, y0, x1, y1] = C.rects[sl], [a, b] = S(x0, y0), [c, d] = S(x1, y1); if (x >= a && x <= c && y >= b && y <= d) return sl; } return null; }   // 칸이 겹친 곳(의안 렌즈 위쪽 = 홍채 칸)에서는 때 낀 칸을 먼저
 function slotAt(x, y) { for (const sl of [...SLOTS].reverse()) { const [x0, y0, x1, y1] = C.rects[sl], [a, b] = S(x0, y0), [c, d] = S(x1, y1); if (x >= a && x <= c && y >= b && y <= d) return sl; } return null; }
 function inBox(x, y, [a, b, c, d]) { return x >= a && x <= c && y >= b && y <= d; }
 // 덮개 누르는 범위 = 덮개 윤곽 다각형(cover-guide-02). 그림 픽셀을 읽으면 file://에서 막혀서 좌표로 판정
@@ -673,7 +683,8 @@ scene.addEventListener('mousemove', e => {
   const [x, y] = pos(e);
   Object.assign($('held').style, { left: x + 18 + 'px', top: y + 18 + 'px' });
   if (tool === 'loupe') moveMag(x, y);
-  if (down && tool === 'brush' && st.open) { const sl = slotAt(x, y), p = sl && st.arm[sl];
+  if (down && tool === 'brush' && st.open) { const sl = dirtyAt(x, y) || slotAt(x, y), p = sl && st.arm[sl];
+    if (p && !(p.dirt > 0) && p.orig && (p.scorch || p.bent || (p.cond < 0.62 && sl === C.rustSlot)) && $('msg').textContent === '') say(`${p.scorch ? '그을음' : p.bent ? '휜 자국' : '녹'}은 솔로 닦이지 않는다. 부품을 바꿔야 한다.`);   // 11-28 본인 "의안하는데 솔로 안닦이는 것도 있네?"
     if (p && p.dirt > 0) { p.dirt = Math.max(0, p.dirt - Math.hypot(x - lx, y - ly) / 800); const ov = $('dirt-' + sl); if (ov) ov.style.opacity = 0.85 * p.dirt; if (p.dirt === 0 && ov) ov.remove(); } }
   lx = x; ly = y;
 });
@@ -848,6 +859,21 @@ setInterval(meterRefresh, 250);
 $('meter').addEventListener('click', e => { e.stopPropagation(); setTool(tool === 'meter' ? null : 'meter'); });
 
 window.__rv3 = { attach: (sp, id) => { st.cz.picked = id; attach(sp); }, detach, req, attTotal, testRun, st: () => st, slotOf: m => MODELS[m].slot, kind: () => C, flip, setTool, newJob, val, heat, STOCK, meterShow, openPage, openDial, setTune };
+/* 첫 손님 안내(11-28, 본인 "첫 손님에서는 튜토리얼처럼 안내"): 메인 화면이 ?guide=1로 열면 단계마다 할 일을 보여 주고, 조건이 되면 다음 단계로.
+   문구 규칙: 설명은 "~는 ~이다.", 할 일은 "~해 보자." */
+if (new URLSearchParams(location.search).get('guide') === '1' && !CUSTOM) (function () {
+  const G = [
+    ['측정기는 부품마다 지금 값을 재는 도구다. 아래 도구함에서 측정기를 들고, 의수의 진단 포트를 눌러 보자.', () => st.meterTarget === 'port'],
+    ['오른쪽 위 정비 지침서는 부위마다 최소 기준을 적은 책이다. 의수에 맞는 색 탭을 눌러 기준을 펴 보자. 측정값이 기준보다 낮은 부위가 고장 난 곳이다.', () => !!st.page],
+    ['덮개는 나사 네 개로 잠겨 있다. 드라이버를 누르면 비트를 고를 수 있다. 나사 머리 모양에 맞는 비트로 나사를 모두 풀어 보자. (확대경으로 나사 머리를 볼 수 있다.)', () => st.screws.every(x => x.out)],
+    ['나사를 다 풀었다. 덮개를 눌러 열어 보자.', () => st.open],
+    ['안쪽 부품이 보인다. 값이 모자란 부품은 핀셋으로 빼고 부품함의 새 부품을 끼우자. 더러우면 솔로 닦고, 조금 모자라면 다이얼로 맞출 수 있다. 다 고쳤으면 덮개를 눌러 다시 닫아 보자.', () => st.opened && !st.open],
+    ['나사를 다시 모두 조이면 시운전이 시작된다. 드라이버로 나사를 조여 보자.', () => st.done],
+  ];
+  let i = 0; const c = $('rcoach');
+  const show = () => { if (i >= G.length) { c.style.display = 'none'; return; } c.innerHTML = `<small>수리 안내 ${i + 1} / ${G.length}</small>${G[i][0]}`; c.style.display = 'block'; };
+  show(); const t = setInterval(() => { if (!st) return; while (i < G.length && G[i][1]()) i++; show(); if (i >= G.length) clearInterval(t); }, 250);
+})();
 </script>
 </body>
 </html>
