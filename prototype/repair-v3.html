@@ -61,7 +61,7 @@
   #status .pt { letter-spacing: 2px; }
   #msg { left: 0; width: 1440px; top: 712px; text-align: center; font-size: 23px; }
   /* 첫 손님 안내(11-28, ?guide=1) */
-  #rcoach { position: absolute; left: 40px; top: 178px; width: 430px; padding: 14px 20px 16px; box-sizing: border-box; display: none; z-index: 50; pointer-events: none;
+  #rcoach { position: absolute; left: 40px; top: 206px; width: 430px; padding: 14px 20px 16px; box-sizing: border-box; display: none; z-index: 50; pointer-events: none;
     background: rgba(14,16,22,.93); border: 1.5px solid #7fe3ff; border-radius: 12px; font-family: var(--gothic); color: var(--hl); font-size: 21px; line-height: 1.5; box-shadow: 0 0 22px rgba(80,220,255,.25); }
   #rhl { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 55; pointer-events: none; }
   #rhl .hlb { position: absolute; box-sizing: border-box; border: 3px solid #7fe3ff; border-radius: 12px; box-shadow: 0 0 18px rgba(80,220,255,.7), inset 0 0 12px rgba(80,220,255,.35); animation: hlp 1s ease-in-out infinite alternate; }
@@ -256,6 +256,9 @@ const REVS_ARM = {
 let SLOTS, REVS, PROBLEMS, REQUESTS, C = null;   // 지금 종류(의수/의안)의 설정. applyKind가 채운다
 const { TIERS, tierOf, priceOf, newPart, randTier, val } = MERCH;
 const RISK = { '새것': 0, 'A': 0.03, 'B': 0.08, 'C': 0.18, '고물': 0.35 };
+const riskOf = p => p ? (p.orig ? 0 : RISK[tierOf(p.cond)]) + 1.5 * Math.max(0, p.tune || 0) : 0;   // 부품 하나: 바꾼 부품 등급 + 올린 조정
+const riskAll = () => Object.values(st.arm).reduce((a, p) => 1 - (1 - a) * (1 - riskOf(p)), 0);   // 11-28 결정: 위험을 보고 고르도록 수리 중에도 보여 준다
+const pct = r => Math.round(r * 100) + '%';
 function heat(p) { if (!p) return 0; const t = p.tune || 0; return MODELS[p.model].heat * (t > 0 ? 1 + 5 * t + 30 * t * t : 1 + 2 * t); }
 const tuneMax = p => Math.max(0, Math.round((0.20 * p.cond - 0.05) * 100) / 100);   // 상태가 나쁠수록 덜 올라감
 const eul = w => (w.charCodeAt(w.length - 1) - 0xAC00) % 28 ? '을' : '를';   // 받침에 따라 을/를
@@ -515,7 +518,8 @@ function setTool(t) {
 /* 인내·돈 */
 function say(t) { $('msg').textContent = t; }
 function status() {
-  $('status').innerHTML = `손님 인내 <span class="pt">${'●'.repeat(Math.max(0, st.patience))}${'○'.repeat(Math.max(0, 6 - st.patience))}</span><br>${EMBED ? `서랍 ${STOCK.length}/${CAP}칸` : `쓴 재고 ₩${st.spent}`}`;
+  $('status').innerHTML = `손님 인내 <span class="pt">${'●'.repeat(Math.max(0, st.patience))}${'○'.repeat(Math.max(0, 6 - st.patience))}</span><br>${EMBED ? `서랍 ${STOCK.length}/${CAP}칸` : `쓴 재고 ₩${st.spent}`}`
+    + (st.cz ? '' : `<br>다시 고장 날 확률 <b style="color:${riskAll() >= 0.15 ? 'var(--bad, #e06060)' : 'inherit'}">${pct(riskAll())}</b>`);
   calc(st.cz && (st.cz.hover || st.cz.picked)); }
 /* 설계 계산판(11-27): 지금 팔 → 이 부착물을 달면. 부착물 위에 마우스를 올리거나 고르면 바뀔 값이 미리 보인다.
    안쪽 부품 값은 측정기로 잰 것만 보인다(재는 일은 그대로 남긴다). */
@@ -598,7 +602,7 @@ function renderBox() {
   items.slice(st.boxPage * 4, st.boxPage * 4 + 4).forEach((p, i) => {
     const c = document.createElement('div'); c.className = 'cell' + (st.picked === p ? ' picked' : ''); c.style.left = CELLX[i] + 'px'; c.style.width = CELLW[i] + 'px';
     const v = Math.round(val(p));
-    c.innerHTML = `<img class="pi" src="v3/repair/${imgOf(p.model)}.png"><div class="tg"><b>${p.model}</b> ${p.orig ? '' : tierOf(p.cond)}<br>${p.orig ? '손님 것' : '₩' + p.price}<br>`
+    c.innerHTML = `<img class="pi" src="v3/repair/${imgOf(p.model)}.png"><div class="tg"><b>${p.model}</b> ${p.orig ? '' : tierOf(p.cond)}<br>${p.orig ? '손님 것' : '₩' + p.price + ` <span style="font-size:12px;opacity:.7">고장 ${pct(RISK[tierOf(p.cond)])}</span>`}<br>`
       + (p.orig && !p.known ? `<span style="opacity:.55">안 잼</span>` : `${STAT[MODELS[p.model].slot]} ${v} <span style="font-size:12px;opacity:.7">열${MODELS[p.model].heat}</span>`) + `</div>`;
     c.querySelector('.tg').onclick = e => { e.stopPropagation(); c.querySelector('.pi').click(); };
     c.querySelector('.pi').onclick = e => { e.stopPropagation(); st.picked = st.picked === p ? null : p; if (st.picked) setTool('tweezers'); renderBox(); };
@@ -668,8 +672,8 @@ function setTune(sl, t) {
   const p = st.arm[sl]; p.tune = Math.max(-0.15, Math.min(Math.max(tuneMax(p), p.tune > tuneMax(p) ? p.tune : 0), Math.round(t * 100) / 100));
   $('dialw').querySelector('.knob').style.setProperty('--a', (p.tune / 0.15 * 135) + 'deg');
   const hs = Math.round(heatSum() * 10) / 10, hl = REVS[st.revK].heat;
-  $('dialw').querySelector('.rd').innerHTML = `조정 ${p.tune > 0 ? '+' : ''}${Math.round(p.tune * 100)}% <span style="opacity:.6">(최대 +${Math.round(tuneMax(p) * 100)})</span><br>${STAT[sl]} ${Math.round(val(p))}<br>${C.whole} 열 ${hs}`;
-  meterRefresh();
+  $('dialw').querySelector('.rd').innerHTML = `조정 ${p.tune > 0 ? '+' : ''}${Math.round(p.tune * 100)}% <span style="opacity:.6">(최대 +${Math.round(tuneMax(p) * 100)})</span><br>${STAT[sl]} ${Math.round(val(p))}<br>${C.whole} 열 ${hs}${st.cz ? '' : ` · 고장 ${pct(riskAll())}`}`;
+  meterRefresh(); status();
 }
 $('dialw').addEventListener('click', stop); $('dialw').addEventListener('mousedown', stop);
 $('dialw').querySelector('.mn').onclick = e => { e.stopPropagation(); setTune(dialing, st.arm[dialing].tune - 0.01); };
@@ -739,7 +743,7 @@ function testRun() {
     const tot = attTotal(), bp = tot <= st.cz.rq.budget;
     rows.push({ name: '목적', v: got, r: need.length, pass: tp, hi: true, max: need.length }); rows.push({ name: '예산', v: tot, r: st.cz.rq.budget, pass: bp, hi: false, max: st.cz.rq.budget * 1.5 });
     if (!tp) why = 'tags'; else if (!bp) why = 'budget'; ok = ok && tp && bp; }
-  let risk = 0; for (const p of Object.values(st.arm)) { if (!p) continue; const r = (p.orig ? 0 : RISK[tierOf(p.cond)]) + 1.5 * Math.max(0, p.tune || 0); risk = 1 - (1 - risk) * (1 - r); }
+  const risk = riskAll();
   const fee = FREE ? 0 : st.cz ? attTotal() : rv.fee + (st.rq ? st.rq.fee : 0), tipW = FREE ? 0 : st.patience * 15, pay = ok ? fee + tipW : 0;
   const cost = st.cz && ok ? attItems().reduce((a, x) => a + x.cost, 0) : 0, revisit = !!(st.cz && ok && attItems().some(x => x.grade === 'alley' && x.net));   // 못 하면 부착물은 진열장으로 돌아가니 원가도 0
   st.result = { ok, fee, tipW, pay, risk, cost, revisit, why };
