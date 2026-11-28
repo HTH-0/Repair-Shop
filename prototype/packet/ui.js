@@ -38,9 +38,9 @@
   const say = (who, t) => `<div class="say${who === '나' ? ' me' : ''}">${who === '나' ? '' : '“'}${esc(t)}${who === '나' ? '' : '”'}</div>`;
 
   /* ── 사건 시작 ── */
-  function newCase(type, seed) {
+  function newCase(type, seed, grade) {
     if (type === 'random') { const x = Math.random(); type = x < 0.5 ? 'scan' : x < 0.75 ? 'upload' : 'normal'; }
-    C = G.makeCase({ type, seed, model: NIGHT && P0.get('model') ? P0.get('model') : undefined }); sel = null; range = null; marks = new Map(); asked = {}; firstEv = null; hl = null; curD = null; submitted = false; openState = new Map();
+    C = G.makeCase({ type, seed, grade, model: NIGHT && P0.get('model') ? P0.get('model') : undefined }); sel = null; range = null; marks = new Map(); asked = {}; firstEv = null; hl = null; curD = null; submitted = false; openState = new Map();
     $('cseed').value = C.seed; $('fin').value = ''; flt = F.compile(''); hist = []; hpos = -1;
     const d = C.device; $('dev').innerHTML = `${d.model} (${esc(d.host)}) · fw ${d.fw}<br>${d.ip} · ${esc(d.zone)}<br>캡처 72시간 · ${C.packets.length.toLocaleString()}개 패킷`;
     $('quote').innerHTML = `<small>손님</small>“${esc(C.statement.say)}”`; $('status').innerHTML = `<span class="lb">밤 분석 · 마감 후</span><br>사건 #<b>${C.seed}</b> · <b>${d.model}</b><br><span class="lb">D1 그저께 · D2 어제 · D3 오늘</span>`;
@@ -248,7 +248,7 @@
     else {
       h += `<table><tr><td>판정</td><td>${esc(vl[r.verdict])}</td><td>${mark(res.verdict)}</td></tr><tr><td>공격자 IP</td><td>${esc(r.ip || '(비움)')}</td><td>${mark(res.ip)}${T.attackerIp ? ` · 정답 <code>${T.attackerIp}</code>` : ''}</td></tr>`
         + `<tr><td>첫 증거 시각</td><td>${firstEv ? G.fmtTime(firstEv.t) : '(비움)'}</td><td>${T.incStart != null ? mark(res.time) + ` · 정답 ${G.fmtTime(T.incStart)} 근처(±10분)` : '해당 없음'}</td></tr>`
-        + `<tr><td>조치</td><td>${esc(al[r.action])}</td><td>${mark(res.action)}</td></tr></table>`;
+        + `<tr><td>조치</td><td>${esc(al[r.action])}</td><td>${res.actionPartial ? '<span class="bad">부분</span> · 막았지만 열린 문은 그대로' : mark(res.action)}</td></tr></table>`;
       h += `<h2 class="s">무슨 일이었나</h2><p>${esc(T.story)}</p>`;
       if (T.technique) h += `<p>공격 기법: <code>${T.technique[0]}</code> ${esc(T.technique[1])}</p>`;
       if (T.ports) h += `<p>두드린 포트: ${T.ports.sort((a, b) => a - b).join(', ')}${T.openPorts.length ? ` · 응답한(열린) 포트: <b>${T.openPorts.join(', ')}</b>` : ' · 열린 포트 없음'} · 증거 패킷 ${T.nos.length}개 (No.${Math.min(...T.nos)} ~ ${Math.max(...T.nos)})</p>`;
@@ -281,7 +281,7 @@
     tutTarget = st.el(); if (tutTarget) tutTarget.classList.add('coach-target');
   }
   function startTutorial() {
-    $('modal').style.display = 'none'; $('cexam').checked = true; $('ctype').value = 'scan'; newCase('scan', 7); setMode('entry');
+    $('modal').style.display = 'none'; $('cexam').checked = true; $('ctype').value = 'scan'; newCase('scan', 7, 'corp'); setMode('entry');   // 튜토리얼은 열린 포트가 없는 기업 규격(조치 = 방화벽)
     $('coach').style.display = 'block'; $('scene').classList.add('tutorial'); goStep(0); clearInterval(tutTimer);
     tutTimer = setInterval(() => { const st = TUT[tutStep]; if (!st) return; if (st.done && st.done()) goStep(tutStep + 1); else if (st.el && tutTarget !== st.el()) { if (tutTarget) tutTarget.classList.remove('coach-target'); tutTarget = st.el(); if (tutTarget) tutTarget.classList.add('coach-target'); } }, 300);
   }

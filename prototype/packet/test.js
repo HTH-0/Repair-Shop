@@ -14,7 +14,14 @@ for (const type of ['scan', 'normal']) for (let seed = 1; seed <= 25; seed++) {
     ok(att.length >= T.ports.length, '모든 포트 시도가 보인다');
     ok(new Set(att.map(p => p.dport)).size === T.ports.length, '포트 수 일치');
     const bad = F.compile('tcp.flags.syn == 1 && tcp.flags.ack == 0').match; ok(c.packets.filter(bad).some(p => p.src === '10.7.0.9'), '점검 호스트(오탐)가 섞여 있다');
-    const r = G.gradeReport(c, { verdict: 'scan', ip: T.attackerIp, t: T.incStart + 5, action: 'firewall' }); ok(r.full, '정답 채점');
+    const r = G.gradeReport(c, { verdict: 'scan', ip: T.attackerIp, t: T.incStart + 5, action: T.actions[0] }); ok(r.full, '정답 채점');
+    if (T.openPorts.length) {                                  // 사건 A(11-28): 열린 포트 → 확인 접속, 조치는 모듈 교체, 방화벽은 부분
+      const cf = c.packets.filter(p => p.src === T.attackerIp && p.dport === T.openPorts[0] && p.flags.ack && !p.flags.syn);
+      ok(cf.length >= 2 && cf.some(p => p.flags.rst), '확인 접속(연결 완료 후 끊기)');
+      ok(c.packets.some(p => p.src === c.device.ip && p.dst === T.attackerIp && p.flags.syn && p.flags.ack && p.sport === T.openPorts[0]), '열린 포트의 SYN-ACK');
+      const fw = G.gradeReport(c, { verdict: 'scan', ip: T.attackerIp, t: T.incStart + 5, action: 'firewall' }); ok(!fw.all && fw.actionPartial, '방화벽 = 부분 정답');
+      ok(T.variant === 'open' && T.actions[0] === 'replace', '변주 open');
+    } else ok(T.variant === 'closed' && T.actions.includes('firewall'), '변주 closed');
     ok(!G.gradeReport(c, { verdict: 'normal', ip: '', t: null, action: 'none' }).all, '오답 채점');
   } else {
     ok(c.packets.some(p => p.src === '10.7.0.9'), '점검 호스트가 있다');

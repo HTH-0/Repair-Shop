@@ -118,11 +118,18 @@
         let open = []; if (grade === 'alley') { const op = [80, 9000][Math.floor(R() * 2)]; if (!ports.includes(op)) ports[Math.floor(R() * ports.length)] = op; open = [op]; }
         const att = { ip: `203.0.113.${10 + Math.floor(R() * 60)}`, ttl: 49 }, spread = !!o.spread, gapf = spread ? () => 25 + R() * 30 : () => 0.015 + R() * 0.2;
         const pk = scan(sink, R, start, att, { ip: dev.ip, ttl: 64 }, ports, open, gapf);
-        const end = Math.max(...pk.map(p => p.t));
-        return { type: 'scan', verdict: 'scan', actions: ['firewall', 'block'], attackerIp: att.ip, ports, openPorts: open, incStart: start, incEnd: end, evidence: pk, spread,
+        let end = Math.max(...pk.map(p => p.t));
+        // 사건 A(11-28, 설계서 packet-cases.md): 열린 포트가 있으면 스캔 뒤 그 포트로 한 번 끝까지 연결을 맺고 바로 끊는다(확인 접속). 정답 조치는 통신 모듈 교체, 방화벽·차단은 부분 정답
+        if (open.length) { const f = new Flow(sink, R, end + 30 + R() * 120, { ip: att.ip, port: eph(R), ttl: att.ttl }, { ip: dev.ip, port: open[0], ttl: 64 }), from = sink.length;
+          f.handshake(0.04 + R() * 0.02).gap(0.3 + R() * 0.5).pkt('a', { rst: 1, ack: 1 }); pk.push(...sink.slice(from)); end = f.t; }
+        const why = 'tcp.flags.syn == 1 && tcp.flags.ack == 0 && ip.src != 10.7.0.0/16';
+        return { type: 'scan', variant: open.length ? 'open' : 'closed', verdict: 'scan', actions: open.length ? ['replace'] : ['firewall', 'block'], partial: open.length ? ['firewall', 'block'] : [],
+          attackerIp: att.ip, ports, openPorts: open, incStart: start, incEnd: end, evidence: pk, spread,
           technique: ['T1046', 'Network Service Discovery (네트워크 서비스 탐색)'],
-          story: '뒷골목망의 낯선 주소가 이 기기의 포트를 하나씩 두드려 어느 문이 열려 있는지 알아냈다. 아직 침입한 것은 아니고 정찰이다.',
-          hint: 'tcp.flags.syn == 1 && tcp.flags.ack == 0 && ip.src != 10.7.0.0/16', hintWhy: '연결을 시작만 하는 패킷(SYN, ACK 아님) 중에서 중계소 밖 주소가 보낸 것만 남긴다. 한 주소가 짧은 시간에 여러 포트로 시도하면 스캔이다.' };
+          story: open.length ? `뒷골목망의 낯선 주소가 이 기기의 포트를 하나씩 두드렸고, ${open[0]}번 포트가 응답했다(SYN-ACK). 싼 통신 모듈이 원격 관리 문을 열어 둔 채였다. 그 주소는 몇 분 뒤 ${open[0]}번으로 다시 와서 연결을 끝까지 맺어 보고 바로 끊었다(열린 문 확인). 방화벽으로 그 주소를 막아도 문은 그대로 열려 있으니, 문을 연 모듈을 바꿔야 한다.`
+            : '뒷골목망의 낯선 주소가 이 기기의 포트를 하나씩 두드려 어느 문이 열려 있는지 알아냈다. 열린 문은 없었다. 아직 침입한 것은 아니고 정찰이다.',
+          hint: why, hintWhy: '연결을 시작만 하는 패킷(SYN, ACK 아님) 중에서 중계소 밖 주소가 보낸 것만 남긴다. 한 주소가 짧은 시간에 여러 포트로 시도하면 스캔이다.'
+            + (open.length ? ' 그다음 그 주소를 출발지·목적지로 걸러(ip.addr == 주소) 기기가 SYN-ACK으로 응답한 포트가 있는지 본다. 응답했다면 열린 문이 있다는 뜻이고 조치가 달라진다.' : '') };
       },
       statement(R, T, grade, part) {
         const sense = R() < 0.34 ? 'exact' : R() < 0.5 ? 'rough' : 'vague';
@@ -206,7 +213,7 @@
   }
 
   function gradeReport(c, r) {
-    const T = c.truth, res = { verdict: r.verdict === T.verdict, action: T.actions.includes(r.action) };
+    const T = c.truth, res = { verdict: r.verdict === T.verdict, action: T.actions.includes(r.action), actionPartial: (T.partial || []).includes(r.action) };
     res.ip = T.attackerIp == null ? !r.ip : r.ip === T.attackerIp;
     res.time = T.incStart == null ? true : (r.t != null && Math.abs(r.t - T.incStart) <= 600);
     res.all = res.verdict && res.action && res.ip; res.full = res.all && res.time; return res;
