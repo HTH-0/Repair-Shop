@@ -61,8 +61,11 @@
   #status .pt { letter-spacing: 2px; }
   #msg { left: 0; width: 1440px; top: 712px; text-align: center; font-size: 23px; }
   /* 첫 손님 안내(11-28, ?guide=1) */
-  #rcoach { position: absolute; left: 40px; top: 250px; width: 430px; padding: 14px 20px 16px; box-sizing: border-box; display: none; z-index: 50; pointer-events: none;
+  #rcoach { position: absolute; left: 40px; top: 178px; width: 430px; padding: 14px 20px 16px; box-sizing: border-box; display: none; z-index: 50; pointer-events: none;
     background: rgba(14,16,22,.93); border: 1.5px solid #7fe3ff; border-radius: 12px; font-family: var(--gothic); color: var(--hl); font-size: 21px; line-height: 1.5; box-shadow: 0 0 22px rgba(80,220,255,.25); }
+  #rhl { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 55; pointer-events: none; }
+  #rhl .hlb { position: absolute; box-sizing: border-box; border: 3px solid #7fe3ff; border-radius: 12px; box-shadow: 0 0 18px rgba(80,220,255,.7), inset 0 0 12px rgba(80,220,255,.35); animation: hlp 1s ease-in-out infinite alternate; }
+  @keyframes hlp { from { opacity: .45; } to { opacity: 1; } }
   #rcoach small { display: block; font-size: 14px; color: #7fe3ff; letter-spacing: .08em; margin-bottom: 4px; }
   #plateTxt { font-family: var(--mono); color: #2b2d36; font-size: 8.5px; line-height: 1.15; text-align: center; letter-spacing: .3px; font-weight: 700; }
   /* 정비 지침서: 표 칸 안에 글자 */
@@ -862,17 +865,26 @@ window.__rv3 = { attach: (sp, id) => { st.cz.picked = id; attach(sp); }, detach,
 /* 첫 손님 안내(11-28, 본인 "첫 손님에서는 튜토리얼처럼 안내"): 메인 화면이 ?guide=1로 열면 단계마다 할 일을 보여 주고, 조건이 되면 다음 단계로.
    문구 규칙: 설명은 "~는 ~이다.", 할 일은 "~해 보자." */
 if (new URLSearchParams(location.search).get('guide') === '1' && !CUSTOM) (function () {
+  // 11-28 본인 "수리파트도 안내할때 네모칸이나 다른 하이라이트로 여기를 봐야한다는걸 알려줘야 할듯": 단계마다 지금 눌러야 할 곳에 빛나는 네모를 씌운다.
+  // 답(어느 부품이 고장인지)은 비추지 않는다. 도구를 아직 안 들었으면 도구를, 들었으면 쓸 곳을 비춘다
+  const el = id => $(id), scr = () => st.screws.map((x, i) => $('sc' + i)), port = () => { const [x, y] = S(PORT.cx, PORT.cy), d = PORT.d * K; return [x - d / 2, y - d / 2, d, d]; };
   const G = [
-    ['측정기는 부품마다 지금 값을 재는 도구다. 아래 도구함에서 측정기를 들고, 의수의 진단 포트를 눌러 보자.', () => st.meterTarget === 'port'],
-    ['오른쪽 위 정비 지침서는 부위마다 최소 기준을 적은 책이다. 의수에 맞는 색 탭을 눌러 기준을 펴 보자. 측정값이 기준보다 낮은 부위가 고장 난 곳이다.', () => !!st.page],
-    ['덮개는 나사 네 개로 잠겨 있다. 드라이버를 누르면 비트를 고를 수 있다. 나사 머리 모양에 맞는 비트로 나사를 모두 풀어 보자. (확대경으로 나사 머리를 볼 수 있다.)', () => st.screws.every(x => x.out)],
-    ['나사를 다 풀었다. 덮개를 눌러 열어 보자.', () => st.open],
-    ['안쪽 부품이 보인다. 값이 모자란 부품은 핀셋으로 빼고 부품함의 새 부품을 끼우자. 더러우면 솔로 닦고, 조금 모자라면 다이얼로 맞출 수 있다. 다 고쳤으면 덮개를 눌러 다시 닫아 보자.', () => st.opened && !st.open],
-    ['나사를 다시 모두 조이면 시운전이 시작된다. 드라이버로 나사를 조여 보자.', () => st.done],
+    ['측정기는 부품마다 지금 값을 재는 도구다. 아래 도구함에서 측정기를 들고, 의수의 진단 포트를 눌러 보자.', () => st.meterTarget === 'port', () => tool !== 'meter' ? [el('t-meter')] : [port()]],
+    ['오른쪽 위 정비 지침서는 부위마다 최소 기준을 적은 책이다. 의수 위 작은 명판에 적힌 rev를 확인하고, 색 탭을 눌러 같은 rev의 쪽을 펴 보자. 측정값이 기준보다 낮은 부위가 고장 난 곳이다.', () => st.page === st.revK, () => [...document.querySelectorAll('#manual .tab'), el('plate')]],
+    ['덮개는 나사 네 개로 잠겨 있다. 드라이버를 누르면 비트를 고를 수 있다. 나사 머리 모양에 맞는 비트로 나사를 모두 풀어 보자. (확대경으로 나사 머리를 볼 수 있다.)', () => st.screws.every(x => x.out),
+      () => tool !== 'driver' ? [el('t-driver')] : !st.bit ? [el('bits')] : scr().filter((e, i) => !st.screws[i].out)],
+    ['나사를 다 풀었다. 덮개를 눌러 열어 보자.', () => st.open, () => [el('cover')]],
+    ['안쪽 부품이 보인다. 값이 모자란 부품은 핀셋으로 빼고 부품함의 새 부품을 끼우자. 더러우면 솔로 닦고, 조금 모자라면 다이얼로 맞출 수 있다. 다 고쳤으면 내려 둔 덮개를 눌러 다시 닫아 보자.', () => st.opened && !st.open,
+      () => [el('t-brush'), el('t-dial'), el('t-tweezers'), el('box'), el('cover')]],
+    ['나사를 다시 모두 조이면 시운전이 시작된다. 드라이버로 나사를 조여 보자.', () => st.done, () => tool !== 'driver' ? [el('t-driver')] : scr().filter((e, i) => st.screws[i].out)],
   ];
+  const lay = document.createElement('div'); lay.id = 'rhl'; $('scene').appendChild(lay);
   let i = 0; const c = $('rcoach');
-  const show = () => { if (i >= G.length) { c.style.display = 'none'; return; } c.innerHTML = `<small>수리 안내 ${i + 1} / ${G.length}</small>${G[i][0]}`; c.style.display = 'block'; };
-  show(); const t = setInterval(() => { if (!st) return; while (i < G.length && G[i][1]()) i++; show(); if (i >= G.length) clearInterval(t); }, 250);
+  const rectOf = t => { if (Array.isArray(t)) return t; if (!t || !t.getBoundingClientRect) return null; const r = t.getBoundingClientRect(); if (!r.width) return null; return [(r.left - ox) / k, (r.top - oy) / k, r.width / k, r.height / k]; };
+  const draw = () => { lay.innerHTML = ''; if (i >= G.length || st.done) return; for (const t of G[i][2]()) { const r = rectOf(t); if (!r) continue; const d = document.createElement('div'); d.className = 'hlb';
+      Object.assign(d.style, { left: r[0] - 6 + 'px', top: r[1] - 6 + 'px', width: r[2] + 12 + 'px', height: r[3] + 12 + 'px' }); lay.appendChild(d); } };
+  const show = () => { if (i >= G.length) { c.style.display = 'none'; lay.innerHTML = ''; return; } c.innerHTML = `<small>수리 안내 ${i + 1} / ${G.length}</small>${G[i][0]}`; c.style.display = 'block'; };
+  show(); const t = setInterval(() => { if (!st) return; while (i < G.length && G[i][1]()) i++; show(); draw(); if (i >= G.length) clearInterval(t); }, 250);
 })();
 </script>
 </body>
