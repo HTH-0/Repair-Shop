@@ -134,7 +134,7 @@
       statement(R, T, grade, part) {
         const sense = R() < 0.34 ? 'exact' : R() < 0.5 ? 'rough' : 'vague';
         return { sense, say: `${part} 가끔 멈칫해요. 정보창에 접속 시도 경고도 뜨고요. 해킹당한 건 아닌지 무서워요.`,
-          ask: { when: `${timeWords(sense, T.incStart)}이었어요.${sense === 'vague' ? ' 정확히는 기억이 안 나요.' : ''}`, part: grade === 'alley' ? '두어 달 전에 싼 통신 모듈로 바꿨어요. 값이 좋더라고요.' : '새로 단 부품은 없어요. 회사 지급 규격품 그대로예요.', what: '그때는 자고 있었어요. 그래서 더 이상하더라고요.' } };
+          ask: { when: `${timeWords(sense, T.incStart)}이었어요.${sense === 'vague' ? ' 정확히는 기억이 안 나요.' : ''}`, part: grade === 'alley' ? '두어 달 전에 싼 통신 모듈로 바꿨어요. 값이 좋더라고요.' : '새로 단 부품은 없어요. 회사 지급 규격품 그대로예요.', what: asleep(T.incStart) ? '그때는 자고 있었어요. 그래서 더 이상하더라고요.' : '그때는 일하던 중이었어요. 하던 일은 아무 이상 없었는데 경고만 떴어요.' } };   // 11-28 검토: 낮 스캔(약 41%)에도 "자고 있었어요"라고 하던 것
       },
     },
     normal: {
@@ -201,6 +201,7 @@
   }
 
   /* ── 손님 진술(Claude 초안, 본인 검토 전) ── */
+  function asleep(t) { const h = Math.floor((t % 86400) / 3600); return h >= 22 || h < 6; }
   function timeWords(sense, t) {
     const d = Math.floor(t / 86400), h = Math.floor((t % 86400) / 3600), m = Math.floor((t % 3600) / 60);
     if (sense === 'exact') return `${DAYWORD[d]} ${period(h)} ${h % 12 || 12}시 ${m}분쯤`;
