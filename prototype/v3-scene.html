@@ -70,8 +70,8 @@
   #dayend .ok { color: #9ff0c0; } #dayend .bad { color: #ffb36b; }
   #dayend .box.wide { left: 300px; top: 24px; width: 1320px; padding: 26px 36px 30px; }
   /* 통지서(공문) 종이 */
-  #dayend .box.notice { left: 470px; top: 22px; width: 980px; padding: 24px 40px 26px; }
-  #dayend .paper { margin: 10px 0 4px; padding: 26px 44px 18px; background: #efeadf; color: #1d1d22; border-radius: 3px; box-shadow: 0 6px 24px rgba(0,0,0,.6); transform: rotate(-.4deg);
+  #dayend .box.notice { left: 420px; top: 14px; width: 1080px; padding: 18px 40px 20px; }
+  #dayend .paper { margin: 8px 0 4px; padding: 20px 44px 14px; background: #efeadf; color: #1d1d22; border-radius: 3px; box-shadow: 0 6px 24px rgba(0,0,0,.6); transform: rotate(-.4deg);
     font-family: "Nanum Myeongjo", "Batang", "Noto Serif KR", serif; font-size: 19px; line-height: 1.6; position: relative; }
   #dayend .paper .org { text-align: center; font-size: 34px; font-weight: 700; letter-spacing: .25em; }
   #dayend .paper .motto { text-align: center; font-size: 14px; opacity: .6; letter-spacing: .2em; margin-top: 2px; }
@@ -79,7 +79,7 @@
   #dayend .paper table.hd { border-collapse: collapse; width: auto; margin: 0; } #dayend .paper table.hd th { text-align: left; font-weight: 400; width: 76px; vertical-align: top; } #dayend .paper table.hd td { padding: 0 0 1px 10px; text-align: left; }
   #dayend .paper ol { margin: 6px 0 0; padding-left: 26px; } #dayend .paper li { margin: 3px 0; }
   #dayend .paper .it { padding-left: 14px; } #dayend .paper .it2 { padding-left: 38px; }
-  #dayend .paper .sign { text-align: center; font-size: 30px; font-weight: 700; letter-spacing: .3em; margin: 20px 0 10px; position: relative; }
+  #dayend .paper .sign { text-align: center; font-size: 30px; font-weight: 700; letter-spacing: .3em; margin: 12px 0 8px; position: relative; }
   #dayend .paper .seal { position: absolute; margin-left: 4px; margin-top: -16px; width: 66px; height: 66px; border: 3px solid #c0362c; color: #c0362c; font-size: 12px; line-height: 1.25; letter-spacing: 0;
     display: inline-flex; align-items: center; justify-content: center; text-align: center; transform: rotate(8deg); opacity: .85; border-radius: 4px; }
   #dayend .paper .ft { border-top: 1px solid #1d1d22; padding-top: 6px; font-size: 13px; opacity: .7; }
@@ -484,14 +484,15 @@ function takeDevice() {                                        // 낮: 통신 �
   if (custToday >= cap) setTimeout(() => say('', '오늘 손님은 여기까지다. 금전 등록기(장부)에서 하루를 마감한다.'), 2600);
 }
 function openPacket(c) {                                       // 밤: 맡은 기기 하나를 분석 화면(packet-lab.html)으로 연다. 같은 시드라 낮에 들은 진술과 같은 사건
-  openFrame(`packet-lab.html?embed=1&night=1&type=${c.type}&seed=${c.seed}&fee=${c.free ? 0 : NIGHT_FEE}&model=${c.model}&who=${encodeURIComponent(c.who)}&asked=${c.asked.join(',')}`);
+  openFrame(`packet-lab.html?embed=1&night=1&type=${c.type}&seed=${c.seed}&fee=${c.free || c.final ? 0 : NIGHT_FEE}&model=${c.model}&who=${encodeURIComponent(c.who)}&asked=${c.asked.join(',')}${c.variant ? '&variant=' + c.variant : ''}`);
 }
 /* ── 마감 → 밤 → 정산 → 아침(11-27, 하루 순환) ── */
-let nightIdx = 0, nightLog = [], inNight = false, morningMoney = START_MONEY;   // morningMoney = 오늘 아침 소지금(영수증 첫 줄)
+let nightIdx = 0, nightLog = [], inNight = false, morningMoney = START_MONEY, finalRes = null;   // finalRes = 35일 밤 마지막 사건 결과(엔딩 한 줄)   // morningMoney = 오늘 아침 소지금(영수증 첫 줄)
 function closeDay() {                                          // [하루 마감]: 맡은 기기가 있으면 밤, 없으면 바로 정산
   $('dayend').style.display = 'none'; job = null; clearTalk(); hideChoices();
   if (curEl) { const old = curEl; curEl = null; walk(old, -900, 900).then(() => old.remove()); }
   inNight = true; SFX.play('shutter', false); setTimeout(() => SFX.amb(true), 900); lampOn = false; draw(); $('nightfx').classList.add('on'); nightIdx = 0; nightLog = [];
+  if (day >= CAL.LAST && !night.some(n => n.final)) night.push({ final: true, type: 'final', seed: Math.floor(Math.random() * 1e9), model: 'RT-1', who: '중계소 단말', grade: 'corp', asked: ['when', 'part', 'what'], variant: CAL.finalVariant(trust) });   // 35일 밤 마지막 사건(11-29): 손님 기기를 다 본 뒤 맨 끝, 분석료 없음
   if (!night.length) { setTimeout(settle, 900); return; }
   setTimeout(nightCard, 1000);
 }
@@ -500,7 +501,7 @@ function nightCard() {                                         // 밤 카드: �
   const c = night[nightIdx];
   box.innerHTML = `<h2>${day}일차 밤 · 맡은 기기 ${night.length}대</h2>`
     + night.map((n, i) => `<p>${i < nightIdx ? '✓' : i === nightIdx ? '▸' : '·'} ${n.who} · ${n.model} <small>${i < nightIdx ? (nightLog[i].skip ? '넘김' : '진단서 제출') : i === nightIdx ? '지금' : '대기'}</small></p>`).join('')
-    + `<p><small>가게 문을 닫았다. 손님은 없고, 낮에 들은 말만 메모에 남아 있다.</small></p><span class="btn" id="dayBtn">${c.who}의 기기 분석 ▶</span>`
+    + `<p><small>${c.final ? '심사 전날 밤. 마지막으로 내 가게 단말의 기록을 본다. 운영권을 노리는 누군가가 들여다봤을지도 모른다.' : '가게 문을 닫았다. 손님은 없고, 낮에 들은 말만 메모에 남아 있다.'}</small></p><span class="btn" id="dayBtn">${c.final ? '단말 기록 분석' : c.who + '의 기기 분석'} ▶</span>`
     + ` <span class="btn" id="practBtn">${labSeen() ? '연습 사건' : '처음이면: 연습 사건으로 배우기'}</span>`;
   $('dayend').style.display = 'block';
   $('practBtn').onclick = e => { e.stopPropagation(); $('dayend').style.display = 'none'; practicing = true; openFrame('packet-lab.html?embed=1&tutorial=1'); };   // 11-28: 분석 튜토리얼은 손님 사건이 아닌 연습 사건(시드 7)으로. 돈·회신과 상관없다
@@ -509,13 +510,14 @@ function nightCard() {                                         // 밤 카드: �
 function nightResult(m) {                                      // 분석 화면이 닫힘: 제출이면 분석료를 바로 받고(core: 값은 바로, 맞았는지는 나중), 넘기면 0
   const c = night[nightIdx], skip = m.type === 'packet-cancel';
   nightLog.push({ ...c, skip, ok: !skip && m.ok, verdict: m.verdict, action: m.action, variant: m.variant });
-  if (!skip && !c.free) { money += NIGHT_FEE; showMoney(); SFX.play('coin'); }
+  if (!skip && !c.free && !c.final) { money += NIGHT_FEE; showMoney(); SFX.play('coin'); }
+  if (c.final) finalRes = { variant: c.variant, ok: !skip && !!m.ok, skip };
   closeRepair(); nightIdx++;
   setTimeout(() => nightIdx < night.length ? nightCard() : settle(), 400);
 }
 function settle() {                                            // 정산 영수증: 낮 수리, 밤 분석, (납부일이면) 자리세, 남은 돈
   const box = $('dayend').querySelector('.box'), payDay = day % WEEK_DAYS === 0, rent = RENT(weekOf(day));
-  const done = nightLog.filter(n => !n.skip).length, nightIn = nightLog.filter(n => !n.skip && !n.free).length * NIGHT_FEE, after = money - (payDay ? rent : 0);
+  const done = nightLog.filter(n => !n.skip).length, nightIn = nightLog.filter(n => !n.skip && !n.free && !n.final).length * NIGHT_FEE, after = money - (payDay ? rent : 0);
   const sgn = n => `<span class="${n < 0 ? 'neg' : 'pos'}">${n < 0 ? '−' : '+'}₩${Math.abs(n).toLocaleString()}</span>`;
   const other = money - morningMoney - today.net - nightIn + today.refund;     // 상인·긴급 주문으로 산 부품, 되판 부품
   const rows = [['아침 소지금', `₩${morningMoney.toLocaleString()}`], ['낮 일감 ' + (today.fix + today.fail) + '건', sgn(today.net)], ['밤 분석 ' + done + '건' + (nightLog.length - done ? ` (넘김 ${nightLog.length - done})` : '') + (nightLog.some(n => n.free && !n.skip) ? ' (공짜로 다시 본 것 포함)' : ''), sgn(nightIn)]];
@@ -534,14 +536,15 @@ function settle() {                                            // 정산 영수�
     if (payDay && after < 0) { box.innerHTML = `<h2>납부하지 못했다</h2><p>자리세 ₩${rent.toLocaleString()}에 ₩${(-after).toLocaleString()}이 모자라 가게를 접는다.</p><p><small>${weekOf(day)}주차(${day}일)까지 버텼다.</small></p><span class="btn" id="dayBtn2">처음부터</span>`;
       $('dayBtn2').onclick = ev => { ev.stopPropagation(); newGame(); }; return; }
     if (payDay) money -= rent;
-    for (const n of nightLog) if (!n.skip) {                     // 신뢰(campaign 2절): 맞게 처리하면 그 기기 쪽 ▲. 정상 업로드를 끊게 하면 기업 ▼▼, 골목으로 새는 유출을 잡으면 기업 ▲
+    if (finalRes && !finalRes.skip) for (const [sd, v] of Object.entries(CAL.FINAL[finalRes.variant][finalRes.ok ? 'ok' : 'miss'][1])) bump(sd, v);   // 마지막 사건 결과는 엔딩 계산 직전에
+    for (const n of nightLog) if (!n.skip && !n.final) {                     // 신뢰(campaign 2절): 맞게 처리하면 그 기기 쪽 ▲. 정상 업로드를 끊게 하면 기업 ▼▼, 골목으로 새는 유출을 잡으면 기업 ▲
       if (n.ok) { stats.pktOk++; bump(n.grade, 1); if (n.type === 'upload' && n.variant === 'leak') bump('corp', 1); }
       else { stats.pktMiss++; if (n.type === 'upload' && n.variant !== 'leak' && n.verdict === 'exfil') bump('corp', -2); } }
     if (payDay) weekTrust = { corp: 0, alley: 0 };
-    for (const n of nightLog) if (!n.skip && !n.ok) {             // 오진: 다음 날 손님이 찾아온다. 공짜로 다시 봤는데 또 틀리면 포기하고 소문
+    for (const n of nightLog) if (!n.skip && !n.ok && !n.final) {             // 오진: 다음 날 손님이 찾아온다. 공짜로 다시 봤는데 또 틀리면 포기하고 소문
       if (n.free) rumor++; else revisits.push({ kind: 'pkt', due: day + 1, ci: n.ci, who: n.who, type: n.type, seed: n.seed, model: n.model, grade: n.grade, verdict: n.verdict, variant: n.variant, asked: n.asked, paid: NIGHT_FEE }); }
     replies = nightLog; night = [];
-    if (day >= CAL.LAST) { showEnding(CAL.ending(money, trust)); return; }   // 35일 밤이 끝나면 36일 아침 엔딩(11-28). 마지막 사건은 다음 작업
+    if (day >= CAL.LAST) { showEnding(CAL.ending(money, trust)); return; }   // 35일 밤이 끝나면 36일 아침 엔딩(11-28). 마지막 사건 결과는 위에서 신뢰에 더했다
     day++; startDay(); };
 }
 /* 아침 회신(Claude 초안, 본인 검토 전): 어제 분석 건마다 손님 한 줄. 맞았는지는 여기서 처음 안다. 평판·재방문은 다음 작업 */
@@ -749,11 +752,12 @@ function tickGuide() {
 function endGuide() { guide = 9; clearInterval(guideT); $('coach').style.display = 'none'; $('coachHl').style.display = 'none'; }
 function newGame() {                                           // 새 판: 저장을 지우고 1일 아침부터(통지서, 첫 손님 안내)
   clearSave(); money = START_MONEY; day = 1; drawer = M.starterParts(); lastRush = -99; night = []; replies = []; revisits = []; rumor = 0; custNo = 0;
-  trust = { corp: 0, alley: 0 }; weekTrust = { corp: 0, alley: 0 }; stats = { fixOk: 0, fixFail: 0, pktOk: 0, pktMiss: 0, czOk: 0 }; fresh = true; endGuide(); guide = 0; pkGuided = false; startDay();
+  trust = { corp: 0, alley: 0 }; weekTrust = { corp: 0, alley: 0 }; stats = { fixOk: 0, fixFail: 0, pktOk: 0, pktMiss: 0, czOk: 0 }; fresh = true; endGuide(); guide = 0; pkGuided = false; finalRes = null; startDay();
 }
 function showEnding(key) {                                     // 36일 아침 엔딩(11-28, 글 카드 먼저, 그림은 나중). 글은 Claude 초안
   const [name, text] = CAL.ENDINGS[key], box = $('dayend').querySelector('.box'), paid = money >= CAL.DEPOSIT; clearSave(); box.classList.remove('wide');
-  box.innerHTML = `<h2>36일차 아침 · ${name}</h2><p>${text}${key === 'clean' && !paid ? ' 모자란 보증금은 한울이 대신 냈다. 그 값으로 간판에 회사 이름이 들어간다.' : ''}</p>`
+  const fl = !finalRes ? '' : finalRes.skip ? CAL.FINAL.skip : CAL.FINAL[finalRes.variant][finalRes.ok ? 'ok' : 'miss'][0];
+  box.innerHTML = `<h2>36일차 아침 · ${name}</h2>${fl ? `<p><small>${fl}</small></p>` : ''}<p>${text}${key === 'clean' && !paid ? ' 모자란 보증금은 한울이 대신 냈다. 그 값으로 간판에 회사 이름이 들어간다.' : ''}</p>`
     + `<p><small>보증금 ₩${CAL.DEPOSIT.toLocaleString()} ${paid ? '<span class="ok">냈다</span>' : '<span class="bad">모자랐다</span>'} · 남은 돈 ₩${money.toLocaleString()}</small></p>`
     + `<p><small>고친 몸 ${stats.fixOk} · 못 고친 몸 ${stats.fixFail} · 맞힌 회선 ${stats.pktOk} · 놓친 회선 ${stats.pktMiss} · 달아 준 부착물 ${stats.czOk}</small></p>`
     + `<span class="btn" id="dayBtn">처음부터</span>`;

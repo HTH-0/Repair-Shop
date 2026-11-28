@@ -12,6 +12,7 @@
     gw: { ip: '10.7.0.1', name: 'relay-gw.city-net.example' }, dns: { ip: '10.7.0.2', name: 'dns.city-net.example' }, ntp: { ip: '10.7.0.3', name: 'time.city-net.example' },
     monitor: { ip: '10.7.0.9', name: 'line-check.city-net.example' }, telemetry: { ip: '198.51.100.20', name: 'telemetry.hanul-corp.example' },
     fw: { ip: '198.51.100.21', name: 'fw.hanul-corp.example' }, ads: { ip: '203.0.113.80', name: 'ads.neonmart.example' },
+    audit: { ip: '198.51.100.30', name: 'audit.hanul-corp.example' },   // 마지막 사건: 한울 회선관리국 점검 장비(통지서 라 항목)
   };
   const PORTS = [21, 22, 23, 25, 53, 80, 110, 135, 139, 443, 445, 3306, 3389, 9000];
   const VERDICTS = [['normal', '이상 없음 (정상 트래픽)'], ['scan', '포트 스캔 (정찰만 당함)'], ['beacon', '비콘 (주기적 외부 접속)'], ['exfil', '정보 유출'], ['intrusion', '원격 침입']];
@@ -174,6 +175,41 @@
           ask: { when: '밤마다요. 자고 있을 때라 정확히는 몰라요.', part: '없어요. 회사 리스 그대로예요.', what: '낮에 창고 일 하고, 밤엔 자요.' } };
       },
     },
+    // 마지막 사건(35일 밤, 11-29, campaign.md 1절): 손님 기기가 아니라 중계소 자기 단말의 기록. 운영권을 노리는 누군가가 들여다봤나.
+    // 세 변주 모두 관리국 점검(통지서 라 항목, 문서 번호 0735가 요청에 실림)이 배경에 있다. 점검만 있으면 정상(audit),
+    // 그 위에 뒷골목망 스캔(probe), 또는 단말이 손님 장부를 구역 공용망의 낯선 중계소로 올림(leak). 어느 것이 나올지는 가게가 기운 쪽(scene이 o.variant로 정함)
+    final: {
+      pre({ R, o }) { const v = ['audit', 'probe', 'leak'].includes(o.variant) ? o.variant : ['audit', 'probe', 'leak'][Math.floor(R() * 3)]; return { v }; },
+      build({ sink, R, dev, pre, model }) {
+        const ad = [];
+        for (const d of [1, 2]) { const t = d * 86400 + (10 + Math.floor(R() * 5)) * 3600 + Math.floor(R() * 3000), from = sink.length;
+          http(sink, R, t, { ip: HOST.audit.ip, ttl: 55 }, { ip: dev.ip, port: 8080, ttl: 64 }, { method: 'GET', uri: '/audit/status?notice=0735', host: dev.host, ua: 'hanul-audit/1.0 (notice 0735)' }, 'relay=zone7 status=open');
+          ad.push(sink.slice(from)[0].t); }
+        const base = { type: 'final', variant: pre.v, audits: ad };
+        if (pre.v === 'audit') return { ...base, verdict: 'normal', actions: ['none'], attackerIp: null, incStart: null, incEnd: null, evidence: [], technique: null,
+          story: '이상은 없었다. 기업망 주소(198.51.100.30)가 어제와 오늘 낮에 단말의 8080 포트로 접속했지만, 연결을 끝까지 맺고 상태 한 줄만 읽어 갔다. 요청에 통지서 문서 번호(0735)가 실려 있고, 통지서 라 항목에 "심사 전 점검 장비가 원격으로 확인할 수 있다"고 적혀 있었다. 막았다면 심사 기록에 점검 거부로 남았을 것이다.',
+          hint: 'ip.src == 198.51.100.30 || http.user_agent contains "audit"', hintWhy: '기업망에서 온 접속이라고 다 침입은 아니다. 연결이 정상적으로 맺어졌는지, 무엇을 요청했는지(HTTP 본문), 미리 알려진 일인지(통지서)를 맞춰 본다.' };
+        if (pre.v === 'probe') {
+          const t0 = 86400 + [1, 2, 3, 23][Math.floor(R() * 4)] * 3600 + Math.floor(R() * 3000), att = { ip: `203.0.113.${150 + Math.floor(R() * 60)}`, ttl: 49 };
+          const pool = PORTS.slice(), ports = []; while (ports.length < 8) ports.push(pool.splice(Math.floor(R() * pool.length), 1)[0]);
+          const pk = scan(sink, R, t0, att, { ip: dev.ip, ttl: 64 }, ports, [], () => 0.02 + R() * 0.2);
+          return { ...base, verdict: 'scan', actions: ['firewall', 'block'], partial: [], attackerIp: att.ip, ports, openPorts: [], incStart: t0, incEnd: Math.max(...pk.map(p => p.t)), evidence: pk,
+            technique: ['T1046', 'Network Service Discovery (네트워크 서비스 탐색)'],
+            story: `어젯밤 뒷골목망 주소(${att.ip})가 단말의 포트 여덟 개를 차례로 두드렸다. 열린 문은 없었다. 심사 전에 이 가게가 무엇을 열어 두고 있는지 알아보려 한 정찰이다. 낮의 관리국 점검(198.51.100.30)은 통지서에 적힌 정상 점검이었다.`,
+            hint: 'tcp.flags.syn == 1 && tcp.flags.ack == 0 && ip.src != 10.7.0.0/16', hintWhy: '연결을 시작만 하는 패킷 중에서 밖에서 온 것을 남긴다. 관리국 점검은 연결을 끝까지 맺고 한 포트만 보지만, 스캔은 여러 포트를 짧게 두드리고 끊긴다.' };
+        }
+        const lip = `192.0.2.${150 + Math.floor(R() * 50)}`, lname = 'ledger.zone7-relay.example', lt = 86400 + (14 + Math.floor(R() * 4)) * 3600 + Math.floor(R() * 3000);
+        dns(sink, R, lt, dev, lname, lip); const lk = upload(sink, R, lt + 0.03, dev, { ip: lip, ttl: 58 }, lname, 30 + Math.floor(R() * 15));
+        return { ...base, verdict: 'exfil', actions: ['block', 'cut'], attackerIp: lip, incStart: lk[0].t, incEnd: lk[lk.length - 1].t, evidence: lk,
+          technique: ['T1567', 'Exfiltration Over Web Service (웹 서비스로 유출)'],
+          story: `어제 낮, 단말이 구역 공용망의 낯선 서버(${lname}, ${lip})로 큰 데이터를 올렸다. 이 가게 단말은 원래 큰 데이터를 내보낼 일이 없다. 손님 장부가 빠져나간 것이다. 운영권을 노리는 다른 중계소가 단골 명단을 원했을 것이다. 관리국 점검(198.51.100.30)은 정상이었다.`,
+          hint: 'tcp.len > 1000', hintWhy: '중계소 단말은 평소 큰 데이터를 올리지 않는다. 큰 TCP 세그먼트가 언제, 어디로 갔는지 본다.' };
+      },
+      statement() {
+        return { sense: 'vague', say: '심사 전날 밤이다. 단말 정보창에 지난 사흘 동안 낯선 접속 기록이 쌓여 있다. 운영권을 노리는 누군가가 이 가게를 들여다봤을지도 모른다.',
+          ask: { when: '지난 사흘 사이. 낮엔 손님을 받느라 언제인지는 모른다.', part: '단말에 새로 단 것은 없다. 통지서에 "심사 전에 관리국 점검 장비가 원격으로 확인할 수 있다"고 적혀 있었다.', what: '낮엔 가게를 보고, 밤엔 맡은 기기를 분석했다.' } };
+      },
+    },
   };
   const TYPES = Object.keys(CASES);
 
@@ -182,7 +218,7 @@
     ipidState = {}; ipidR = R;
     const grade = o.grade || (R() < 0.5 ? 'alley' : 'corp'), model = (m => o.model || m)(R() < 0.5 ? 'CA-7' : 'EY-3'),   /* o.model: 기기를 정해서 만들 때(재방문 손님의 의수). R()는 그대로 불러 시드 재현을 지킨다 */ fw = '2.3.' + (1 + Math.floor(R() * 4));
     const dev = { ip: `10.7.${1 + Math.floor(R() * 8)}.${10 + Math.floor(R() * 200)}`, model, fw, host: `${model.toLowerCase().replace('-', '')}-${Math.floor(R() * 9000 + 1000)}`, zone: '중계소 내부' };
-    const sink = [], ua = `${model}/${fw} (line-client)`, CD = CASES[type], pre = CD.pre ? CD.pre({ R, dev, grade }) : {};
+    const sink = [], ua = `${model}/${fw} (line-client)`, CD = CASES[type], pre = CD.pre ? CD.pre({ R, dev, grade, o }) : {};
     // 배경 트래픽: 시간마다 ping, DNS+NTP, 기업 서버 TLS 접속. 8시간마다 펌웨어 확인(평문 HTTP), 4시간마다 중계소 점검(내부 호스트가 8080에 접속), 5시간마다 광고 서버 TLS
     for (let h = 0; h < HOURS; h++) {
       const base = h * 3600;

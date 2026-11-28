@@ -56,6 +56,26 @@ for (let seed = 1; seed <= 40; seed++) {
   s.forEach(p => { const d = B.dissect(p, G.zoneOf); ok(d.bytes.length === p.len, `프레임 길이(B) ${d.bytes.length} vs ${p.len}`); });
 }
 ok(leaks >= 4 && leaks <= 18, `유출 변주 비율 ${leaks}/40`);
+// 마지막 사건(35일 밤, 11-29): 세 변주 모두 관리국 점검이 배경에 있고, 정답은 변주마다 다르다
+for (const v of ['audit', 'probe', 'leak']) for (let seed = 1; seed <= 15; seed++) {
+  const c = G.makeCase({ type: 'final', seed, variant: v, model: 'RT-1', grade: 'corp' }), T = c.truth, m = q => c.packets.filter(F.compile(q).match);
+  ok(T.variant === v, '변주 지정(final)');
+  ok(JSON.stringify(G.makeCase({ type: 'final', seed, variant: v, model: 'RT-1', grade: 'corp' }).packets.slice(-20).map(p => [p.t, p.info])) === JSON.stringify(c.packets.slice(-20).map(p => [p.t, p.info])), '같은 시드는 같은 사건(final)');
+  ok(c.packets.every((p, i) => p.no === i + 1 && (i === 0 || p.t >= c.packets[i - 1].t)), '번호와 시간순(final)');
+  const au = m('ip.src == 198.51.100.30'); ok(au.length >= 10 && au.some(p => p.app === 'http' && p.meta.uri.includes('0735')), '관리국 점검(문서 번호 0735)');
+  const hit = m(T.hint); ok(hit.length > 0, '정답 필터가 무언가를 보인다(final)');
+  if (v === 'audit') { ok(G.gradeReport(c, { verdict: 'normal', ip: '', t: null, action: 'none' }).full, '점검 = 정상');
+    ok(!G.gradeReport(c, { verdict: 'intrusion', ip: '198.51.100.30', t: T.audits[0], action: 'block' }).all, '점검을 막으면 오답');
+    ok(!m('tcp.len > 1000').length, '점검 변주에는 큰 업로드가 없다'); }
+  if (v === 'probe') { const sc = hit.filter(p => p.src === T.attackerIp); ok(hit.every(p => p.src === T.attackerIp || p.src === '198.51.100.30') && new Set(sc.map(p => p.dport)).size === 8, '스캔 힌트 = 스캔 8포트 + 점검 SYN 2(함정)');
+    ok(hit.filter(p => p.src === '198.51.100.30').length === 2, '점검은 SYN 두 번(어제·오늘 낮)');
+    ok(G.gradeReport(c, { verdict: 'scan', ip: T.attackerIp, t: T.incStart + 2, action: 'firewall' }).full, '스캔 정답(final)');
+    ok(!G.gradeReport(c, { verdict: 'normal', ip: '', t: null, action: 'none' }).all, '스캔을 정상으로 = 오답(final)'); }
+  if (v === 'leak') { ok(hit.length >= 30 && hit.every(p => p.dst === T.attackerIp), '유출 힌트는 유출 흐름만(final)');
+    ok(G.gradeReport(c, { verdict: 'exfil', ip: T.attackerIp, t: T.incStart + 1, action: 'cut' }).full, '유출 정답(final)');
+    ok(!G.gradeReport(c, { verdict: 'normal', ip: '', t: null, action: 'none' }).all, '유출을 정상으로 = 오답(final)'); }
+  [c.packets[0], au[0], hit[0]].forEach(p => { const d = B.dissect(p, G.zoneOf); ok(d.bytes.length === p.len, `프레임 길이(final) ${d.bytes.length} vs ${p.len}`); });
+}
 // 필터 엔진
 const c = G.makeCase({ type: 'scan', seed: 7 }), P = c.packets;
 const cnt = s => { const f = F.compile(s); assert(f.ok, s + ' → ' + f.error); return P.filter(f.match).length; };

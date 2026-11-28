@@ -40,12 +40,13 @@
   /* ── 사건 시작 ── */
   function newCase(type, seed, grade) {
     if (type === 'random') { const x = Math.random(); type = x < 0.5 ? 'scan' : x < 0.75 ? 'upload' : 'normal'; }
-    C = G.makeCase({ type, seed, grade, model: NIGHT && P0.get('model') ? P0.get('model') : undefined }); sel = null; range = null; marks = new Map(); asked = {}; firstEv = null; hl = null; curD = null; submitted = false; openState = new Map();
+    C = G.makeCase({ type, seed, grade, model: NIGHT && P0.get('model') ? P0.get('model') : undefined, variant: P0.get('variant') || undefined });   // variant: 마지막 사건(가게가 기운 쪽) sel = null; range = null; marks = new Map(); asked = {}; firstEv = null; hl = null; curD = null; submitted = false; openState = new Map();
     $('cseed').value = C.seed; $('fin').value = ''; flt = F.compile(''); hist = []; hpos = -1;
     const d = C.device; $('dev').innerHTML = `${d.model} (${esc(d.host)}) · fw ${d.fw}<br>${d.ip} · ${esc(d.zone)}<br>캡처 72시간 · ${C.packets.length.toLocaleString()}개 패킷`;
-    $('quote').innerHTML = `<small>손님</small>“${esc(C.statement.say)}”`; $('status').innerHTML = `<span class="lb">밤 분석 · 마감 후</span><br>사건 #<b>${C.seed}</b> · <b>${d.model}</b><br><span class="lb">D1 그저께 · D2 어제 · D3 오늘</span>`;
+    $('quote').innerHTML = `<small>${C.type === 'final' ? '메모' : '손님'}</small>“${esc(C.statement.say)}”`; $('status').innerHTML = `<span class="lb">밤 분석 · 마감 후</span><br>사건 #<b>${C.seed}</b> · <b>${d.model}</b><br><span class="lb">D1 그저께 · D2 어제 · D3 오늘</span>`;
     $('talk').innerHTML = say(NIGHT ? WHO : '손님', C.statement.say); $('rmsg').textContent = '';
-    if (NIGHT) { for (const k of PRE) if (C.statement.ask[k]) { asked[k] = true; $('talk').insertAdjacentHTML('beforeend', say('나', Q.find(q => q[0] === k)[1]) + say(WHO, C.statement.ask[k])); } }
+    $('talk').previousElementSibling.textContent = C.type === 'final' ? '메모 · 내 가게 단말' : '접수 때 손님 진술 · 묻기 (공짜)';
+    if (NIGHT) { for (const k of PRE) if (C.statement.ask[k]) { asked[k] = true; $('talk').insertAdjacentHTML('beforeend', (C.type === 'final' ? '' : say('나', Q.find(q => q[0] === k)[1])) + say(WHO, C.statement.ask[k])); } }   // 마지막 사건은 묻는 사람 없이 메모만
     $('sbinfo').innerHTML = `사건 #${C.seed} · 기기 ${d.model} · ${d.ip}<br>기록 72시간 · ${C.packets.length.toLocaleString()}개 패킷<div class="q">“${esc(C.statement.say)}”</div>`;
     if (MODE !== 'entry') setMode('entry');   // 새 사건은 다시 노트북 앞(안내 화면)에서 시작   // 밤이라 손님은 없고, 낮에 접수한 진술이 메모로 남아 있다
     renderQs(); renderMarks(); renderReport(); recompute(); detail(); setStat();
@@ -53,7 +54,7 @@
   }
   const Q = [['when', '언제 그랬는지 물어본다'], ['part', '새로 단 부품이 있는지 물어본다'], ['what', '그때 무엇을 하고 있었는지 물어본다']];
   function renderQs() {
-    if (NIGHT) { $('qs').innerHTML = `<p class="nq">${PRE.length ? '' : '낮에 아무것도 묻지 않았다. '}손님은 낮에 돌아갔다. 더 물을 수 없다.</p>`; return; }   // 밤엔 손님이 없다
+    if (NIGHT) { $('qs').innerHTML = `<p class="nq">${C.type === 'final' ? '내 가게 단말이다. 들을 손님은 없고, 메모와 통지서가 전부다.' : `${PRE.length ? '' : '낮에 아무것도 묻지 않았다. '}손님은 낮에 돌아갔다. 더 물을 수 없다.`}</p>`; return; }   // 밤엔 손님이 없다
     $('qs').innerHTML = Q.filter(([k]) => !asked[k]).map(([k, l]) => `<button class="qbtn" data-q="${k}">${l}</button>`).join('');   // 물은 질문은 대화에 남으니 버튼은 없앰
     $('qs').querySelectorAll('button').forEach(b => b.onclick = () => {
       const k = b.dataset.q; asked[k] = true; const lab = Q.find(q => q[0] === k)[1];
