@@ -265,7 +265,7 @@
   let tutStep = -1, tutTimer = null, tutTarget = null;
   const chip = expr => [...document.querySelectorAll('#chips .chip[data-i]')].find(b => CHIPS[+b.dataset.i][1] === expr);
   const TUT = [
-    { t: () => '손님의 의수가 밤마다 멈칫하고 정보창에 접속 경고가 뜬다고 한다. 이 기기의 72시간 회선 기록이 노트북에 들어 있다. 화면의 <b>[분석 시작]</b>을 눌러 기록을 열어 보자.', el: () => $('startbtn'), done: () => MODE !== 'entry' },
+    { t: () => '손님의 의수 정보창에 밤마다 접속 경고가 뜬다고 한다. 이 기기의 72시간 회선 기록이 노트북에 들어 있다. 화면의 <b>[분석 시작]</b>을 눌러 기록을 열어 보자.', el: () => $('startbtn'), done: () => MODE !== 'entry' },
     { t: () => `맨 위 그래프는 <b>시간별 패킷 수</b>다(72시간: 그저께·어제·오늘). 지금은 기록 ${C.packets.length.toLocaleString()}개가 전부 보이는 상태다. 평소 기록(ping, DNS, NTP, 회사 서버 접속)은 매시간 비슷한 높이다. 훑어보고 <b>[다음]</b>을 눌러 보자.`, el: () => $('ovwrap'), next: true },
     { t: () => '손님의 말은 사건의 첫 단서다. 오른쪽 아래 <b>"언제 그랬는지 물어본다"</b>를 눌러 <b>언제</b>였는지 물어보자. 질문은 공짜다.', el: () => document.querySelector('#qs button[data-q=when]'), done: () => asked.when },
     { t: () => 'TCP 연결은 <b>SYN(시작) → SYN-ACK(수락) → ACK</b>로 맺는 약속이다. "접속 시도"라면 시작만 한 패킷이 단서다. 빠른 필터 <b>[연결 시도(SYN)]</b>을 눌러 보자. 필터 줄에 <code>tcp.flags.syn == 1 && tcp.flags.ack == 0</code>이 써진다.', el: () => chip('tcp.flags.syn == 1 && tcp.flags.ack == 0'), done: () => $('fin').value.includes('tcp.flags.syn == 1') },

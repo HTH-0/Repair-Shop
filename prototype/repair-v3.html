@@ -761,7 +761,7 @@ function showBill() {
     bill.querySelectorAll('.buy').forEach(b => b.onclick = e => { e.stopPropagation(); const p = st.custParts[+b.dataset.i]; if (STOCK.length >= CAP) return; p.bought = true;
       STOCK.push({ ...p, orig: false, price: priceOf(p.model, p.cond) }); draw(); });
     $('finish').onclick = e => { e.stopPropagation();
-      if (EMBED) parent.postMessage({ type: 'repair-done', custom: !!st.cz, ok: r.ok, net, line, risk: r.risk, stock: STOCK, revisit: r.revisit, att: attItems().map(x => x.name) }, '*');
+      if (EMBED) parent.postMessage({ type: 'repair-done', custom: !!st.cz, ok: r.ok, net, line, risk: r.risk, stock: STOCK, revisit: r.revisit, att: attItems().map(x => x.name), attg: attItems().map(x => [x.grade, x.net ? 1 : 0]) }, '*');
       else newJob(null); };
   };
   draw(); bill.classList.add('on');
