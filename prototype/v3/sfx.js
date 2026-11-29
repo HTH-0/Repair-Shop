@@ -5,9 +5,11 @@
   'use strict';
   let ctx = null, master = null, ambNodes = null, ambWanted = false;
   const lastAt = {};
+  const vol = () => { try { const v = localStorage.getItem('sfx-vol'); return v == null ? 8 : +v; } catch (e) { return 8; } };   // 소리 크기 0~10(11-29, 시작 화면 설정). 8 = 예전 크기
+  function setVol(v) { v = Math.max(0, Math.min(10, Math.round(v))); try { localStorage.setItem('sfx-vol', String(v)); } catch (e) {} if (master) master.gain.value = 0.11 * v; return v; }
   const muted = () => { try { return localStorage.getItem('sfx-mute') === '1'; } catch (e) { return false; } };
   function ac() {
-    if (!ctx) { const A = root.AudioContext || root.webkitAudioContext; if (!A) return null; ctx = new A(); master = ctx.createGain(); master.gain.value = 0.9; master.connect(ctx.destination); }
+    if (!ctx) { const A = root.AudioContext || root.webkitAudioContext; if (!A) return null; ctx = new A(); master = ctx.createGain(); master.gain.value = 0.11 * vol(); master.connect(ctx.destination); }
     if (ctx.state === 'suspended') ctx.resume();
     return ctx;
   }
@@ -64,5 +66,5 @@
     ambNodes = { g, stop: [o1, o2, ns] };
   }
   function toggle() { const m = !muted(); try { localStorage.setItem('sfx-mute', m ? '1' : '0'); } catch (e) {} if (m) { const w = ambWanted; amb(false); ambWanted = w; } else { ac(); if (ambWanted) amb(true); } return m; }
-  root.SFX = { play, amb, toggle, muted };
+  root.SFX = { play, amb, toggle, muted, vol, setVol };
 })(window);

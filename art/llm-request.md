@@ -1792,3 +1792,56 @@ DO NOT: draw the forearm, a hand, the strut or the plate; leave any flat gray te
 확인할 것: ① 1536x1024 ② 세 개가 각자 칸을 채우고 서로 안 닿음 ③ 팔·보조대·방호판·회색 칸·글자 없음 ④ 9A와 같은 그림체 ⑤ 기업/골목 구분 ⑥ 빛 번짐 없음. 받으면 `build_attach.py` → `attach_preview.py`로 첫인상.
 
 **결과(11-28, `generated/9Z-attach-sub-01.png`): 적용(본인 판정 전).** 1536x1024, 세 개 따로, 글자·회색 칸 없음, 9A와 같은 외곽선. 칸보다 작게 그렸지만 덩어리 배정이라 문제없음. 하중 센서는 보조대 끝 소켓에 맞게 들어감. 경광등·돌기가 방호판 위에 떠 보여 자리를 낮추고 그림 바닥을 방호판 윗면에 붙이게 함(`attach.js` 자리의 `anchor: 'bottom'`).
+
+### 8-46. 시작 화면 셔터와 간판 (2026-11-29 요청, GPT)
+
+**배경(11-29, 본인 "셔터가 올라가는 디자인은 좋은데 그림이 클로드가 만든건지 좀 애매함 / 그림 요청문을 줘서 새로 따오는게 좋아보임"):** 지금 시작 화면의 셔터와 간판은 CSS로 그린 임시 도형이다. 두 장을 따로 받는다. 셔터는 화면 전체를 덮었다가 반쯤, 다시 다 올라가고, 간판은 셔터에 붙어 같이 움직인다. 간판 글자("Repair Shop", "뒷골목 의체 수리점")는 그림에 넣지 않고 코드가 쓴다(생성 그림의 글자는 깨지기 쉽다).
+
+**넣는 곳:** 셔터는 `prototype/v3/title-shutter.png`(가로 1920으로 늘리고 아래 1000px만 쓴다), 간판은 마젠타를 빼서 `prototype/v3/title-sign.png`. 코드는 `v3/title.css`의 `#title .sh`, `#title .sign`.
+
+**(a) 셔터** — 새 대화. 첨부: `prototype/v3/shop.png`(그림체 기준, 가게 안 장면). 저장 `generated/10A-title-shutter-01.png`.
+```
+Do not search the web; generate the image directly.
+
+I attach one picture: "STYLE BIBLE", the inside of a small cyberpunk repair shop at night from our game. Match its style exactly: clean illustration (not pixel art, not photo), one even dark navy outline, flat colors with one hard-edged shadow tone, dark navy and teal base with a few saturated neon accents.
+
+Draw a CLOSED ROLLING METAL SHUTTER of the same shop, seen straight from the front, filling the WHOLE canvas edge to edge (no wall, no frame, no street visible).
+
+FORMAT: exactly 1536 x 1024 px. Pure front view, no perspective, no tilt.
+
+THE SHUTTER:
+- Horizontal corrugated steel slats from top to bottom, all the same height (about 36 px each), dark blue-gray steel.
+- At the very bottom (lowest 70 px): a heavier bottom bar with a worn rubber edge, a small pull handle in the exact center, and a padlock hasp a little to the right of the handle.
+- Wear that tells a story: dents, a few rust streaks running down from the slat seams, scuffs near the bottom from people leaning on it, a strip of old gray tape, two or three faded spray-paint shapes (abstract blobs and arrows only).
+- Two or three torn, BLANK paper flyers taped or stuck on the slats near the left and right edges (no writing on them).
+- Keep the upper-middle area (x 380 to 1156, y 100 to 440) fairly clean and even, because a sign will be mounted there later.
+- Night lighting: dim cool light from above, a faint cyan neon spill on the left edge and a faint magenta spill on the right edge. Flat color bands, no glow halos.
+
+DO NOT: draw any text, letters, numbers, logos, symbols that look like writing, or a signboard; draw people, the street, the door frame or the building; use gradients, airbrush, blur, bloom, or photo texture; add a watermark.
+```
+확인할 것: ① 1536x1024 ② 가장자리까지 셔터만 ③ 맨 아래 손잡이 막대 ④ 가운데 위가 깨끗함 ⑤ 글자 없음(쪽지는 빈 종이) ⑥ shop.png와 같은 그림체.
+
+**결과(11-29, `generated/10A-title-shutter-01.png`): 적용.** 1536x1024, 가장자리까지 셔터, 아래 가운데 손잡이와 오른쪽 자물쇠, 빈 전단 셋, 글자 없음. 양 끝 네온 빛이 요청보다 진하다(그대로 씀). 가로 1920으로 늘려 아래 1000px를 `prototype/v3/title-shutter.jpg`(품질 90)로. 메뉴 화면에서 셔터를 500px 올리면 손잡이·자물쇠가 보이므로 간판을 그 위로 올렸다(`#title.open .sign`).
+
+**(b) 간판** — (a)와 같은 대화에서 이어 보내면 그림체가 맞는다. 저장 `generated/10A-title-sign-01.png`.
+```
+Do not search the web; generate the image directly.
+
+Same style as the shutter you just drew. New picture: the shop's SIGNBOARD, alone, to be mounted on that shutter.
+
+FORMAT: exactly 1536 x 1024 px, one perfectly flat solid magenta #FF00FF background everywhere outside the sign (no shadow on the background, no gradient, no checkerboard).
+
+THE SIGN:
+- A wide, slim, rectangular light-box sign, about 1300 px wide and 330 px tall, centered.
+- An old, cheap metal box with rounded corners, bolted brackets at the top two corners, one cable running up out of the top edge to the top of the canvas.
+- The FACE is EMPTY: a flat dark navy panel with nothing on it (our game writes the shop name there).
+- A thin cyan neon tube runs around the inside edge of the face like a frame; one short section of the tube near the bottom right is dark (broken).
+- A little rust at the bottom edge, a small sticker-shaped blank patch on the frame.
+- Front view, no perspective.
+
+DO NOT: draw any text, letters, numbers, logos or symbols on the sign or anywhere; draw the shutter or a wall behind it; add glow halos, bloom, blur or gradients (flat color only); add a watermark.
+```
+확인할 것: ① 1536x1024, 바깥이 순수 마젠타 ② 간판 면이 비어 있음 ③ 네온 틀 ④ 셔터와 같은 그림체 ⑤ 글자 없음.
+
+**결과(11-29, `generated/10A-title-sign-01.png`): 적용.** 1536x1024 마젠타 바탕, 빈 앞면, 시안 네온 틀(오른쪽 아래 한 토막 꺼짐), 위 두 모서리 고정쇠, 왼쪽 위로 올라가는 케이블, 아래 테이프 조각. 글자 없음. `build_v3.py`의 `unmagenta`로 마젠타를 빼고 잘라 `prototype/v3/title-sign.png`(1432x710, 화면에는 1000x496). 앞면(네온 틀 안)은 화면 기준 x 40~961, y 271~444이고 그 안에 코드가 "Repair Shop"을 쓴다.
+

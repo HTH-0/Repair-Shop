@@ -122,24 +122,12 @@
   #fade.on { opacity: 1; }
   #sndbtn { position: absolute; right: 26px; top: 20px; z-index: 75; font-family: var(--gothic); font-size: 17px; color: rgba(244,239,228,.75); background: rgba(16,18,26,.7);
             border: 1.5px solid rgba(244,239,228,.3); border-radius: 8px; padding: 3px 12px; cursor: pointer; } #sndbtn:hover { color: var(--hl); border-color: var(--hl); }
-  /* 타이틀(11-27): 내려진 셔터 위에 이름과 버튼. 시작하면 셔터가 올라간다 */
-  #title { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 70; transition: transform 1.15s cubic-bezier(.55,.0,.3,1); }
-  #title.up { transform: translateY(-104%); pointer-events: none; }
-  #title .sh { position: absolute; inset: 0; background: repeating-linear-gradient(to bottom, #2b2f3a 0 30px, #222630 30px 34px, #1a1d25 34px 38px);
-               box-shadow: inset 0 -40px 60px rgba(0,0,0,.6), 0 18px 0 #11131a; }
-  #title .sh::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 26px; background: #3a3f4c; border-top: 2px solid #4a5060; }
-  #title .tt { position: absolute; left: 0; right: 0; top: 300px; text-align: center; font-family: var(--gothic); color: var(--hl); text-shadow: 0 3px 0 #000, 0 0 24px rgba(0,0,0,.8); }
-  #title .tt h1 { margin: 0; font-size: 96px; font-weight: 800; letter-spacing: .06em; }
-  #title .tt h1 span { color: #7fe3ff; text-shadow: 0 0 18px rgba(80,220,255,.55), 0 3px 0 #000; }
-  #title .tt .sub { margin: 6px 0 0; font-size: 34px; font-weight: 700; letter-spacing: .3em; color: #cfeef7; }   /* 부제(11-28, 본인 "부제로 그냥 한국어로 간단하게") */
-  #title .tt p { margin: 18px 0 46px; font-size: 24px; opacity: .7; }
-  #title .tb { display: inline-block; min-width: 260px; margin: 8px; padding: 12px 28px; font-size: 28px; font-weight: 700; border: 2px solid rgba(244,239,228,.55); border-radius: 12px;
-               background: rgba(10,12,18,.75); cursor: pointer; } #title .tb:hover { border-color: var(--hl); background: rgba(244,239,228,.1); } #title .tb.dis { opacity: .3; pointer-events: none; }
-  #title .tt small { display: block; margin-top: 26px; font-size: 16px; opacity: .45; }
+  /* 시작 화면은 v3/title.css(11-29) */
   .gain { position: absolute; font-family: var(--mono); font-size: 34px; font-weight: 700; pointer-events: none; text-shadow: 0 2px 0 #000;
           animation: gain 1.8s ease-out forwards; z-index: 40; }
   @keyframes gain { from { translate: 0 0; opacity: 0; } 15% { opacity: 1; } to { translate: 0 -90px; opacity: 0; } }
 </style>
+<link rel="stylesheet" href="v3/title.css">
 </head>
 <body>
 <div id="stage"><div id="scene">
@@ -168,9 +156,10 @@
   <div id="nightfx"></div>
   <div id="fade"></div>
   <div id="sndbtn"></div>
-  <div id="title"><div class="sh"></div><div class="tt"><h1>Repair <span>Shop</span></h1><div class="sub">뒷골목 의체 수리점</div><p>낡은 회선 중계소. 낮에는 몸을 고치고 밤에는 회선 기록을 읽는다.</p><div><span class="tb" id="tNew">새로 시작</span></div><div><span class="tb" id="tLoad">이어하기</span></div></div></div>
+  <div id="title"></div>
 </div></div>
 <script src="v3/sfx.js"></script>
+<script src="v3/title.js"></script>
 <script src="v3/data.js"></script>
 <script src="v3/repair/data.js"></script>
 <script src="v3/merchant.js"></script>
@@ -336,7 +325,7 @@ function next() {
   LOG.push({ who, text, cust: job ? job.no : 0 }); if (logOpen) renderLog();
   shown.push(curLine); if (shown.length > 3) shown.shift(); layoutLines();
   const step = () => { const c = curLine; c.n++; paint(c); if (c.text[c.n - 1] && c.text[c.n - 1] !== ' ') SFX.play('type');
-    if (c.n < text.length) typing = setTimeout(step, /[.,…?!]/.test(text[c.n - 1]) ? 150 : 34);
+    if (c.n < text.length) typing = setTimeout(step, /[.,…?!]/.test(text[c.n - 1]) ? 150 : TITLE.speed());   // 글 속도(시작 화면 설정)
     else typing = setTimeout(next, who === '나' ? 650 : 1100); };
   step();
 }
@@ -561,6 +550,7 @@ function settle() {                                            // 정산 영수�
   $('dayend').style.display = 'block'; rows.concat([0]).forEach((_, i) => setTimeout(() => SFX.play('print'), (.35 + i * .45 + (i === rows.length ? .3 : 0)) * 1000));   // 줄마다 프린터 소리
   $('dayBtn').onclick = e => { e.stopPropagation();
     if (payDay && after < 0) { box.innerHTML = `<h2>납부하지 못했다</h2><p>자리세 ₩${rent.toLocaleString()}에 ₩${(-after).toLocaleString()}이 모자라 가게를 접는다.</p><p><small>${weekOf(day)}주차(${day}일)까지 버텼다.</small></p><span class="btn" id="dayBtn2">처음부터</span>`;
+      TITLE.record('fold', { day, money }); clearSave();
       $('dayBtn2').onclick = ev => { ev.stopPropagation(); newGame(); }; return; }
     money -= LIVING; if (payDay) money -= rent;
     if (finalRes && !finalRes.skip) for (const [sd, v] of Object.entries(CAL.FINAL[finalRes.variant][finalRes.ok ? 'ok' : 'miss'][1])) bump(sd, v);   // 마지막 사건 결과는 엔딩 계산 직전에
@@ -617,7 +607,7 @@ function renderLog() {
 function toggleLog(on) { logOpen = on; $('log').style.display = on ? 'block' : 'none'; if (on) renderLog(); }
 addEventListener('message', e => {
   const m = e.data || {};
-  if ((m.type === 'packet-cancel' || m.type === 'packet-done') && practicing) { practicing = false; closeRepair(); setTimeout(nightCard, 400); return; }   // 연습 사건은 회신·돈과 상관없다
+  if ((m.type === 'packet-cancel' || m.type === 'packet-done') && practicing) { const fromTitle = practicing === 'title'; practicing = false; closeRepair(); setTimeout(fromTitle ? TITLE.back : nightCard, 400); return; }   // 연습 사건은 회신·돈과 상관없다
   if ((m.type === 'packet-cancel' || m.type === 'packet-done') && inNight && $('repair')) { nightResult(m); return; }
   if (m.type === 'repair-cancel' || m.type === 'packet-cancel' || m.type === 'packet-done') { closeRepair(); return; }
   if (m.type !== 'repair-done') return;
@@ -719,7 +709,7 @@ function merchantVisit(shady) {                                // 정기 방문:
 }
 /* 저장(11-27): 아침마다 자동 저장(날짜, 돈, 서랍, 긴급 주문 쿨다운, 아직 안 본 회신). 이 브라우저에만 남는다 */
 const SAVE = 'relay-save';
-function saveGame() { try { localStorage.setItem(SAVE, JSON.stringify({ v: 3, day, money, drawer, lastRush, replies, custNo, revisits, cut: DAY_CUSTOMERS - cap, trust, votes, weekTrust, stats })); } catch (e) {} }   // v2(11-28): 신뢰, 주간 신뢰, 기록
+function saveGame() { try { localStorage.setItem(SAVE, JSON.stringify({ v: 3, at: Date.now(), day, money, drawer, lastRush, replies, custNo, revisits, cut: DAY_CUSTOMERS - cap, trust, votes, weekTrust, stats })); } catch (e) {} }   // v2(11-28): 신뢰, 주간 신뢰, 기록
 function loadGame() { try { const d = JSON.parse(localStorage.getItem(SAVE) || 'null'); return d && d.v >= 1 && d.v <= 3 ? d : null; } catch (e) { return null; } }
 const labSeen = () => { try { return !!localStorage.getItem('lab-tutorial-done'); } catch (e) { return false; } };
 function clearSave() { try { localStorage.removeItem(SAVE); } catch (e) {} }
@@ -808,6 +798,7 @@ function newGame() {                                           // 새 판: 저�
 }
 function showEnding(key) {                                     // 36일 아침 엔딩(11-28, 글 카드 먼저, 그림은 나중). 글은 Claude 초안
   const [name, text] = CAL.ENDINGS[key], box = $('dayend').querySelector('.box'), paid = money >= CAL.DEPOSIT; clearSave(); box.classList.remove('wide');
+  TITLE.record(key, { day, money });                           // 기록실·셔터 쪽지(11-29)
   const fl = !finalRes ? '' : finalRes.skip ? CAL.FINAL.skip : CAL.FINAL[finalRes.variant][finalRes.ok ? 'ok' : 'miss'][0];
   box.innerHTML = `<h2>36일차 아침 · ${name}</h2>${fl ? `<p><small>${fl}</small></p>` : ''}<p>${text}${key === 'clean' && !paid ? ' 모자란 보증금은 한울이 대신 냈다. 그 값으로 간판에 회사 이름이 들어간다.' : ''}</p>`
     + `<p><small>보증금 ₩${CAL.DEPOSIT.toLocaleString()} ${paid ? '<span class="ok">냈다</span>' : '<span class="bad">모자랐다</span>'} · 남은 돈 ₩${money.toLocaleString()}</small></p>`
@@ -868,16 +859,17 @@ function firstCustomers() { for (let i = 0; i < c0; i++) { busy = false; nextCus
 /* 타이틀: 새로 시작 / 이어하기. 누르면 셔터가 올라간다(이 누름이 소리를 깨우는 첫 입력이기도 하다). ?nt=1·?notitle=1이면 건너뜀(시험용) */
 function showSnd() { $('sndbtn').textContent = SFX.muted() ? '♪ 소리 꺼짐' : '♪ 소리 켜짐'; }
 $('sndbtn').addEventListener('click', e => { e.stopPropagation(); SFX.toggle(); showSnd(); SFX.play('click'); }); $('sndbtn').addEventListener('mousedown', e => e.stopPropagation()); showSnd();
-function liftTitle(then) { SFX.play('shutter', true); $('title').classList.add('up'); setTimeout(then, 900); }
+function continueGame() { const d = loadGame(); if (!d) return; ({ day, money } = d); drawer = d.drawer; lastRush = d.lastRush; replies = d.replies || []; custNo = d.custNo || 0; revisits = d.revisits || []; rumor = d.cut || 0;
+  trust = d.trust || { corp: 0, alley: 0 }; weekTrust = d.weekTrust || { corp: 0, alley: 0 }; stats = d.stats || stats;
+  votes = d.votes || { corp: { g: Math.max(0, trust.corp), b: 0 }, alley: { g: Math.max(0, trust.alley), b: 0 } };   // v2 저장에는 표가 없다: 신뢰 값을 만족 표로
+  startDay(); }
+TITLE.apply();
 if (/[?&](nt|notitle)=1/.test(location.search)) { $('title').style.display = 'none'; firstCustomers(); }
 else {
-  const sv = loadGame(); if (!sv) $('tLoad').classList.add('dis'); else $('tLoad').textContent = `이어하기 · ${sv.day}일차`;
-  for (const id of ['title', 'tNew', 'tLoad']) $(id).addEventListener('mousedown', e => e.stopPropagation());
-  $('title').addEventListener('click', e => e.stopPropagation());
-  $('tNew').onclick = () => { liftTitle(() => newGame()); };   // 11-28: 새 판은 1일 통지서 → 첫 손님 안내
-  $('tLoad').onclick = () => { const d = loadGame(); if (!d) return; ({ day, money } = d); drawer = d.drawer; lastRush = d.lastRush; replies = d.replies || []; custNo = d.custNo || 0; revisits = d.revisits || []; rumor = d.cut || 0;
-    trust = d.trust || { corp: 0, alley: 0 }; votes = d.votes || { corp: { g: Math.max(0, trust.corp), b: 0 }, alley: { g: Math.max(0, trust.alley), b: 0 } };   // v2 저장에는 표가 없다: 신뢰 값을 만족 표로 weekTrust = d.weekTrust || { corp: 0, alley: 0 }; stats = d.stats || stats;
-    liftTitle(() => startDay()); };
+  const out = then => () => { $('posmoney').style.visibility = ''; then(); };   // 시작 화면 동안은 문 닫은 밤 가게: 불 끄고, 금전 등록기 화면도 끈다
+  lampOn = false; draw(); $('nightfx').classList.add('on'); $('posmoney').style.visibility = 'hidden';
+  TITLE.init({ save: loadGame, onNew: out(() => newGame()), onLoad: out(continueGame), onPractice: () => { practicing = 'title'; openFrame('packet-lab.html?embed=1&tutorial=1'); },   // 11-29 시작 화면(v3/title.js)
+  people: cust, cx: CX, weeks: CAL.WEEKS, rent: RENT, last: CAL.LAST, deposit: CAL.DEPOSIT, endings: CAL.ENDINGS });
 }
 
 // 시험용: ?hover=mat, ?zoom=rack, ?lamp=0, ?all=1

@@ -1,0 +1,103 @@
+/* 시작 화면(11-29, 본인 "콘솔게임처럼 만드는 걸 목표로 해서 여러 게임들을 참고해서 내 시작 화면을 다시 재구축해줘").
+   반쯤 내려온 셔터 위 네온 간판 → "아무 키나 누르세요" → 메뉴(왼쪽) + 설명판(오른쪽) + 키 안내. 근거와 참고는 side-projects/title-screen.md */
+#title { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 70; font-family: var(--gothic); color: var(--hl);
+         transition: transform 1.15s cubic-bezier(.55,.0,.3,1); user-select: none; }
+#title.up { transform: translateY(-104%); pointer-events: none; }
+#title .dim { position: absolute; inset: 0; background: radial-gradient(ellipse 1100px 520px at 960px 760px, rgba(6,8,16,.55), rgba(3,4,9,.9)); }
+
+/* 셔터: 처음엔 거의 다 내려와 있다가, 키를 누르면 반쯤 올라가 가게 안이 보인다 */
+#title .sh { position: absolute; left: 0; top: 0; width: 1920px; height: 1000px; transform: translateY(0); transition: transform .9s cubic-bezier(.5,0,.25,1);
+             background: #1b2438 url('title-shutter.jpg') 0 0 / 1920px 1000px no-repeat; box-shadow: 0 18px 40px rgba(0,0,0,.7); }   /* 셔터 그림: GPT, art/llm-request.md 8-46(a), generated/10A-title-shutter-01.png를 가로 1920으로 늘려 아래 1000px */
+#title.open .sh { transform: translateY(-500px); }   /* 셔터 그림 맨 아래(손잡이·자물쇠)가 메뉴 위에 보이게 */
+
+/* 네온 간판(셔터 위). 엔딩 '내 중계소'를 본 뒤로는 깜빡이지 않는다(진행에 따라 바뀌는 시작 화면) */
+#title .sign { position: absolute; left: 0; right: 0; bottom: 535px;   /* 11-29 본인 "제목이 너무 내려와있음": 기다리는 화면에서도 메뉴 때와 거의 같은 높이(위에서 약 180px) */ text-align: center; transition: bottom .9s cubic-bezier(.5,0,.25,1); }
+#title.open .sign { bottom: 153px; }   /* 손잡이·자물쇠(그림 아래 약 150px) 위 */
+/* 간판 그림: GPT, art/llm-request.md 8-46(b), generated/10A-title-sign-01.png에서 마젠타를 빼고 잘라 1432x710 → 1000x496. 글자는 코드가 빈 앞면(네온 틀 안)에 쓴다 */
+#title .sign .board { position: relative; width: 1000px; height: 496px; margin: 0 auto; background: url('title-sign.png') 0 0 / 1000px 496px no-repeat; }
+#title .sign h1 { position: absolute; left: 40px; top: 271px; width: 921px; height: 173px; margin: 0; font-size: 100px; font-weight: 800; letter-spacing: .06em; line-height: 173px;
+                  text-shadow: 0 3px 0 #000, 0 0 24px rgba(0,0,0,.8); }
+#title .sign h1 span { color: #7fe3ff; text-shadow: 0 0 18px rgba(80,220,255,.6), 0 3px 0 #000; animation: neon 7s infinite; }
+#title.lit .sign h1 span { animation: none; }
+#title .sign .sub { margin-top: 4px; font-size: 32px; font-weight: 700; letter-spacing: .32em; color: #cfeef7; text-shadow: 0 2px 0 #000; }
+@keyframes neon { 0%, 61%, 64%, 66%, 100% { opacity: 1; } 62%, 65% { opacity: .25; } 63% { opacity: .8; } }
+
+/* 셔터에 붙은 엔딩 쪽지(기록실과 같은 기록) */
+#title .tags { position: absolute; left: 120px; right: 120px; bottom: 300px; height: 0; }
+#title .tag { position: absolute; width: 170px; padding: 10px 12px; background: #e9e1cc; color: #2a2a30; font-size: 17px; line-height: 1.3; box-shadow: 4px 6px 0 rgba(0,0,0,.45); }
+#title .tag small { display: block; font-size: 13px; opacity: .6; }
+#title .tag::before { content: ''; position: absolute; left: 50%; top: -6px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: #c0392b; box-shadow: 0 1px 0 #000; }
+
+/* 아무 키나 누르세요 */
+#title .press { position: absolute; left: 0; right: 0; top: 760px; text-align: center; font-size: 34px; font-weight: 700; letter-spacing: .12em; text-shadow: 0 2px 0 #000, 0 0 14px #000, 0 0 28px #000; animation: blink 1.6s ease-in-out infinite; }
+#title .press small { display: block; margin-top: 8px; font-size: 16px; letter-spacing: .4em; opacity: .55; }
+#title.open .press { display: none; }
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+
+/* 메뉴(왼쪽) */
+#title .menu { position: absolute; left: 110px; top: 526px; width: 700px; padding: 20px 0 20px 60px; display: none; border-radius: 14px;
+               background: linear-gradient(to right, rgba(4,5,10,.88) 0%, rgba(4,5,10,.7) 70%, rgba(4,5,10,0) 100%); }
+#title.open .menu { display: block; animation: fin .4s ease-out; }
+#title .mi { position: relative; padding: 9px 0 9px 46px; font-size: 34px; font-weight: 700; color: rgba(244,239,228,.72); cursor: pointer; transition: color .12s, padding .12s; }
+#title .mi small { margin-left: 14px; font-size: 20px; font-weight: 500; opacity: .7; }
+#title .mi.on { color: #F4EFE4; padding-left: 58px; text-shadow: 0 0 14px rgba(127,227,255,.35); }
+#title .mi.on::before { content: '▶'; position: absolute; left: 12px; top: 13px; font-size: 26px; color: #7fe3ff; }
+#title .mi.dis { opacity: .3; pointer-events: none; }
+@keyframes fin { from { opacity: 0; translate: -20px 0; } to { opacity: 1; translate: 0 0; } }
+
+/* 설명판(오른쪽): 고른 메뉴의 설명, 저장 카드, 설정·기록실·만든 사람 */
+#title .panel { position: absolute; left: 960px; top: 530px; width: 800px; min-height: 330px; padding: 26px 34px 28px; display: none;
+                background: rgba(10,12,18,.86); border: 1.5px solid rgba(244,239,228,.25); border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+#title.open .panel { display: block; animation: fin .4s ease-out; }
+#title .panel h3 { margin: 0 0 12px; font-size: 30px; }
+#title .panel p { margin: 8px 0; font-size: 23px; line-height: 1.5; opacity: .9; }
+#title .panel .warn { color: #ffb36b; }
+#title .panel .kv { display: grid; grid-template-columns: 200px 1fr; row-gap: 8px; font-size: 24px; margin-top: 10px; }
+#title .panel .kv span:nth-child(odd) { opacity: .6; }
+#title .panel .money { color: #9ff0c0; }
+#title .row { display: flex; align-items: center; gap: 18px; padding: 10px 14px; margin: 4px -14px; border-radius: 10px; font-size: 24px; cursor: pointer; }
+#title .row.on { background: rgba(127,227,255,.1); outline: 1.5px solid rgba(127,227,255,.4); }
+#title .row b { width: 170px; font-weight: 700; }
+#title .row .opt { padding: 2px 14px; border-radius: 8px; opacity: .45; }
+#title .row .opt.sel { opacity: 1; background: rgba(244,239,228,.14); }
+#title .row .bar { display: flex; gap: 5px; } #title .row .bar i { width: 22px; height: 22px; border-radius: 3px; background: rgba(244,239,228,.15); }
+#title .row .bar i.f { background: #7fe3ff; }
+#title .ends { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 6px 0 14px; }
+#title .end { padding: 12px 14px; border-radius: 10px; background: rgba(244,239,228,.06); border: 1.5px solid rgba(244,239,228,.15); font-size: 21px; }
+#title .end small { display: block; margin-top: 4px; font-size: 15px; opacity: .6; } #title .end.got { border-color: rgba(159,240,192,.6); }
+#title .end.no { opacity: .45; }
+#title .credit { font-size: 26px; line-height: 2; } #title .credit b { display: inline-block; width: 220px; opacity: .55; font-weight: 500; font-size: 22px; }
+#title .thx { margin-top: 18px !important; font-size: 20px !important; opacity: .5 !important; }
+
+/* 확인 창(새로 시작할 때 저장을 지우는지) */
+#title .modal { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.55); z-index: 3; }
+#title .modal.on { display: flex; }
+#title .modal .bx { width: 760px; padding: 30px 40px 32px; background: #12141c; border: 1.5px solid rgba(244,239,228,.35); border-radius: 14px; text-align: center; }
+#title .modal h3 { margin: 0 0 14px; font-size: 30px; } #title .modal p { font-size: 23px; line-height: 1.5; margin: 6px 0 22px; }
+#title .modal .ch { display: inline-block; min-width: 200px; margin: 0 10px; padding: 10px 24px; font-size: 26px; font-weight: 700; border: 2px solid rgba(244,239,228,.35); border-radius: 12px; cursor: pointer; }
+#title .modal .ch.on { border-color: #7fe3ff; background: rgba(127,227,255,.12); }
+
+/* 처음 켰을 때 설정(Xbox 접근성 지침 112: 다른 화면보다 먼저 소리·글자 크기) */
+#title .first { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(3,4,9,.92); z-index: 4; }
+#title .first.on { display: flex; }
+#title .first .bx { width: 900px; padding: 34px 46px 36px; background: #12141c; border: 1.5px solid rgba(244,239,228,.3); border-radius: 16px; }
+#title .first h2 { margin: 0 0 6px; font-size: 34px; } #title .first p { margin: 0 0 18px; font-size: 21px; opacity: .7; }
+#title .first .go { display: inline-block; margin-top: 18px; padding: 10px 30px; font-size: 26px; font-weight: 700; border: 2px solid rgba(244,239,228,.4); border-radius: 12px; cursor: pointer; }
+#title .first .go.on { border-color: #7fe3ff; background: rgba(127,227,255,.12); }
+
+/* 키 안내 + 판 번호 (구역 소식 띠는 11-29 뺐다: 셔터 콘셉트와 상관없었다) */
+#title .foot { position: absolute; left: 0; right: 0; bottom: 0; height: 54px; display: flex; align-items: center; justify-content: space-between; padding: 0 40px;
+               background: rgba(5,6,10,.95); font-size: 19px; color: rgba(244,239,228,.7); }
+#title .foot kbd { display: inline-block; min-width: 26px; margin: 0 6px 0 18px; padding: 1px 8px; border: 1.5px solid rgba(244,239,228,.45); border-radius: 6px; font-family: var(--gothic); font-size: 16px; text-align: center; }
+#title .foot .ver { opacity: .5; }
+
+/* 지나가는 사람(골목 쪽 손님 겹 위, 실루엣) */
+.walker { position: absolute; transform-origin: 50% 100%; filter: brightness(.05) saturate(0); opacity: .85; }
+.walker > img { display: block; }
+
+/* 글자 크기 '크게'(설정) */
+#scene.tbig #sub .ln { font-size: 34px; } #scene.tbig #sub .ln small { font-size: 19px; } #scene.tbig #sub .ln.old { font-size: 26px; }
+#scene.tbig #choices div { font-size: 29px; } #scene.tbig #dayend .box { zoom: 1.12; }
+
+/* 깜빡임 줄이기(설정): 네온과 안내 글이 깜빡이지 않는다 */
+#scene.calm #title .sign h1 span, #scene.calm #title .press { animation: none; }
