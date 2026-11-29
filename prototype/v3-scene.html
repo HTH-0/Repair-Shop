@@ -274,7 +274,7 @@ function use(i) {
     if (job.cz) { play([['나', '고장이 아니라 뭘 달아 달라는 거다. 진열장을 보자.']]); return; }
     startRepair(); return;
   }
-  if (o.k === 'ticket') { if (custToday >= cap) { say('', '오늘 손님은 여기까지다. 금전 등록기(장부)에서 하루를 마감한다.'); return; } nextCustomer(); return; }
+  if (o.k === 'ticket') { if (custToday >= cap) { say('', '오늘 손님은 여기까지다. 금전 등록기(장부)에서 하루를 마감한다.'); return; } if (job && !job.served) { askSend(); return; } nextCustomer(); return; }
   if (o.k === 'rack') {                                        // 회선 분석 랙 = 패킷 분석. 낮에는 기기를 맡기만 하고, 분석은 마감 뒤 밤에 한다(11-27, 하루 순환)
     if (!job) { say('', '손님을 먼저 부르세요(번호표).'); return; }
     if (job.served) { say('', '이 손님 일은 끝났다. 다음 손님을 부르세요.'); return; }
@@ -315,7 +315,7 @@ const DAY_CUSTOMERS = 5, WEEK_DAYS = 7, RENT = w => 1500 + 300 * (w - 1), START_
 let cap = DAY_CUSTOMERS, rumor = 0;                          // 항의 손님을 돌려보내면 소문(11-28, 임시): 다음 날 손님이 그만큼 준다(최소 3명). cap = 오늘 손님 수
 let day = 1, custToday = 0, today = { net: 0, fix: 0, fail: 0, refund: 0, cp: 0 };
 /* 35일(11-28, campaign.md, 본인 "권한 대로"): 두 쪽 신뢰는 숫자로 보여 주지 않는다. 주말 영수증 한 줄로만 짐작한다. fresh = 새로 시작한 판(1일 통지서·첫 손님 안내) */
-let trust = { corp: 0, alley: 0 }, weekTrust = { corp: 0, alley: 0 }, stats = { fixOk: 0, fixFail: 0, pktOk: 0, pktMiss: 0, czOk: 0 }, fresh = false, guide = 0, practicing = false;
+let trust = { corp: 0, alley: 0 }, weekTrust = { corp: 0, alley: 0 }, stats = { fixOk: 0, fixFail: 0, pktOk: 0, pktMiss: 0, czOk: 0, sent: 0 }, fresh = false, guide = 0, practicing = false;
 function bump(side, n) { if (side !== 'corp' && side !== 'alley') return; trust[side] += n; weekTrust[side] += n; }
 const weekOf = d => Math.ceil(d / WEEK_DAYS);
 function showDay() {                                           // 왼쪽 위: 날짜와 납부까지. 오늘 손님 수는 번호표 표지판, 소지금은 금전 등록기 화면
@@ -421,6 +421,21 @@ function cpMenu() {
   opts.push([cp.kind === 'fix' && !cp.paid ? '못 고치는 건 못 고치는 거예요.' : '제 일은 제대로 했어요.', () => { cp.decided = 'refuse'; job.served = true; today.cp++; rumor++; bump(side, -1);
     me(cp.kind === 'fix' && !cp.paid ? '못 고치는 건 못 고치는 거예요.' : '제 일은 제대로 했어요.', '그래요? 동네 사람들한테도 그렇게 전할게요.', () => { say('', '손님이 화를 내며 나갔다. 소문이 돌면 내일 손님이 준다.'); endTalk(); }); }]);
   showChoices(opts);
+}
+/* 손님 그냥 보내기(11-29, 본인 "넘기기에 대한 대가를 만들어야함"): 일을 끝내지 않고 다음 손님을 부르거나 마감하면 그 손님 쪽 신뢰 −1, 소문 +1(다음 날 손님 −1). 항의 손님을 돌려보낼 때와 같은 대가 */
+const jobSide = j => j.cp ? (j.cp.grade || CAL.sideOf(j.who)) : j.pk ? j.pk.grade : CAL.sideOf(j.who);
+function sendAway(then, quiet) {
+  const j = job; if (!j || j.served) { if (then) then(); return; }
+  j.served = true; j.sent = true; today.sent = (today.sent || 0) + 1; stats.sent = (stats.sent || 0) + 1; rumor++; bump(jobSide(j), -1);
+  if (j.cp && !j.cp.decided) j.cp.decided = 'sent';
+  if (quiet) { if (then) then(); return; }
+  play([['나', '죄송해요, 오늘은 못 봐 드리겠어요.'], [j.who, '…그래요? 다른 데 알아볼게요.']], () => { say('', '손님이 그냥 돌아갔다. 소문이 돌면 내일 손님이 준다.'); if (curLine) curLine.over = true; if (then) setTimeout(then, 900); });
+}
+function askSend() {
+  if (fresh && day === 1) { say('', '첫날은 손님 일을 끝까지 해 보자. 일을 마치면 다음 손님을 부를 수 있다.'); return; }
+  if (!job.talked) { say('', '손님 말이 끝나면 그냥 보낼지 정할 수 있다.'); return; }
+  say('', '아직 이 손님 일을 끝내지 않았다.');
+  showChoices([['이 손님을 그냥 보낸다 (소문이 돌고, 평판이 깎인다)', () => sendAway(() => { busy = false; nextCustomer(); })], ['아니, 마저 본다', () => askMenu()]]);
 }
 function endTalk() { hideChoices(); clearTimeout(idleHide); idleHide = setTimeout(closeTalk, 3000); if (custToday >= cap) setTimeout(() => say('', '오늘 손님은 여기까지다. 금전 등록기(장부)에서 하루를 마감한다.'), 2600); }
 function askMenu() {
@@ -541,6 +556,7 @@ function settle() {                                            // 정산 영수�
       if (n.ok) { stats.pktOk++; bump(n.grade, 1); if (n.type === 'upload' && n.variant === 'leak') bump('corp', 1); }
       else { stats.pktMiss++; if (n.type === 'upload' && n.variant !== 'leak' && n.verdict === 'exfil') bump('corp', -2); } }
     if (payDay) weekTrust = { corp: 0, alley: 0 };
+    for (const n of nightLog) if (n.skip && !n.final) { rumor++; bump(n.grade, -1); stats.sent = (stats.sent || 0) + 1; }   // 밤 분석 넘기기(11-29): 맡은 기기를 묵혔다 → 낮에 그냥 보낸 것과 같은 대가
     for (const n of nightLog) if (!n.skip && !n.ok && !n.final) {             // 오진: 다음 날 손님이 찾아온다. 공짜로 다시 봤는데 또 틀리면 포기하고 소문
       if (n.free) rumor++; else revisits.push({ kind: 'pkt', due: day + 1, ci: n.ci, who: n.who, type: n.type, seed: n.seed, model: n.model, grade: n.grade, verdict: n.verdict, variant: n.variant, asked: n.asked, paid: NIGHT_FEE }); }
     replies = nightLog; night = [];
@@ -562,7 +578,7 @@ function replyLine(n) {
 function morningCard(then) {
   const box = $('dayend').querySelector('.box'); box.classList.remove('wide');
   box.innerHTML = `<h2>${day}일차 아침 · 어제 맡은 기기 회신</h2>`
-    + replies.map(n => { const [t, c] = replyLine(n), tail = !n.skip && !n.ok ? (n.free ? '<em>두 번은 안 맡기겠다고 한다. 소문이 돌겠다.</em>' : '<em>오늘 가게로 찾아오겠다고 한다.</em>') : '';
+    + replies.map(n => { const [t, c] = replyLine(n), tail = n.skip ? '<em>맡긴 기기를 묵혀 두는 가게라고 소문이 돌겠다.</em>' : !n.ok ? (n.free ? '<em>두 번은 안 맡기겠다고 한다. 소문이 돌겠다.</em>' : '<em>오늘 가게로 찾아오겠다고 한다.</em>') : '';
       return `<div class="reply ${c}"><small>${n.who} · ${n.model}</small>${t}${tail}</div>`; }).join('')
     + `<span class="btn" id="dayBtn">가게 열기</span>`;
   $('dayend').style.display = 'block'; replies = [];
@@ -623,11 +639,14 @@ function showLedger(page) {
     + `<p>${weekOf(day)}주차 ${day - (weekOf(day) - 1) * WEEK_DAYS}/${WEEK_DAYS}일 · 자리세 <b>₩${rent.toLocaleString()}</b> (${left === 1 ? '오늘 마감 때 납부' : `${left}일 뒤 납부`})${payDay && closable && money < rent ? ' <span class="bad">(모자란다)</span>' : ''}</p>`;
   if (offers.length) h += `<p><small>상인 물건이 ${offers.length}개 남아 있다. 마감하면 가져간다. (서랍 · 주문 탭)</small></p>`;
   if (night.length) h += `<p>오늘 밤 분석할 기기 <b>${night.length}대</b> · 건당 ₩${NIGHT_FEE.toLocaleString()} (제출하면 받는다)</p>`;
-  if (closable) h += `<span class="btn" id="dayBtn">${night.length ? '마감하고 밤 분석으로' : '하루 마감'}</span> <span class="btn" id="dayCancel">닫기</span>`;
+  const pend = closable && job && !job.served, block = pend && fresh && day === 1;   // 지금 손님 일이 남았으면 마감 = 그냥 보냄(첫날 첫 판은 막음)
+  if (pend) h += `<p><span class="bad">${job.who}의 일을 아직 끝내지 않았다.</span> ${block ? '첫날은 끝까지 해 보자.' : '지금 마감하면 그냥 보낸 것으로 친다(소문이 돌고 평판이 깎인다).'}</p>`;
+  if (closable && !block) h += `<span class="btn" id="dayBtn">${pend ? '손님을 보내고 마감' : night.length ? '마감하고 밤 분석으로' : '하루 마감'}</span> <span class="btn" id="dayCancel">닫기</span>`;
+  else if (block) h += `<span class="btn" id="dayCancel">닫기</span>`;
   else h += `<p><small>손님을 ${cap - custToday}명 더 받으면 하루를 마감할 수 있다.</small></p><span class="btn" id="dayCancel">닫기</span>`;
   box.innerHTML = h; box.classList.remove('wide'); $('dayend').style.display = 'block'; bindTabs();
   $('dayCancel').onclick = e => { e.stopPropagation(); $('dayend').style.display = 'none'; };
-  if (closable) $('dayBtn').onclick = e => { e.stopPropagation(); closeDay(); };   // 납부는 밤 분석 뒤 정산 영수증에서(11-27)
+  if (closable && !block) $('dayBtn').onclick = e => { e.stopPropagation(); if (pend) sendAway(null, true); closeDay(); };   // 납부는 밤 분석 뒤 정산 영수증에서(11-27)
 }
 /* ── 서랍·주문(장부의 둘째 쪽) ── */
 const tabsHtml = on => `<div class="tabs"><span class="tab${on === 'book' ? ' on' : ''}" data-pg="book">장부</span><span class="tab${on === 'order' ? ' on' : ''}" data-pg="order">서랍 · 주문</span></div>`;
@@ -752,14 +771,14 @@ function tickGuide() {
 function endGuide() { guide = 9; clearInterval(guideT); $('coach').style.display = 'none'; $('coachHl').style.display = 'none'; }
 function newGame() {                                           // 새 판: 저장을 지우고 1일 아침부터(통지서, 첫 손님 안내)
   clearSave(); money = START_MONEY; day = 1; drawer = M.starterParts(); lastRush = -99; night = []; replies = []; revisits = []; rumor = 0; custNo = 0;
-  trust = { corp: 0, alley: 0 }; weekTrust = { corp: 0, alley: 0 }; stats = { fixOk: 0, fixFail: 0, pktOk: 0, pktMiss: 0, czOk: 0 }; fresh = true; endGuide(); guide = 0; pkGuided = false; finalRes = null; startDay();
+  trust = { corp: 0, alley: 0 }; weekTrust = { corp: 0, alley: 0 }; stats = { fixOk: 0, fixFail: 0, pktOk: 0, pktMiss: 0, czOk: 0, sent: 0 }; fresh = true; endGuide(); guide = 0; pkGuided = false; finalRes = null; startDay();
 }
 function showEnding(key) {                                     // 36일 아침 엔딩(11-28, 글 카드 먼저, 그림은 나중). 글은 Claude 초안
   const [name, text] = CAL.ENDINGS[key], box = $('dayend').querySelector('.box'), paid = money >= CAL.DEPOSIT; clearSave(); box.classList.remove('wide');
   const fl = !finalRes ? '' : finalRes.skip ? CAL.FINAL.skip : CAL.FINAL[finalRes.variant][finalRes.ok ? 'ok' : 'miss'][0];
   box.innerHTML = `<h2>36일차 아침 · ${name}</h2>${fl ? `<p><small>${fl}</small></p>` : ''}<p>${text}${key === 'clean' && !paid ? ' 모자란 보증금은 한울이 대신 냈다. 그 값으로 간판에 회사 이름이 들어간다.' : ''}</p>`
     + `<p><small>보증금 ₩${CAL.DEPOSIT.toLocaleString()} ${paid ? '<span class="ok">냈다</span>' : '<span class="bad">모자랐다</span>'} · 남은 돈 ₩${money.toLocaleString()}</small></p>`
-    + `<p><small>고친 몸 ${stats.fixOk} · 못 고친 몸 ${stats.fixFail} · 맞힌 회선 ${stats.pktOk} · 놓친 회선 ${stats.pktMiss} · 달아 준 부착물 ${stats.czOk}</small></p>`
+    + `<p><small>고친 몸 ${stats.fixOk} · 못 고친 몸 ${stats.fixFail} · 맞힌 회선 ${stats.pktOk} · 놓친 회선 ${stats.pktMiss} · 달아 준 부착물 ${stats.czOk} · 그냥 보낸 손님 ${stats.sent || 0}</small></p>`
     + `<span class="btn" id="dayBtn">처음부터</span>`;
   $('dayend').style.display = 'block'; SFX.play('print');
   $('dayBtn').onclick = e => { e.stopPropagation(); newGame(); };
