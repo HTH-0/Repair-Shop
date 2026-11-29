@@ -286,7 +286,7 @@ function use(i) {
     if (!job) { say('', '손님을 먼저 부르세요(번호표).'); return; }
     if (job.served) { say('', '이 손님 일은 끝났다. 다음 손님을 부르세요.'); return; }
     if (!job.cz) { play([['나', job.pk ? '회선 쪽 문제다. 진열장 일은 아니다.' : '고장 손님이다. 진열장보다 작업판이다.']]); return; }   // 임시(11-27)
-    if ($('repair')) return; hideChoices(); play([['나', '어떤 걸 달지 같이 보죠.']], () => openFrame(`repair-v3.html?embed=1&mode=custom&k=arm&cq=${job.cz.cq}&t=${job.tone}&who=${encodeURIComponent(job.who)}&cap=${CAP}&stock=${encodeURIComponent(JSON.stringify(drawer))}`)); return;
+    if ($('repair')) return; hideChoices(); play([['나', '어떤 걸 달지 같이 보죠.']], () => openFrame(`repair-v3.html?embed=1&mode=custom&k=arm&cq=${job.cz.cq}${job.cz.corp ? '&corp=1' : ''}&t=${job.tone}&who=${encodeURIComponent(job.who)}&cap=${CAP}&stock=${encodeURIComponent(JSON.stringify(drawer))}`)); return;
   }
   if (TUTORIAL) { zoom(i); return; }                       // 확대는 튜토리얼에서만(11-20, 본인). 평소엔 누르면 바로 작동
   say('', `${o.name} · 아직 준비 중`);
@@ -471,14 +471,20 @@ function newJobFor() {
     let seed = Math.floor(Math.random() * 1e9), cs = PacketGen.makeCase({ type, seed });
     for (let i = 0; i < 40 && type === 'scan' && !OP.scanOpen && cs.truth.variant === 'open'; i++) { seed = Math.floor(Math.random() * 1e9); cs = PacketGen.makeCase({ type, seed }); }   // 열린 문 변주는 3주부터: 그전엔 닫힌 사건이 나올 때까지 시드를 다시 뽑는다
     pk = { type, seed, st: cs.statement, model: cs.device.model, grade: cs.grade, asked: [] }; kd = cs.device.model === 'EY-3' ? 'eye' : 'arm';
-  } else if (!TUTORIAL && !first && OP.custom && want === 'cz') { cz = { cq: Math.floor(Math.random() * ATTACH.REQUESTS.length) }; kd = 'arm'; }
+  } else if (!TUTORIAL && !first && OP.custom && want === 'cz') {   // 11-29: 4일부터. 2주까지는 기업 규격품만이라 골목 물건이 있어야 하는 요청(style)은 뽑지 않는다
+    const qs = ATTACH.REQUESTS.map((q, i) => i).filter(i => OP.alleyAtt || !ATTACH.REQUESTS[i].tags.includes('style'));
+    cz = { cq: qs[Math.floor(Math.random() * qs.length)], corp: !OP.alleyAtt }; kd = 'arm'; }
+  const evj = !rv && !pk && !cz && !first && today.ev && !today.evUsed && (today.ev.id === 'rush' || today.ev.id === 'favor') ? today.ev.id : null;   // 무작위 사건(11-29): 오늘 첫 수리 손님
   const L = lk(kd);
   $('job').src = `v3/job-${kd}.png`;   // 작업판 위 물건(의수/의안)
-  job = { k: kd, p: pp, r: -1, served: false, who: c.who, tone: c.tone, asked: [false, false], no: ++custNo, talked: false, pk, cz, cp, ci, free: false };
+  job = { k: kd, p: pp, r: -1, served: false, who: c.who, tone: c.tone, asked: [false, false], no: ++custNo, talked: false, pk, cz, cp, ci, free: evj === 'favor', rush: evj === 'rush', favor: evj === 'favor' };
+  if (evj) today.evUsed = true;
   const lines = [[c.who, L.greet[c.tone]], ['나', L.me.open]];
   if (cp) lines.push(...CPL[cp.kind === 'fix' ? (cp.paid ? 'broke' : 'fail') : cp.type === 'upload' ? (cp.variant === 'leak' ? 'leak' : cp.verdict === 'normal' ? 'leaseX' : 'lease') : cp.type === 'normal' ? 'wrong' : cp.verdict === 'normal' ? 'missed' : 'still'].map(t => [c.who, t]));
   else if (pk && pk.back) lines.push([c.who, `며칠 전에 여기서 ${pk.back.att.join(', ')} 달았던 사람이에요. 그 뒤로…`], [c.who, pk.st.say]);   // Claude 초안
   else lines.push([c.who, L.talk[k]], [c.who, cz ? ATTACH.REQUESTS[cz.cq].say : pk ? pk.st.say : L.sym[p][c.tone]]);
+  if (job.rush) lines.push([c.who, '급해요. 조금 있다 일하러 가야 해요. 빨리 고쳐 주시면 웃돈 얹을게요.']);   // Claude 초안
+  if (job.favor) lines.push([c.who, '골목 안쪽에 사는 사람이에요. 지금 돈이 없는데… 이웃끼리 한 번만 봐 줄래요?']);
   const mine = job;
   if (fresh && pk && !pk.back && !cp && !pkGuided) { pkGuided = true; pkGuide(mine); }
   setTimeout(() => { if (job === mine) play(lines, () => { mine.talked = true; askMenu(); }); }, 1000);
@@ -502,7 +508,7 @@ function openPacket(c) {                                       // 밤: 맡은 �
   openFrame(`packet-lab.html?embed=1&night=1&type=${c.type}&seed=${c.seed}&fee=${c.free || c.final ? 0 : NIGHT_FEE}&model=${c.model}&who=${encodeURIComponent(c.who)}&asked=${c.asked.join(',')}${c.variant ? '&variant=' + c.variant : ''}`);
 }
 /* ── 마감 → 밤 → 정산 → 아침(11-27, 하루 순환) ── */
-let nightIdx = 0, nightLog = [], inNight = false, morningMoney = START_MONEY, finalRes = null;   // finalRes = 35일 밤 마지막 사건 결과(엔딩 한 줄)   // morningMoney = 오늘 아침 소지금(영수증 첫 줄)
+let nightIdx = 0, nightLog = [], carry = [], inNight = false, morningMoney = START_MONEY, finalRes = null;   // finalRes = 35일 밤 마지막 사건 결과(엔딩 한 줄)   // morningMoney = 오늘 아침 소지금(영수증 첫 줄)
 function closeDay() {                                          // [하루 마감]: 맡은 기기가 있으면 밤, 없으면 바로 정산
   $('dayend').style.display = 'none'; job = null; clearTalk(); hideChoices();
   if (curEl) { const old = curEl; curEl = null; walk(old, -900, 900).then(() => old.remove()); }
@@ -516,6 +522,7 @@ function nightCard() {                                         // 밤 카드: �
   const c = night[nightIdx];
   box.innerHTML = `<h2>${day}일차 밤 · 맡은 기기 ${night.length}대</h2>`
     + night.map((n, i) => `<p>${i < nightIdx ? '✓' : i === nightIdx ? '▸' : '·'} ${n.who} · ${n.model} <small>${i < nightIdx ? (nightLog[i].skip ? '넘김' : '진단서 제출') : i === nightIdx ? '지금' : '대기'}</small></p>`).join('')
+    + (blackout() ? `<p><small class="bad">오늘 밤은 정전 예고가 있다. 한 건만 보고 나머지는 내일 밤에 본다.</small></p>` : '')
     + `<p><small>${c.final ? '심사 전날 밤. 마지막으로 내 가게 단말의 기록을 본다. 운영권을 노리는 누군가가 들여다봤을지도 모른다.' : '가게 문을 닫았다. 손님은 없고, 낮에 들은 말만 메모에 남아 있다.'}</small></p><span class="btn" id="dayBtn">${c.final ? '단말 기록 분석' : c.who + '의 기기 분석'} ▶</span>`
     + ` <span class="btn" id="practBtn">${labSeen() ? '연습 사건' : '처음이면: 연습 사건으로 배우기'}</span>`;
   $('dayend').style.display = 'block';
@@ -528,6 +535,7 @@ function nightResult(m) {                                      // 분석 화면�
   if (!skip && !c.free && !c.final) { money += NIGHT_FEE; showMoney(); SFX.play('coin'); }
   if (c.final) finalRes = { variant: c.variant, ok: !skip && !!m.ok, skip };
   closeRepair(); nightIdx++;
+  if (blackout() && nightIdx < night.length) { carry = night.slice(nightIdx); night = night.slice(0, nightIdx); }   // 정전(11-29): 남은 기기는 랙에 둔 채 내일 밤
   setTimeout(() => nightIdx < night.length ? nightCard() : settle(), 400);
 }
 function settle() {                                            // 정산 영수증: 낮 수리, 밤 분석, (납부일이면) 자리세, 남은 돈
@@ -535,7 +543,7 @@ function settle() {                                            // 정산 영수�
   const done = nightLog.filter(n => !n.skip).length, nightIn = nightLog.filter(n => !n.skip && !n.free && !n.final).length * NIGHT_FEE, after = money - (payDay ? rent : 0);
   const sgn = n => `<span class="${n < 0 ? 'neg' : 'pos'}">${n < 0 ? '−' : '+'}₩${Math.abs(n).toLocaleString()}</span>`;
   const other = money - morningMoney - today.net - nightIn + today.refund;     // 상인·긴급 주문으로 산 부품, 되판 부품
-  const rows = [['아침 소지금', `₩${morningMoney.toLocaleString()}`], ['낮 일감 ' + (today.fix + today.fail) + '건', sgn(today.net)], ['밤 분석 ' + done + '건' + (nightLog.length - done ? ` (넘김 ${nightLog.length - done})` : '') + (nightLog.some(n => n.free && !n.skip) ? ' (공짜로 다시 본 것 포함)' : ''), sgn(nightIn)]];
+  const rows = [['아침 소지금', `₩${morningMoney.toLocaleString()}`], ['낮 일감 ' + (today.fix + today.fail) + '건', sgn(today.net)], ['밤 분석 ' + done + '건' + (nightLog.length - done ? ` (넘김 ${nightLog.length - done})` : '') + (nightLog.some(n => n.free && !n.skip) ? ' (공짜로 다시 본 것 포함)' : '') + (carry.length ? ` (정전으로 미룸 ${carry.length})` : ''), sgn(nightIn)]];
   if (other) rows.splice(2, 0, ['부품 사고팔기', sgn(other)]);
   if (today.refund) rows.push(['돌려준 돈', sgn(-today.refund)]);
   if (payDay) rows.push([`자리세 ${weekOf(day)}주차`, sgn(-rent)]);
@@ -559,7 +567,7 @@ function settle() {                                            // 정산 영수�
     for (const n of nightLog) if (n.skip && !n.final) { rumor++; bump(n.grade, -1); stats.sent = (stats.sent || 0) + 1; }   // 밤 분석 넘기기(11-29): 맡은 기기를 묵혔다 → 낮에 그냥 보낸 것과 같은 대가
     for (const n of nightLog) if (!n.skip && !n.ok && !n.final) {             // 오진: 다음 날 손님이 찾아온다. 공짜로 다시 봤는데 또 틀리면 포기하고 소문
       if (n.free) rumor++; else revisits.push({ kind: 'pkt', due: day + 1, ci: n.ci, who: n.who, type: n.type, seed: n.seed, model: n.model, grade: n.grade, verdict: n.verdict, variant: n.variant, asked: n.asked, paid: NIGHT_FEE }); }
-    replies = nightLog; night = [];
+    replies = nightLog; night = carry; carry = [];
     if (day >= CAL.LAST) { showEnding(CAL.ending(money, trust)); return; }   // 35일 밤이 끝나면 36일 아침 엔딩(11-28). 마지막 사건 결과는 위에서 신뢰에 더했다
     day++; startDay(); };
 }
@@ -580,6 +588,7 @@ function morningCard(then) {
   box.innerHTML = `<h2>${day}일차 아침 · 어제 맡은 기기 회신</h2>`
     + replies.map(n => { const [t, c] = replyLine(n), tail = n.skip ? '<em>맡긴 기기를 묵혀 두는 가게라고 소문이 돌겠다.</em>' : !n.ok ? (n.free ? '<em>두 번은 안 맡기겠다고 한다. 소문이 돌겠다.</em>' : '<em>오늘 가게로 찾아오겠다고 한다.</em>') : '';
       return `<div class="reply ${c}"><small>${n.who} · ${n.model}</small>${t}${tail}</div>`; }).join('')
+    + (night.length ? `<p><small>정전으로 못 본 기기 ${night.length}대는 랙에 그대로 있다. 오늘 밤에 본다.</small></p>` : '')
     + `<span class="btn" id="dayBtn">가게 열기</span>`;
   $('dayend').style.display = 'block'; replies = [];
   $('dayBtn').onclick = e => { e.stopPropagation(); $('dayend').style.display = 'none'; then(); };
@@ -609,10 +618,13 @@ addEventListener('message', e => {
   if (m.type === 'repair-cancel' || m.type === 'packet-cancel' || m.type === 'packet-done') { closeRepair(); return; }
   if (m.type !== 'repair-done') return;
   if (m.stock) drawer = m.stock;                                // 수리 화면에서 쓴 부품·사들인 부품이 반영된 서랍
-  const jb = job; closeRepair(); job.served = true; money += m.net; showMoney(); today.net += m.net; if (m.ok) today.fix++; else today.fail++;
+  const jb = job; if (jb.rush && m.ok) m.net += RUSH_BONUS;     // 급한 손님(11-29): 고치면 웃돈, 못 고치면 소문
+  closeRepair(); job.served = true; money += m.net; showMoney(); today.net += m.net; if (m.ok) today.fix++; else today.fail++;
   if (!m.custom) { if (m.ok) { stats.fixOk++; bump(CAL.sideOf(jb.who), 1); } else stats.fixFail++; }   // 신뢰(campaign 2절): 맞게 고치면 그 손님 쪽 ▲
   else if (m.ok) { stats.czOk++; const g = m.attg || []; if (g.some(([gr, net]) => gr === 'alley' && net)) { bump('corp', -1); bump('alley', 1); } if (g.some(([gr]) => gr === 'corp')) bump('corp', 1); }   // 골목 회선 부착물 = 기업 ▼ 골목 ▲, 기업 규격품 = 기업 ▲
 
+  if (jb.rush && !m.ok) rumor++;
+  if (jb.favor && m.ok) bump('alley', 1);                      // 골목 부탁(11-29): 공짜로 고쳐 주면 골목 ▲
   if (!m.custom && !TUTORIAL) {                                // 항의 손님 예약(11-28): 못 고침 → 내일, 고쳤어도 '다시 고장 날 확률'에 걸리면 2~4일 뒤. 공짜로 다시 한 일은 한 번 더 오지 않는다
     const base = { kind: 'fix', ci: jb.ci, who: jb.who, k: jb.k, p: jb.p };
     if (!m.ok) { if (jb.free) rumor++; else revisits.push({ ...base, due: day + 1, paid: 0 }); }
@@ -659,7 +671,7 @@ function renderOrders(note) {
   const rows = drawer.map((p, i) => ({ p, i })).sort((a, b) => order.indexOf(M.MODELS[a.p.model].slot) - order.indexOf(M.MODELS[b.p.model].slot) || M.val(b.p) - M.val(a.p));
   const full = drawer.length >= CAP, cd = rushLeft();
   const offerRows = offers.map((p, i) => { const sl = M.MODELS[p.model].slot, ok = !full && money >= p.price;
-    return `<div class="row"><span class="sl">${M.NAME[sl]}</span><span class="nm">${p.model} ${M.tierOf(p.cond)}</span><span>${M.STAT[sl]} ${Math.round(M.val(p))}</span><span class="gap"></span><span class="sm${ok ? '' : ' dis'}" data-offer="${i}">사기 ${won(p.price)}</span></div>`; }).join('');
+    return `<div class="row"><span class="sl">${M.NAME[sl]}</span><span class="nm">${p.model} ${M.tierOf(p.cond)}${p.shady ? ' <small>떠돌이</small>' : ''}</span><span>${M.STAT[sl]} ${Math.round(M.val(p))}</span><span class="gap"></span><span class="sm${ok ? '' : ' dis'}" data-offer="${i}">사기 ${won(p.price)}</span></div>`; }).join('');
   const dr = rows.map(({ p, i }) => { const sl = M.MODELS[p.model].slot;
     return `<div class="row"><span class="sl">${M.NAME[sl]}</span><span class="nm">${p.model} ${M.tierOf(p.cond)}</span><span>${M.STAT[sl]} ${Math.round(M.val(p))}</span><span class="gap"></span><span class="sm" data-sell="${i}">되팔기 ${won(M.resaleOf(p))}</span></div>`; }).join('')
     || '<p style="opacity:.6">서랍이 비었다.</p>';
@@ -679,7 +691,7 @@ function renderOrders(note) {
   $('dayCancel').onclick = e => { e.stopPropagation(); $('dayend').style.display = 'none'; };
   box.querySelectorAll('[data-sell]').forEach(b => b.onclick = e => { e.stopPropagation(); const p = drawer.splice(+b.dataset.sell, 1)[0]; money += M.resaleOf(p); showMoney(); renderOrders(`${p.model} ${M.tierOf(p.cond)}를 ${won(M.resaleOf(p))}에 되팔았다.`); });
   box.querySelectorAll('[data-offer]').forEach(b => b.onclick = e => { e.stopPropagation(); const i = +b.dataset.offer, p = offers[i];
-    if (!p || drawer.length >= CAP || money < p.price) return; offers.splice(i, 1); drawer.push(p); money -= p.price; showMoney(); renderOrders(`${p.model} ${M.tierOf(p.cond)}를 ${won(p.price)}에 샀다. 서랍에 넣었다.`); });
+    if (!p || drawer.length >= CAP || money < p.price) return; offers.splice(i, 1); drawer.push(p); money -= p.price; showMoney(); if (p.shady && !today.shadyHit) { today.shadyHit = true; bump('corp', -1); } renderOrders(`${p.model} ${M.tierOf(p.cond)}를 ${won(p.price)}에 샀다. 서랍에 넣었다.`); });
   box.querySelectorAll('[data-sl]').forEach(b => b.onclick = e => { e.stopPropagation(); rushSlot = b.dataset.sl; renderOrders(); });
   box.querySelectorAll('.buy').forEach(b => b.onclick = e => { e.stopPropagation(); rushBuy(b.dataset.m, +b.dataset.t); });
 }
@@ -688,10 +700,12 @@ function rushBuy(model, t) {                                   // 긴급 주문:
   const p = M.newPart(model, M.TIER_COND[t]); p.known = true; drawer.push(p); money -= c; lastRush = day; showMoney();
   renderOrders(`${model} ${M.TIERS[t][0]}를 ${won(c)}에 주문했다. 서랍에 들어왔다.`);
 }
-function merchantVisit() {                                     // 정기 방문: 새 날 아침 상인이 랜덤 부품 6개를 내놓는다. 사는 것은 플레이어가 고르고, 안 산 것은 마감 때 가져간다
-  offers = M.visitParts();
+function merchantVisit(shady) {                                // 정기 방문: 새 날 아침 상인이 랜덤 부품 6개를 내놓는다. 사는 것은 플레이어가 고르고, 안 산 것은 마감 때 가져간다
+  offers = M.visitParts();                                     // 떠돌이 상인(11-29): 시세보다 싸고 상태는 나쁜 편. 하나라도 사면 기업 ▼(하루 한 번)
+  if (shady) offers = offers.map(p => { const q = M.newPart(p.model, Math.max(0.2, p.cond * 0.8)); q.price = Math.max(5, Math.round(q.price * SHADY_PRICE / 5) * 5); q.shady = true; return q; });
   const box = $('dayend').querySelector('.box'); box.classList.remove('wide');
-  box.innerHTML = `<h2>상인이 왔다</h2><p>오늘 하루 가게에 있다. 부품 ${offers.length}개를 내놓았다. 필요한 것만 시세대로 살 수 있고, 남은 것은 마감 때 가져간다.</p>`
+  box.innerHTML = (shady ? `<h2>떠돌이 상인</h2><p>부품 ${offers.length}개를 수레에 늘어놓았다. 시세보다 싸지만 상태가 나쁜 편이다. 하나라도 사면 기업 쪽 평판이 깎인다. 남은 것은 마감 때 가져간다.</p>`
+    : `<h2>상인이 왔다</h2><p>오늘 하루 가게에 있다. 부품 ${offers.length}개를 내놓았다. 필요한 것만 시세대로 살 수 있고, 남은 것은 마감 때 가져간다.</p>`)
     + offers.map(p => { const sl = M.MODELS[p.model].slot; return `<div class="row"><span class="sl">${M.NAME[sl]}</span><span class="nm">${p.model} ${M.tierOf(p.cond)}</span><span>${M.STAT[sl]} ${Math.round(M.val(p))}</span><span class="gap"></span><span>${won(p.price)}</span></div>`; }).join('')
     + `<span class="btn" id="goOrder">물건 보고 사기</span> <span class="btn" id="dayCancel">나중에 (장부에서 볼 수 있다)</span>`;
   $('dayend').style.display = 'block';
@@ -705,7 +719,8 @@ function loadGame() { try { const d = JSON.parse(localStorage.getItem(SAVE) || '
 const labSeen = () => { try { return !!localStorage.getItem('lab-tutorial-done'); } catch (e) { return false; } };
 function clearSave() { try { localStorage.removeItem(SAVE); } catch (e) {} }
 function startDay() {                                          // 새 날: 손님은 나가고, 오늘 기록을 비운다
-  custToday = 0; today = { net: 0, fix: 0, fail: 0, refund: 0, cp: 0 }; offers = [];
+  custToday = 0; today = { net: 0, fix: 0, fail: 0, refund: 0, cp: 0, ev: TUTORIAL || (fresh && day === 1) ? null : CAL.eventFor(day) }; offers = [];
+  if (today.ev && today.ev.id === 'shady' && day % M.RULES.VISIT_EVERY === 0) today.ev = null;   // 정기 상인이 오는 날은 떠돌이 상인이 오지 않는다
   deck = CAL.mix(day).slice(); if (day !== 1) for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }   // 그날 손님 차례(날짜표)   // 안 산 상인 물건은 상인이 가져간다
   const cut = Math.min(rumor, DAY_CUSTOMERS - 3); cap = DAY_CUSTOMERS - cut; rumor = 0;   // 어제 돌려보낸 항의 손님만큼 오늘 손님이 준다
   $('dayend').style.display = 'none';
@@ -713,10 +728,23 @@ function startDay() {                                          // 새 날: 손�
   job = null; clearTimeout(typing); queue = []; after = null; curLine = null; hideChoices(); clearTalk(); showMoney(); showDay();
   if (inNight) SFX.play('shutter', true); SFX.amb(false); inNight = false; morningMoney = money; lampOn = true; draw(); $('nightfx').classList.remove('on');   // 아침: 셔터를 올리고 불을 켠다
   const open = () => { say('', cut ? `${day}일차 시작 · 소문이 돌아 오늘 손님은 ${cap}명이다.` : `${day}일차 시작 · 번호표를 눌러 손님을 부르세요.`); if (day % M.RULES.VISIT_EVERY === 0) merchantVisit(); if (fresh && day === 1 && !custNo) startGuide(); };
-  const news = CAL.NEWS[day], withNews = () => news ? infoCard(`${day}일차 아침 · ${news[0]}`, `<p>${news[1]}</p>`, '가게 열기', open) : open();
+  const withEv = () => today.ev ? eventCard(today.ev, open) : open();
+  const news = CAL.NEWS[day], withNews = () => news ? infoCard(`${day}일차 아침 · ${news[0]}`, `<p>${news[1]}</p>`, '가게 열기', withEv) : withEv();
   const first = fresh && day === 1 ? noticeCard.bind(null, withNews) : withNews;
   saveGame();
-  if (replies.length) setTimeout(() => morningCard(first), 700); else if (first !== open && (news || (fresh && day === 1))) setTimeout(first, 700); else open();   // 어제 맡은 기기가 있으면 회신부터, 그다음 통지·알림
+  if (replies.length) setTimeout(() => morningCard(first), 700); else if (first !== open && (news || today.ev || (fresh && day === 1))) setTimeout(first, 700); else open();   // 어제 맡은 기기가 있으면 회신부터, 그다음 통지·알림
+}
+const RUSH_BONUS = 150, SHADY_PRICE = 0.6;                    // 무작위 사건 값(11-29, 임시)
+const blackout = () => !!(today.ev && today.ev.id === 'blackout');
+function eventCard(ev, then) {                                 // 무작위 사건(11-29): 아침 카드. 고르는 사건은 여기서 바로 신뢰가 움직인다
+  const box = $('dayend').querySelector('.box'); box.classList.remove('wide');
+  const ch = ev.choices || [['가게 열기']];
+  box.innerHTML = `<h2>${day}일차 아침 · ${ev.title}</h2><p>${ev.text}</p>` + ch.map((c, i) => `<span class="btn" data-ev="${i}">${c[0]}</span>`).join(' ');
+  $('dayend').style.display = 'block';
+  box.querySelectorAll('[data-ev]').forEach(b => b.onclick = e => { e.stopPropagation(); const c = ch[+b.dataset.ev];
+    if (c[1]) for (const [sd, v] of Object.entries(c[1])) bump(sd, v);
+    const go = () => { $('dayend').style.display = 'none'; then(); if (ev.id === 'shady') merchantVisit(true); };
+    if (c[2]) { box.innerHTML = `<h2>${day}일차 아침 · ${ev.title}</h2><p>${c[2]}</p><span class="btn" id="dayBtn">가게 열기</span>`; $('dayBtn').onclick = e2 => { e2.stopPropagation(); go(); }; } else go(); });
 }
 function infoCard(title, html, btn, then) {                    // 아침 알림 카드(통지서, 새로 열린 것)
   const box = $('dayend').querySelector('.box'); box.classList.remove('wide');
@@ -770,7 +798,7 @@ function tickGuide() {
 }
 function endGuide() { guide = 9; clearInterval(guideT); $('coach').style.display = 'none'; $('coachHl').style.display = 'none'; }
 function newGame() {                                           // 새 판: 저장을 지우고 1일 아침부터(통지서, 첫 손님 안내)
-  clearSave(); money = START_MONEY; day = 1; drawer = M.starterParts(); lastRush = -99; night = []; replies = []; revisits = []; rumor = 0; custNo = 0;
+  clearSave(); money = START_MONEY; day = 1; drawer = M.starterParts(); lastRush = -99; night = []; carry = []; replies = []; revisits = []; rumor = 0; custNo = 0;
   trust = { corp: 0, alley: 0 }; weekTrust = { corp: 0, alley: 0 }; stats = { fixOk: 0, fixFail: 0, pktOk: 0, pktMiss: 0, czOk: 0, sent: 0 }; fresh = true; endGuide(); guide = 0; pkGuided = false; finalRes = null; startDay();
 }
 function showEnding(key) {                                     // 36일 아침 엔딩(11-28, 글 카드 먼저, 그림은 나중). 글은 Claude 초안

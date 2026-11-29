@@ -6,20 +6,36 @@
   const WEEKS = ['견습', '밤의 일', '골목과 기업 사이', '얽힌 고장', '재편'];
   const week = d => Math.ceil(d / 7);
   // 그날 열린 것. pkt = 통신 손님·밤 분석, upload = 사건 B, custom = 진열장(커스터마이징), scanOpen = 사건 A 열린 문 변주
-  const open = d => ({ pkt: d >= 1, upload: d >= 8, custom: d >= 15, scanOpen: d >= 15 });
-  // 그날 손님 섞음(11-28 본인 "35일로 끝나는 일정이면 적절하게 배분"): 하루 5명 기준. fix = 수리(의수·의안), pkt = 통신(밤 분석), cz = 커스터마이징.
+  // 11-29 본인 "커스터마이징, 수리, 패킷분석이 각각 골고루 배치": 진열장은 4일부터(기업 규격품만), 골목 부착물은 3주부터
+  const open = d => ({ pkt: d >= 1, upload: d >= 8, custom: d >= 4, alleyAtt: d >= 15, scanOpen: d >= 15 });
+  // 그날 손님 섞음: 하루 5명 기준. fix = 수리(의수·의안), pkt = 통신(밤 분석), cz = 커스터마이징.
   // 1일은 순서까지 고정(수리 안내 → 통신 안내). 그 밖의 날은 섞어서 차례를 정한다. 항의·재방문 손님은 그날 칸 하나를 대신 쓴다.
-  // 합계(35일): 수리 약 80, 통신 약 74, 커스터마이징 21. 임시
+  // 11-29: 1~3일 수리 3·통신 2, 4일부터 수리 2·통신 2·커스터마이징 1. 합계(35일) 수리 73, 통신 70, 커스터마이징 32. 임시
   function mix(d) {
     if (d === 1) return ['fix', 'pkt', 'fix', 'fix', 'pkt'];
-    if (d <= 7) return ['fix', 'fix', 'fix', 'pkt', 'pkt'];
-    if (d <= 14) return d % 2 ? ['fix', 'fix', 'fix', 'pkt', 'pkt'] : ['fix', 'fix', 'pkt', 'pkt', 'pkt'];
+    if (d <= 3) return ['fix', 'fix', 'fix', 'pkt', 'pkt'];
     return ['fix', 'fix', 'pkt', 'pkt', 'cz'];
+  }
+  // 무작위 사건(11-29 본인 "배치가 되어있으면서 또 랜덤으로 인카운터가 나와야함"): 2~34일, 하루 많아야 하나, 30%. from = 나오기 시작하는 주. 글과 값은 Claude 초안(임시)
+  const EVENT_P = 0.3;
+  const EVENTS = [
+    { id: 'rush',    from: 1, title: '급한 손님', text: '아침부터 가게 앞에 한 사람이 서성인다. 오늘 첫 수리 손님은 급하다. 고치면 웃돈을 얹어 주지만, 못 고치면 바로 소문이 난다.' },
+    { id: 'blackout', from: 1, title: '정전 예고', text: '구역 회선 정비로 오늘 밤 전기가 일찍 끊긴다. 밤 분석은 한 건만 할 수 있다. 남은 기기는 랙에 둔 채 내일 밤에 본다.' },
+    { id: 'shady',   from: 2, title: '떠돌이 상인', text: '처음 보는 상인이 수레를 세웠다. 부품이 시세보다 훨씬 싸다. 어디서 났는지는 말하지 않는다. 사면 기업 쪽에서 좋게 보지 않을 것이다.' },
+    { id: 'favor',   from: 3, title: '골목 부탁', text: '골목 이웃이 오늘 고장 난 팔을 들고 오겠다고 한다. 돈은 없다고 한다. 공짜로 고쳐 주면 골목에서 고마워할 것이다.' },
+    { id: 'inspect', from: 4, title: '관리국 점검원', text: '회선관리국 점검원이 가게 앞에 서 있다. 심사 전에 장부를 한번 보자고 한다. 골목 사람들이 지나가며 쳐다본다.',
+      choices: [['장부를 보여 준다', { corp: 1, alley: -1 }, '점검원이 장부를 훑고 고개를 끄덕였다. 골목 사람들은 말없이 지나갔다.'], ['오늘은 바쁘다고 돌려보낸다', { corp: -1 }, '점검원이 수첩에 무언가를 적고 돌아갔다.']] },
+  ];
+  // 오늘 사건 하나(없으면 null). r = 0~1 난수 두 개를 주면 그대로 쓴다(시험용)
+  function eventFor(d, r1 = Math.random(), r2 = Math.random()) {
+    if (d < 2 || d >= LAST || r1 >= EVENT_P) return null;
+    const pool = EVENTS.filter(e => e.from <= week(d)); return pool[Math.floor(r2 * pool.length)] || null;
   }
   // 그날 아침 알림(새로 열린 것). 없으면 null
   const NEWS = {
     8: ['2주차 · 밤의 일', '기업 리스 의수를 찬 손님이 늘었다. 회사가 밤마다 작업 기록을 가져간다는 소문이 돈다. 정해진 업로드인지, 새는 것인지 가려야 한다.'],
-    15: ['3주차 · 골목과 기업 사이', '진열장을 열었다. 부착물을 달아 달라는 손님이 온다. 골목 물건은 싸고, 기업 규격품은 비싸다. 무엇을 다느냐로 양쪽의 눈길이 달라진다. 싼 통신 모듈을 단 기기에서는 열린 문도 나오기 시작한다.'],
+    4: ['진열장', '진열장을 열었다. 부착물을 달아 달라는 손님이 하루에 한 명쯤 온다. 지금은 기업 규격품만 들어와 있다.'],
+    15: ['3주차 · 골목과 기업 사이', '진열장에 골목 부착물이 들어왔다. 골목 물건은 싸고, 기업 규격품은 비싸다. 무엇을 다느냐로 양쪽의 눈길이 달라진다. 싼 통신 모듈을 단 기기에서는 열린 문도 나오기 시작한다.'],
     22: ['4주차 · 얽힌 고장', '운영권 심사가 2주 남았다. 기업 쪽 사람과 골목 사람이 가게 앞을 자주 지나간다.'],
     29: ['5주차 · 재편', '마지막 주다. 35일째 밤이 지나면 운영권 심사 결과가 온다. 보증금 ₩' + DEPOSIT.toLocaleString() + '을 낼 수 있어야 신청이 된다. 심사 전날 밤에는 손님 기기를 다 본 뒤 내 가게 단말의 기록도 살펴봐야 한다.'],
   };
@@ -84,5 +100,5 @@
   // 손님 쪽(임시): 통신 손님은 기기 등급(기업망/뒷골목망), 수리·부착물 손님은 이 표. 단골 짝을 정하면 다시 본다
   const SIDE = { '야간 간호사': 'corp', '경호원': 'corp', '퇴역 군인': 'corp', '하역 반장': 'corp', '회사 도망자': 'alley' };
   const sideOf = who => SIDE[who] || 'alley';
-  window.CAL = { LAST, DEPOSIT, HI, WEEKS, week, open, mix, NEWS, NOTICE, weekLine, ENDINGS, ending, sideOf, finalVariant, FINAL };
+  window.CAL = { LAST, DEPOSIT, HI, WEEKS, week, open, mix, EVENTS, EVENT_P, eventFor, NEWS, NOTICE, weekLine, ENDINGS, ending, sideOf, finalVariant, FINAL };
 })();

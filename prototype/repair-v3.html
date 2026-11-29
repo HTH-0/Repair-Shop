@@ -318,6 +318,7 @@ const EMBED = new URLSearchParams(location.search).get('embed') === '1';
 const CAP = +(new URLSearchParams(location.search).get('cap')) || 99;   // 서랍 칸 수(메인 화면에서 넘겨줌)
 if (EMBED) { const sj = new URLSearchParams(location.search).get('stock'); if (sj) { STOCK.length = 0; JSON.parse(sj).forEach(x => STOCK.push(x)); } else STOCK.length = 0; }   // 메인 화면의 서랍을 그대로 쓴다
 const CUSTOM = new URLSearchParams(location.search).get('mode') === 'custom', CQ = +(new URLSearchParams(location.search).get('cq') || 0), A = window.ATTACH;   // 커스터마이징 모드(진열장)
+const CORP_ONLY = new URLSearchParams(location.search).get('corp') === '1', SHELF = CORP_ONLY ? A.ITEMS.filter(x => x.grade === 'corp') : A.ITEMS;   // 11-29: 1~2주 진열장은 기업 규격품만
 if (CUSTOM) document.body.classList.add('custom');
 const FREE = new URLSearchParams(location.search).get('free') === '1';   // 항의 손님을 공짜로 다시 고침(11-28): 일감 값·웃돈 없음
 const TONE = new URLSearchParams(location.search).get('t') || 'polite', WHO = new URLSearchParams(location.search).get('who') || '손님';   // 손님 말투(jobs.js)   // 메인 화면 안에서 열렸는지
@@ -590,7 +591,7 @@ const CELLX = [21, 156, 285, 414], CELLW = [123, 118, 119, 127];   // 트레이 
 function renderBox() {
   SLOTS.forEach(sl => { const n = STOCK.filter(p => MODELS[p.model].slot === sl).length; const d = $('bt-' + sl); d.innerHTML = `${NAME[sl]} <span class="n">${n}</span>`; d.classList.toggle('on', st.boxTab === sl); });
   $('bt-cust').innerHTML = `손님 것 <span class="n">${st.custParts.length}</span>`; $('bt-cust').classList.toggle('on', st.boxTab === 'cust');
-  if ($('bt-att')) { $('bt-att').innerHTML = `부착물 <span class="n">${A.ITEMS.length}</span>`; $('bt-att').classList.toggle('on', st.boxTab === 'att'); }
+  if ($('bt-att')) { $('bt-att').innerHTML = `부착물 <span class="n">${SHELF.length}</span>`; $('bt-att').classList.toggle('on', st.boxTab === 'att'); }
   if (st.boxTab === 'att') { renderShelf(); return; }
   const items = st.boxTab === 'cust' ? st.custParts.slice() : STOCK.filter(p => MODELS[p.model].slot === st.boxTab).sort((a, b) => val(b) - val(a));
   const pages = Math.max(1, Math.ceil(items.length / 4)); st.boxPage %= pages;
@@ -612,7 +613,7 @@ function renderBox() {
 
 function renderShelf() {                                      // 진열장의 부착물: 카드에 이름·등급·값·목적·부담. 누르면 고름 → 팔의 자리를 눌러 단다
   const box = $('box'); box.querySelectorAll('.pg,.empty,.hint').forEach(e => e.remove()); const tin = $('trayin'); tin.innerHTML = '';
-  const items = A.ITEMS, pages = Math.ceil(items.length / 4); st.boxPage %= pages;
+  const items = SHELF, pages = Math.ceil(items.length / 4); st.boxPage %= pages;
   const g = document.createElement('div'); g.className = 'pg'; g.textContent = `넘기기 ▶ ${st.boxPage + 1}/${pages}`; g.onclick = e => { e.stopPropagation(); st.boxPage++; renderBox(); }; box.appendChild(g);
   const h = document.createElement('div'); h.className = 'hint'; const pk = st.cz.picked && A.item(st.cz.picked);
   h.textContent = pk ? `${pk.name} 고름 → 팔의 ${A.SPOTS[pk.spot].name} 자리를 누른다` : `지금 합계 ₩${attTotal()} / 예산 ₩${st.cz.rq.budget} · 단 것을 다시 누르면 뗀다`; box.appendChild(h);
