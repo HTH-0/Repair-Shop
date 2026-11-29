@@ -2,7 +2,9 @@
    글은 Claude 초안(본인 검토 전). 숫자(보증금, 신뢰 기준)는 자리만 잡은 임시 값이다(값 설계는 콘텐츠 뒤, 11-21 본인).
    아직 없는 것: 고정 손님·단골, 사건 C, 5주 제안 손님. 35일 밤 마지막 사건은 11-29에 넣었다(FINAL). */
 (function () {
-  const LAST = 35, DEPOSIT = 3000, HI = 6;                       // 보증금, "신뢰가 높다"의 기준(임시)
+  // 11-29 값(side-projects/economy.md): 보증금 = 계약보증금 10%(국가계약법 시행령 50조) × 운영권 1년 사용료(5주차 자리세 ₩1,200 × 52주)
+  // 신뢰 = 그 쪽 손님의 만족 비율. 만족 = 별 5, 불만 = 별 1로 치면 평균 4점 ⇔ 만족 75%(소비자가 이용을 고려하는 선, BrightLocal)
+  const LAST = 35, DEPOSIT = 1200 * 52 / 10, HI = 0.75, LEAN = 0.05;
   const WEEKS = ['견습', '밤의 일', '골목과 기업 사이', '얽힌 고장', '재편'];
   const week = d => Math.ceil(d / 7);
   // 그날 열린 것. pkt = 통신 손님·밤 분석, upload = 사건 B, custom = 진열장(커스터마이징), scanOpen = 사건 A 열린 문 변주
@@ -50,7 +52,7 @@
       + `<div class="it">가. 심사일: 본 통지일로부터 <b>35일 후</b></div>`
       + `<div class="it">나. 신청 자격: 현 운영자를 포함한 구역 사업자</div>`
       + `<div class="it">다. 심사 기준</div>`
-      + `<div class="it2">1) 운영권 보증금 <b>₩${DEPOSIT.toLocaleString()}</b> 이상 보유 (심사일 자리세 납부 후 잔액 기준)</div>`
+      + `<div class="it2">1) 운영권 보증금 <b>₩${DEPOSIT.toLocaleString()}</b> 이상 보유 (운영권 연 사용료의 100분의 10, 심사일 자리세 납부 후 잔액 기준)</div>`
       + `<div class="it2">2) 구역 주민 및 기업 고객의 평판</div>`
       + `<div class="it">라. 심사 전 우리 국 점검 장비가 귀 중계소 단말에 원격 접속하여 운영 상태를 확인할 수 있습니다(본 문서 번호 표기).</div>`
       + `<div class="it">마. 기준에 미달하거나 신청하지 않은 경우, 운영권은 우리 국이 지정한 사업자에게 이관됩니다.</div></li>`
@@ -76,8 +78,9 @@
     fold:  ['가게를 접는다', ''],
   };
   // 엔딩 고르기: 보증금을 냈는가 + 두 신뢰. campaign 6절 순서
+  const ratio = v => v.g + v.b ? v.g / (v.g + v.b) : 0;          // 만족 비율(표가 없으면 0)
   function ending(money, t) {
-    const paid = money >= DEPOSIT, c = t.corp >= HI, a = t.alley >= HI;
+    const paid = money >= DEPOSIT, c = ratio(t.corp) >= HI, a = ratio(t.alley) >= HI;
     if (paid && c && a) return 'mine';
     if (c && a) return 'line';
     if (c) return 'clean';
@@ -87,7 +90,7 @@
   // 35일 밤 마지막 사건(11-29, 1절): 중계소 단말의 기록. 가게가 기운 쪽에 따라 변주가 정해진다(차이 2 이상, 임시).
   //  골목 쪽으로 기움 → 한울 관리국 점검(정상, 기업이 들여다보니 침입처럼 보이는 함정) / 기업 쪽으로 기움 → 뒷골목망 스캔 / 비슷함 → 경쟁 중계소가 손님 장부를 빼 감(유출)
   // 결과는 엔딩 계산 직전에 신뢰에 더하고, 엔딩 글에 한 줄 붙는다. 글은 Claude 초안
-  const finalVariant = t => t.alley - t.corp >= 2 ? 'audit' : t.corp - t.alley >= 2 ? 'probe' : 'leak';
+  const finalVariant = t => ratio(t.alley) - ratio(t.corp) >= LEAN ? 'audit' : ratio(t.corp) - ratio(t.alley) >= LEAN ? 'probe' : 'leak';   // 11-29: 손님 수가 골목이 훨씬 많아 순수 개수 차이로는 늘 골목으로 기울었다. 비율 차이 5%p로
   const FINAL = {
     audit: { ok: ['마지막 밤, 단말을 두드린 것이 관리국 점검이라는 걸 알아보고 그대로 두었다. 심사 기록에 "점검 협조"라고 적혔다.', { corp: 2 }],
              miss: ['마지막 밤, 관리국 점검을 침입으로 보고 막았다. 심사 기록에 "점검 거부"라고 적혔다.', { corp: -2 }] },
@@ -100,5 +103,5 @@
   // 손님 쪽(임시): 통신 손님은 기기 등급(기업망/뒷골목망), 수리·부착물 손님은 이 표. 단골 짝을 정하면 다시 본다
   const SIDE = { '야간 간호사': 'corp', '경호원': 'corp', '퇴역 군인': 'corp', '하역 반장': 'corp', '회사 도망자': 'alley' };
   const sideOf = who => SIDE[who] || 'alley';
-  window.CAL = { LAST, DEPOSIT, HI, WEEKS, week, open, mix, EVENTS, EVENT_P, eventFor, NEWS, NOTICE, weekLine, ENDINGS, ending, sideOf, finalVariant, FINAL };
+  window.CAL = { LAST, DEPOSIT, HI, LEAN, ratio, WEEKS, week, open, mix, EVENTS, EVENT_P, eventFor, NEWS, NOTICE, weekLine, ENDINGS, ending, sideOf, finalVariant, FINAL };
 })();

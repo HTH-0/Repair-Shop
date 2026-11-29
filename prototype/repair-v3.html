@@ -320,7 +320,8 @@ if (EMBED) { const sj = new URLSearchParams(location.search).get('stock'); if (s
 const CUSTOM = new URLSearchParams(location.search).get('mode') === 'custom', CQ = +(new URLSearchParams(location.search).get('cq') || 0), A = window.ATTACH;   // 커스터마이징 모드(진열장)
 const CORP_ONLY = new URLSearchParams(location.search).get('corp') === '1', SHELF = CORP_ONLY ? A.ITEMS.filter(x => x.grade === 'corp') : A.ITEMS;   // 11-29: 1~2주 진열장은 기업 규격품만
 if (CUSTOM) document.body.classList.add('custom');
-const FREE = new URLSearchParams(location.search).get('free') === '1';   // 항의 손님을 공짜로 다시 고침(11-28): 일감 값·웃돈 없음
+const FREE = new URLSearchParams(location.search).get('free') === '1', WAIT = +(new URLSearchParams(location.search).get('wait') || 0);   // WAIT(11-29): 가게에서 일을 잘못 고른 횟수만큼 손님 인내가 깎여 들어온다
+   // 항의 손님을 공짜로 다시 고침(11-28): 일감 값·웃돈 없음
 const TONE = new URLSearchParams(location.search).get('t') || 'polite', WHO = new URLSearchParams(location.search).get('who') || '손님';   // 손님 말투(jobs.js)   // 메인 화면 안에서 열렸는지
 let st;
 function newJob(pi, ri, kind) {
@@ -333,7 +334,7 @@ function newJob(pi, ri, kind) {
   if (CUSTOM) {} else if (pr.sl === 'heat') { arm[SLOTS[0]].tune = 0.07; arm[SLOTS[2]].tune = 0.07; } else pr.set(arm[pr.sl]);   // 앞 주인이 무리하게 올려 둠
   if (!CUSTOM && Math.random() < 0.35) { const o = pick1(SLOTS.filter(s => s !== pr.sl && s !== SLOTS[3])); arm[o].dirt = 0.5; }
   const rq = CUSTOM ? null : ri != null ? (ri >= 0 ? REQUESTS[ri] : null) : (Math.random() < 0.3 ? pick1(REQUESTS) : null);
-  st = { revK, arm, pr, rq, patience: 6, open: false, opened: false, screws: [0, 0, 0, 0].map(() => ({ out: false, stripped: false })), side: C.id === 'eye' ? 'front' : 'back', lit: false, flipping: false,
+  st = { revK, arm, pr, rq, patience: Math.max(0, 6 - WAIT), open: false, opened: false, screws: [0, 0, 0, 0].map(() => ({ out: false, stripped: false })), side: C.id === 'eye' ? 'front' : 'back', lit: false, flipping: false,
          spent: 0, custParts: [], done: false, page: null, worn: Math.random() < 0.4, meterTarget: null, bit: null, picked: null, boxTab: CUSTOM ? 'att' : SLOTS[0], boxPage: 0,
          cz: CUSTOM ? { rq: A.REQUESTS[CQ % A.REQUESTS.length], att: {}, picked: null } : null };
   if (!CUSTOM && pr.sl !== 'heat') {                           // 11-28: 개정판 기준이 낮으면(B의 모터, C의 힘줄) 때 낀 부품이 닦기 전부터 기준을 넘던 것(시험 200건 중 13~23%). 고장 부위는 처음엔 반드시 미달

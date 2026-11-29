@@ -270,23 +270,23 @@ function use(i) {
   if (o.k === 'mat') {
     if (!job) { say('', '손님을 먼저 부르세요(번호표).'); return; }
     if (job.served) { say('', '이 손님 일은 끝났다. 다음 손님을 부르세요.'); return; }
-    if (job.pk) { play([['나', '겉은 멀쩡하다. 기계보다는 회선 쪽 같은데.']]); return; }   // 임시(11-27): 잘못 고른 대가(재방문)는 다음 작업에서
-    if (job.cz) { play([['나', '고장이 아니라 뭘 달아 달라는 거다. 진열장을 보자.']]); return; }
+    if (job.pk) { wrongPick('겉은 멀쩡하다. 기계보다는 회선 쪽 같은데.'); return; }
+    if (job.cz) { wrongPick('고장이 아니라 뭘 달아 달라는 거다. 진열장을 보자.'); return; }
     startRepair(); return;
   }
   if (o.k === 'ticket') { if (custToday >= cap) { say('', '오늘 손님은 여기까지다. 금전 등록기(장부)에서 하루를 마감한다.'); return; } if (job && !job.served) { askSend(); return; } nextCustomer(); return; }
   if (o.k === 'rack') {                                        // 회선 분석 랙 = 패킷 분석. 낮에는 기기를 맡기만 하고, 분석은 마감 뒤 밤에 한다(11-27, 하루 순환)
     if (!job) { say('', '손님을 먼저 부르세요(번호표).'); return; }
     if (job.served) { say('', '이 손님 일은 끝났다. 다음 손님을 부르세요.'); return; }
-    if (job.cz) { play([['나', '고장이 아니라 뭘 달아 달라는 거다. 진열장을 보자.']]); return; }
-    if (!job.pk) { play([['나', '회선 문제는 아닌 것 같다. 기계 쪽을 봐야겠다.']]); return; }   // 임시(11-27)
+    if (job.cz) { wrongPick('고장이 아니라 뭘 달아 달라는 거다. 진열장을 보자.'); return; }
+    if (!job.pk) { wrongPick('회선 문제는 아닌 것 같다. 기계 쪽을 봐야겠다.'); return; }
     takeDevice(); return;
   }
   if (o.k === 'case') {
     if (!job) { say('', '손님을 먼저 부르세요(번호표).'); return; }
     if (job.served) { say('', '이 손님 일은 끝났다. 다음 손님을 부르세요.'); return; }
-    if (!job.cz) { play([['나', job.pk ? '회선 쪽 문제다. 진열장 일은 아니다.' : '고장 손님이다. 진열장보다 작업판이다.']]); return; }   // 임시(11-27)
-    if ($('repair')) return; hideChoices(); play([['나', '어떤 걸 달지 같이 보죠.']], () => openFrame(`repair-v3.html?embed=1&mode=custom&k=arm&cq=${job.cz.cq}${job.cz.corp ? '&corp=1' : ''}&t=${job.tone}&who=${encodeURIComponent(job.who)}&cap=${CAP}&stock=${encodeURIComponent(JSON.stringify(drawer))}`)); return;
+    if (!job.cz) { wrongPick(job.pk ? '회선 쪽 문제다. 진열장 일은 아니다.' : '고장 손님이다. 진열장보다 작업판이다.'); return; }
+    if ($('repair')) return; hideChoices(); play([['나', '어떤 걸 달지 같이 보죠.']], () => openFrame(`repair-v3.html?embed=1&mode=custom&k=arm&cq=${job.cz.cq}${job.cz.corp ? '&corp=1' : ''}${job.wait ? '&wait=' + job.wait : ''}&t=${job.tone}&who=${encodeURIComponent(job.who)}&cap=${CAP}&stock=${encodeURIComponent(JSON.stringify(drawer))}`)); return;
   }
   if (TUTORIAL) { zoom(i); return; }                       // 확대는 튜토리얼에서만(11-20, 본인). 평소엔 누르면 바로 작동
   say('', `${o.name} · 아직 준비 중`);
@@ -311,12 +311,13 @@ let job = null, money = 1000;
 const M = MERCH, CAP = M.RULES.CAP; let drawer = M.starterParts(), offers = [], lastRush = -99, rushSlot = 'motor';   // offers = 오늘 상인이 내놓은 물건(하루만 있음)
 function showMoney() { const t = '₩' + money.toLocaleString(); $('posmoney').textContent = t; $('posmoney').style.fontSize = t.length > 6 ? '18px' : '24px'; }   // 소지금은 금전 등록기 화면에 보인다
 /* 하루·주(11-21, 본인): 하루 손님 5명, 한 주 7일. 값은 고정이고 플레이하며 조정한다. 납부액은 임시(자리세 틀만) */
-const DAY_CUSTOMERS = 5, WEEK_DAYS = 7, RENT = w => 1500 + 300 * (w - 1), START_MONEY = 1000;
+// 값(11-29, side-projects/economy.md): 자리세 = 보통 실력 주 매출의 10%(1주) → 15%(5주), 생활비 = 보통 실력 순이익률이 정비소 '잘하는 곳' 15~20%가 되게, 시작 자금 = 첫 주 고정비
+const DAY_CUSTOMERS = 5, WEEK_DAYS = 7, RENT = w => [800, 900, 1000, 1100, 1200][Math.min(w, 5) - 1], LIVING = 500, START_MONEY = RENT(1) + LIVING * 7;
 let cap = DAY_CUSTOMERS, rumor = 0;                          // 항의 손님을 돌려보내면 소문(11-28, 임시): 다음 날 손님이 그만큼 준다(최소 3명). cap = 오늘 손님 수
 let day = 1, custToday = 0, today = { net: 0, fix: 0, fail: 0, refund: 0, cp: 0 };
 /* 35일(11-28, campaign.md, 본인 "권한 대로"): 두 쪽 신뢰는 숫자로 보여 주지 않는다. 주말 영수증 한 줄로만 짐작한다. fresh = 새로 시작한 판(1일 통지서·첫 손님 안내) */
-let trust = { corp: 0, alley: 0 }, weekTrust = { corp: 0, alley: 0 }, stats = { fixOk: 0, fixFail: 0, pktOk: 0, pktMiss: 0, czOk: 0, sent: 0 }, fresh = false, guide = 0, practicing = false;
-function bump(side, n) { if (side !== 'corp' && side !== 'alley') return; trust[side] += n; weekTrust[side] += n; }
+let trust = { corp: 0, alley: 0 }, votes = { corp: { g: 0, b: 0 }, alley: { g: 0, b: 0 } }, weekTrust = { corp: 0, alley: 0 }, stats = { fixOk: 0, fixFail: 0, pktOk: 0, pktMiss: 0, czOk: 0, sent: 0 }, fresh = false, guide = 0, practicing = false;
+function bump(side, n) { if (side !== 'corp' && side !== 'alley') return; trust[side] += n; weekTrust[side] += n; votes[side][n > 0 ? 'g' : 'b'] += Math.abs(n); }   // 11-29: +는 만족 표, −는 불만 표. 엔딩은 만족 비율(별점)로 본다
 const weekOf = d => Math.ceil(d / WEEK_DAYS);
 function showDay() {                                           // 왼쪽 위: 날짜와 납부까지. 오늘 손님 수는 번호표 표지판, 소지금은 금전 등록기 화면
   const left = WEEK_DAYS - ((day - 1) % WEEK_DAYS);
@@ -393,7 +394,7 @@ function showChoices(list) {
 function hideChoices() { if ($('choices').style.display !== 'none') { $('choices').style.display = 'none'; if (shown.length) layoutLines(); } }
 const lk = k => k === 'eye' ? { ...JOBS.lines, ...JOBS.eye.lines } : JOBS.lines;   // 의안 손님은 증상·요청·대답·인사·시작 말만 의안 것을 쓰고 나머지(사연, 질문)는 의수와 같다
 /* 통신 손님(11-27): 증상과 질문 답은 분석 생성기(packet/gen.js)의 진술. 질문은 낮 창구에서만 할 수 있고, 들은 답이 밤 분석의 메모로 간다 */
-const PKT_SHARE = 0.4, NIGHT_FEE = 400, CZ_SHARE = 0.33;     // CZ_SHARE: 통신 손님이 아닌 손님 중 커스터마이징 손님(전체의 약 20%), 임시
+const PKT_SHARE = 0.4, NIGHT_FEE = 250, CZ_SHARE = 0.33;     // CZ_SHARE: 통신 손님이 아닌 손님 중 커스터마이징 손님(전체의 약 20%), 임시
 let revisits = [], pendingRevisit = null;                       // 재방문 예약: { due: 날, ci: 손님 번호, who, kind: 'net'(골목 회선 부착물) | 'fix'(못 고침·다시 고장) | 'pkt'(오진), ... }                       // 임시: 손님 중 통신 손님 비율, 밤 분석료(가격 설계는 콘텐츠를 다 만든 뒤)
 const PQ = [['when', '그게 언제였어요?'], ['part', '최근에 새로 단 부품이 있어요?'], ['what', '그때 뭘 하고 있었어요?']];
 let night = [], replies = [];                                  // night = 오늘 맡은 기기, replies = 내일 아침에 올 회신
@@ -431,6 +432,8 @@ function sendAway(then, quiet) {
   if (quiet) { if (then) then(); return; }
   play([['나', '죄송해요, 오늘은 못 봐 드리겠어요.'], [j.who, '…그래요? 다른 데 알아볼게요.']], () => { say('', '손님이 그냥 돌아갔다. 소문이 돌면 내일 손님이 준다.'); if (curLine) curLine.over = true; if (then) setTimeout(then, 900); });
 }
+function wrongPick(t) {                                        // 11-29: 일을 잘못 골랐다 → 손님이 기다린다. 웃돈(인내) 한 칸이 깎인다(수리 화면에서 잘못 잰 것과 같은 값)
+  job.wait = Math.min(6, (job.wait || 0) + 1); play([['나', t]]); say('', '손님이 시계를 본다. 웃돈이 줄어든다.'); }
 function askSend() {
   if (fresh && day === 1) { say('', '첫날은 손님 일을 끝까지 해 보자. 일을 마치면 다음 손님을 부를 수 있다.'); return; }
   if (!job.talked) { say('', '손님 말이 끝나면 그냥 보낼지 정할 수 있다.'); return; }
@@ -495,7 +498,7 @@ function startRepair() {
 }
 function openRepair() {
   hideChoices();
-  openFrame(`repair-v3.html?embed=1&k=${job.k}&p=${job.p}&r=${job.r}&t=${job.tone}&who=${encodeURIComponent(job.who)}${job.free ? '&free=1' : ''}${guide > 0 && guide < 9 ? '&guide=1' : ''}&cap=${CAP}&stock=${encodeURIComponent(JSON.stringify(drawer))}`);
+  openFrame(`repair-v3.html?embed=1&k=${job.k}&p=${job.p}&r=${job.r}&t=${job.tone}&who=${encodeURIComponent(job.who)}${job.free ? '&free=1' : ''}${job.wait ? '&wait=' + job.wait : ''}${guide > 0 && guide < 9 ? '&guide=1' : ''}&cap=${CAP}&stock=${encodeURIComponent(JSON.stringify(drawer))}`);
 }
 function takeDevice() {                                        // 낮: 통신 손님의 기기를 랙에 맡는다. 손님은 돌아가고 분석은 밤에
   hideChoices(); job.served = true; today.pk = (today.pk || 0) + 1; const j = job; SFX.play('plug');
@@ -513,7 +516,7 @@ function closeDay() {                                          // [하루 마감
   $('dayend').style.display = 'none'; job = null; clearTalk(); hideChoices();
   if (curEl) { const old = curEl; curEl = null; walk(old, -900, 900).then(() => old.remove()); }
   inNight = true; SFX.play('shutter', false); setTimeout(() => SFX.amb(true), 900); lampOn = false; draw(); $('nightfx').classList.add('on'); nightIdx = 0; nightLog = [];
-  if (day >= CAL.LAST && !night.some(n => n.final)) night.push({ final: true, type: 'final', seed: Math.floor(Math.random() * 1e9), model: 'RT-1', who: '중계소 단말', grade: 'corp', asked: ['when', 'part', 'what'], variant: CAL.finalVariant(trust) });   // 35일 밤 마지막 사건(11-29): 손님 기기를 다 본 뒤 맨 끝, 분석료 없음
+  if (day >= CAL.LAST && !night.some(n => n.final)) night.push({ final: true, type: 'final', seed: Math.floor(Math.random() * 1e9), model: 'RT-1', who: '중계소 단말', grade: 'corp', asked: ['when', 'part', 'what'], variant: CAL.finalVariant(votes) });   // 35일 밤 마지막 사건(11-29): 손님 기기를 다 본 뒤 맨 끝, 분석료 없음
   if (!night.length) { setTimeout(settle, 900); return; }
   setTimeout(nightCard, 1000);
 }
@@ -540,12 +543,13 @@ function nightResult(m) {                                      // 분석 화면�
 }
 function settle() {                                            // 정산 영수증: 낮 수리, 밤 분석, (납부일이면) 자리세, 남은 돈
   const box = $('dayend').querySelector('.box'), payDay = day % WEEK_DAYS === 0, rent = RENT(weekOf(day));
-  const done = nightLog.filter(n => !n.skip).length, nightIn = nightLog.filter(n => !n.skip && !n.free && !n.final).length * NIGHT_FEE, after = money - (payDay ? rent : 0);
+  const done = nightLog.filter(n => !n.skip).length, nightIn = nightLog.filter(n => !n.skip && !n.free && !n.final).length * NIGHT_FEE, after = money - LIVING - (payDay ? rent : 0);
   const sgn = n => `<span class="${n < 0 ? 'neg' : 'pos'}">${n < 0 ? '−' : '+'}₩${Math.abs(n).toLocaleString()}</span>`;
   const other = money - morningMoney - today.net - nightIn + today.refund;     // 상인·긴급 주문으로 산 부품, 되판 부품
   const rows = [['아침 소지금', `₩${morningMoney.toLocaleString()}`], ['낮 일감 ' + (today.fix + today.fail) + '건', sgn(today.net)], ['밤 분석 ' + done + '건' + (nightLog.length - done ? ` (넘김 ${nightLog.length - done})` : '') + (nightLog.some(n => n.free && !n.skip) ? ' (공짜로 다시 본 것 포함)' : '') + (carry.length ? ` (정전으로 미룸 ${carry.length})` : ''), sgn(nightIn)]];
   if (other) rows.splice(2, 0, ['부품 사고팔기', sgn(other)]);
   if (today.refund) rows.push(['돌려준 돈', sgn(-today.refund)]);
+  rows.push(['생활비', sgn(-LIVING)]);                         // 11-29: 하루 생활비(Papers, Please의 집세·음식·난방처럼 매일 나간다)
   if (payDay) rows.push([`자리세 ${weekOf(day)}주차`, sgn(-rent)]);
   if (day >= CAL.LAST) rows.push(['운영권 보증금 (내야 할 돈 · 여기서 빼지 않음)', `₩${CAL.DEPOSIT.toLocaleString()}`]);
   box.classList.remove('wide');
@@ -558,17 +562,17 @@ function settle() {                                            // 정산 영수�
   $('dayBtn').onclick = e => { e.stopPropagation();
     if (payDay && after < 0) { box.innerHTML = `<h2>납부하지 못했다</h2><p>자리세 ₩${rent.toLocaleString()}에 ₩${(-after).toLocaleString()}이 모자라 가게를 접는다.</p><p><small>${weekOf(day)}주차(${day}일)까지 버텼다.</small></p><span class="btn" id="dayBtn2">처음부터</span>`;
       $('dayBtn2').onclick = ev => { ev.stopPropagation(); newGame(); }; return; }
-    if (payDay) money -= rent;
+    money -= LIVING; if (payDay) money -= rent;
     if (finalRes && !finalRes.skip) for (const [sd, v] of Object.entries(CAL.FINAL[finalRes.variant][finalRes.ok ? 'ok' : 'miss'][1])) bump(sd, v);   // 마지막 사건 결과는 엔딩 계산 직전에
     for (const n of nightLog) if (!n.skip && !n.final) {                     // 신뢰(campaign 2절): 맞게 처리하면 그 기기 쪽 ▲. 정상 업로드를 끊게 하면 기업 ▼▼, 골목으로 새는 유출을 잡으면 기업 ▲
       if (n.ok) { stats.pktOk++; bump(n.grade, 1); if (n.type === 'upload' && n.variant === 'leak') bump('corp', 1); }
-      else { stats.pktMiss++; if (n.type === 'upload' && n.variant !== 'leak' && n.verdict === 'exfil') bump('corp', -2); } }
+      else { stats.pktMiss++; if (n.type === 'upload' && n.variant !== 'leak' && n.verdict === 'exfil') bump('corp', -2); else bump(n.grade, -1); } }   // 11-29: 오진은 그 쪽 불만 한 표
     if (payDay) weekTrust = { corp: 0, alley: 0 };
     for (const n of nightLog) if (n.skip && !n.final) { rumor++; bump(n.grade, -1); stats.sent = (stats.sent || 0) + 1; }   // 밤 분석 넘기기(11-29): 맡은 기기를 묵혔다 → 낮에 그냥 보낸 것과 같은 대가
     for (const n of nightLog) if (!n.skip && !n.ok && !n.final) {             // 오진: 다음 날 손님이 찾아온다. 공짜로 다시 봤는데 또 틀리면 포기하고 소문
       if (n.free) rumor++; else revisits.push({ kind: 'pkt', due: day + 1, ci: n.ci, who: n.who, type: n.type, seed: n.seed, model: n.model, grade: n.grade, verdict: n.verdict, variant: n.variant, asked: n.asked, paid: NIGHT_FEE }); }
     replies = nightLog; night = carry; carry = [];
-    if (day >= CAL.LAST) { showEnding(CAL.ending(money, trust)); return; }   // 35일 밤이 끝나면 36일 아침 엔딩(11-28). 마지막 사건 결과는 위에서 신뢰에 더했다
+    if (day >= CAL.LAST) { showEnding(CAL.ending(money, votes)); return; }   // 35일 밤이 끝나면 36일 아침 엔딩(11-28). 마지막 사건 결과는 위에서 신뢰에 더했다
     day++; startDay(); };
 }
 /* 아침 회신(Claude 초안, 본인 검토 전): 어제 분석 건마다 손님 한 줄. 맞았는지는 여기서 처음 안다. 평판·재방문은 다음 작업 */
@@ -620,8 +624,9 @@ addEventListener('message', e => {
   if (m.stock) drawer = m.stock;                                // 수리 화면에서 쓴 부품·사들인 부품이 반영된 서랍
   const jb = job; if (jb.rush && m.ok) m.net += RUSH_BONUS;     // 급한 손님(11-29): 고치면 웃돈, 못 고치면 소문
   closeRepair(); job.served = true; money += m.net; showMoney(); today.net += m.net; if (m.ok) today.fix++; else today.fail++;
-  if (!m.custom) { if (m.ok) { stats.fixOk++; bump(CAL.sideOf(jb.who), 1); } else stats.fixFail++; }   // 신뢰(campaign 2절): 맞게 고치면 그 손님 쪽 ▲
-  else if (m.ok) { stats.czOk++; const g = m.attg || []; if (g.some(([gr, net]) => gr === 'alley' && net)) { bump('corp', -1); bump('alley', 1); } if (g.some(([gr]) => gr === 'corp')) bump('corp', 1); }   // 골목 회선 부착물 = 기업 ▼ 골목 ▲, 기업 규격품 = 기업 ▲
+  if (!m.custom) { if (m.ok) { stats.fixOk++; bump(CAL.sideOf(jb.who), 1); } else { stats.fixFail++; bump(CAL.sideOf(jb.who), -1); } }   // 11-29: 못 고치면 그 쪽 불만 한 표   // 신뢰(campaign 2절): 맞게 고치면 그 손님 쪽 ▲
+  else if (m.ok) { stats.czOk++; const g = m.attg || []; if (g.some(([gr, net]) => gr === 'alley' && net)) { bump('corp', -1); bump('alley', 1); } if (g.some(([gr]) => gr === 'corp')) bump('corp', 1); }
+  else bump(CAL.sideOf(jb.who), -1);                          // 11-29: 커스터마이징 실패(목적·예산·열을 못 맞춤)도 불만 한 표   // 골목 회선 부착물 = 기업 ▼ 골목 ▲, 기업 규격품 = 기업 ▲
 
   if (jb.rush && !m.ok) rumor++;
   if (jb.favor && m.ok) bump('alley', 1);                      // 골목 부탁(11-29): 공짜로 고쳐 주면 골목 ▲
@@ -714,8 +719,8 @@ function merchantVisit(shady) {                                // 정기 방문:
 }
 /* 저장(11-27): 아침마다 자동 저장(날짜, 돈, 서랍, 긴급 주문 쿨다운, 아직 안 본 회신). 이 브라우저에만 남는다 */
 const SAVE = 'relay-save';
-function saveGame() { try { localStorage.setItem(SAVE, JSON.stringify({ v: 2, day, money, drawer, lastRush, replies, custNo, revisits, cut: DAY_CUSTOMERS - cap, trust, weekTrust, stats })); } catch (e) {} }   // v2(11-28): 신뢰, 주간 신뢰, 기록
-function loadGame() { try { const d = JSON.parse(localStorage.getItem(SAVE) || 'null'); return d && (d.v === 1 || d.v === 2) ? d : null; } catch (e) { return null; } }
+function saveGame() { try { localStorage.setItem(SAVE, JSON.stringify({ v: 3, day, money, drawer, lastRush, replies, custNo, revisits, cut: DAY_CUSTOMERS - cap, trust, votes, weekTrust, stats })); } catch (e) {} }   // v2(11-28): 신뢰, 주간 신뢰, 기록
+function loadGame() { try { const d = JSON.parse(localStorage.getItem(SAVE) || 'null'); return d && d.v >= 1 && d.v <= 3 ? d : null; } catch (e) { return null; } }
 const labSeen = () => { try { return !!localStorage.getItem('lab-tutorial-done'); } catch (e) { return false; } };
 function clearSave() { try { localStorage.removeItem(SAVE); } catch (e) {} }
 function startDay() {                                          // 새 날: 손님은 나가고, 오늘 기록을 비운다
@@ -734,7 +739,7 @@ function startDay() {                                          // 새 날: 손�
   saveGame();
   if (replies.length) setTimeout(() => morningCard(first), 700); else if (first !== open && (news || today.ev || (fresh && day === 1))) setTimeout(first, 700); else open();   // 어제 맡은 기기가 있으면 회신부터, 그다음 통지·알림
 }
-const RUSH_BONUS = 150, SHADY_PRICE = 0.6;                    // 무작위 사건 값(11-29, 임시)
+const RUSH_BONUS = 250, SHADY_PRICE = 0.6;                    // 무작위 사건 값(11-29, 임시)
 const blackout = () => !!(today.ev && today.ev.id === 'blackout');
 function eventCard(ev, then) {                                 // 무작위 사건(11-29): 아침 카드. 고르는 사건은 여기서 바로 신뢰가 움직인다
   const box = $('dayend').querySelector('.box'); box.classList.remove('wide');
@@ -799,7 +804,7 @@ function tickGuide() {
 function endGuide() { guide = 9; clearInterval(guideT); $('coach').style.display = 'none'; $('coachHl').style.display = 'none'; }
 function newGame() {                                           // 새 판: 저장을 지우고 1일 아침부터(통지서, 첫 손님 안내)
   clearSave(); money = START_MONEY; day = 1; drawer = M.starterParts(); lastRush = -99; night = []; carry = []; replies = []; revisits = []; rumor = 0; custNo = 0;
-  trust = { corp: 0, alley: 0 }; weekTrust = { corp: 0, alley: 0 }; stats = { fixOk: 0, fixFail: 0, pktOk: 0, pktMiss: 0, czOk: 0, sent: 0 }; fresh = true; endGuide(); guide = 0; pkGuided = false; finalRes = null; startDay();
+  trust = { corp: 0, alley: 0 }; votes = { corp: { g: 0, b: 0 }, alley: { g: 0, b: 0 } }; weekTrust = { corp: 0, alley: 0 }; stats = { fixOk: 0, fixFail: 0, pktOk: 0, pktMiss: 0, czOk: 0, sent: 0 }; fresh = true; endGuide(); guide = 0; pkGuided = false; finalRes = null; startDay();
 }
 function showEnding(key) {                                     // 36일 아침 엔딩(11-28, 글 카드 먼저, 그림은 나중). 글은 Claude 초안
   const [name, text] = CAL.ENDINGS[key], box = $('dayend').querySelector('.box'), paid = money >= CAL.DEPOSIT; clearSave(); box.classList.remove('wide');
@@ -871,7 +876,7 @@ else {
   $('title').addEventListener('click', e => e.stopPropagation());
   $('tNew').onclick = () => { liftTitle(() => newGame()); };   // 11-28: 새 판은 1일 통지서 → 첫 손님 안내
   $('tLoad').onclick = () => { const d = loadGame(); if (!d) return; ({ day, money } = d); drawer = d.drawer; lastRush = d.lastRush; replies = d.replies || []; custNo = d.custNo || 0; revisits = d.revisits || []; rumor = d.cut || 0;
-    trust = d.trust || { corp: 0, alley: 0 }; weekTrust = d.weekTrust || { corp: 0, alley: 0 }; stats = d.stats || stats;
+    trust = d.trust || { corp: 0, alley: 0 }; votes = d.votes || { corp: { g: Math.max(0, trust.corp), b: 0 }, alley: { g: Math.max(0, trust.alley), b: 0 } };   // v2 저장에는 표가 없다: 신뢰 값을 만족 표로 weekTrust = d.weekTrust || { corp: 0, alley: 0 }; stats = d.stats || stats;
     liftTitle(() => startDay()); };
 }
 
@@ -885,7 +890,7 @@ idimg.addEventListener('load', () => {
   if (q.get('hover')) show(f(q.get('hover')));
   if (q.get('zoom')) zoom(f(q.get('zoom')));
 });
-window.__v3 = { guide: () => guide, startGuide, trust: () => ({ trust, weekTrust, stats }), setDay: (d, m, t) => { day = d; if (m != null) { money = m; showMoney(); } if (t) trust = t; showDay(); }, newGame, showEnding, next: () => { busy = false; nextCustomer(); }, rumor: () => ({ rumor, cap }), takeDevice, job: () => job, revisits: () => revisits, night: () => night, closeDay, settle, drawer: () => drawer, offers: () => offers, rushBuy, merchantVisit, renderOrders, show, use, zoom, back, hit, toggleAll, showLedger, startDay, day: () => ({ day, custToday, today, money }), state: () => ({ cur, zoomed: zoomed && zoomed.k, lampOn }) };
+window.__v3 = { guide: () => guide, startGuide, trust: () => ({ trust, votes, weekTrust, stats }), setVotes: v => { votes = v; }, setDay: (d, m, t) => { day = d; if (m != null) { money = m; showMoney(); } if (t) trust = t; showDay(); }, newGame, showEnding, next: () => { busy = false; nextCustomer(); }, rumor: () => ({ rumor, cap }), takeDevice, job: () => job, revisits: () => revisits, night: () => night, closeDay, settle, drawer: () => drawer, offers: () => offers, rushBuy, merchantVisit, renderOrders, show, use, zoom, back, hit, toggleAll, showLedger, startDay, day: () => ({ day, custToday, today, money }), state: () => ({ cur, zoomed: zoomed && zoomed.k, lampOn }) };
 </script>
 </body>
 </html>
