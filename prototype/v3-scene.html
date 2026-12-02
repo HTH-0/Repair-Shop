@@ -487,7 +487,8 @@ function startRepair() {
 }
 function openRepair() {
   hideChoices();
-  openFrame(`repair-v3.html?embed=1&k=${job.k}&p=${job.p}&r=${job.r}&t=${job.tone}&who=${encodeURIComponent(job.who)}${job.free ? '&free=1' : ''}${job.wait ? '&wait=' + job.wait : ''}${guide > 0 && guide < 9 ? '&guide=1' : ''}&cap=${CAP}&stock=${encodeURIComponent(JSON.stringify(drawer))}`);
+  const eyeFirst = job.k === 'eye' && !seenEye; if (job.k === 'eye') seenEye = true;   // 12-02: 첫 의안 손님도 수리 안내(뒤집기, 포트 자리)
+  openFrame(`repair-v3.html?embed=1&k=${job.k}&p=${job.p}&r=${job.r}&t=${job.tone}&who=${encodeURIComponent(job.who)}${job.free ? '&free=1' : ''}${job.wait ? '&wait=' + job.wait : ''}${(guide > 0 && guide < 9) || eyeFirst ? '&guide=1' : ''}&cap=${CAP}&stock=${encodeURIComponent(JSON.stringify(drawer))}`);
 }
 function takeDevice() {                                        // 낮: 통신 손님의 기기를 랙에 맡는다. 손님은 돌아가고 분석은 밤에
   hideChoices(); job.served = true; today.pk = (today.pk || 0) + 1; const j = job; SFX.play('plug');
@@ -589,11 +590,11 @@ function morningCard(then) {
 }
 function openFrame(src) {                                     // 수리·분석 화면 열기: 화면이 어두워진 뒤 열리고, 다 그려지면 밝아진다(11-27)
   if ($('repair')) return; SFX.play('whoosh'); $('fade').classList.add('on');
-  setTimeout(() => { const fr = document.createElement('iframe'); fr.id = 'repair'; fr.src = src; $('scene').appendChild(fr);
+  setTimeout(() => { const fr = document.createElement('iframe'); fr.id = 'repair'; fr.src = src; $('scene').appendChild(fr); $('sndbtn').style.display = 'none';   // 12-02: 수리 지침서·분석 닫기 단추를 가렸음
     fr.onload = () => { fr.style.transition = 'none'; fr.style.opacity = 1; setTimeout(() => $('fade').classList.remove('on'), 60); }; }, 260);
 }
 function closeRepair() { const fr = $('repair'); if (!fr) return; SFX.play('whoosh'); $('fade').classList.add('on');
-  setTimeout(() => { fr.remove(); if (zoomed) back(); $('fade').classList.remove('on'); }, 280); }
+  setTimeout(() => { fr.remove(); $('sndbtn').style.display = ''; if (zoomed) back(); $('fade').classList.remove('on'); }, 280); }
 
 // 녹음 데크: 오늘 대화를 감열지처럼 출력
 let logOpen = false;
@@ -709,7 +710,7 @@ function merchantVisit(shady) {                                // 정기 방문:
 }
 /* 저장(11-27): 아침마다 자동 저장(날짜, 돈, 서랍, 긴급 주문 쿨다운, 아직 안 본 회신). 이 브라우저에만 남는다 */
 const SAVE = 'relay-save';
-function saveGame() { try { localStorage.setItem(SAVE, JSON.stringify({ v: 3, at: Date.now(), day, money, drawer, lastRush, replies, custNo, revisits, cut: DAY_CUSTOMERS - cap, trust, votes, weekTrust, stats })); } catch (e) {} }   // v2(11-28): 신뢰, 주간 신뢰, 기록
+function saveGame() { try { localStorage.setItem(SAVE, JSON.stringify({ v: 3, at: Date.now(), day, money, drawer, lastRush, replies, custNo, revisits, cut: DAY_CUSTOMERS - cap, trust, votes, weekTrust, stats, seenEye })); } catch (e) {} }   // v2(11-28): 신뢰, 주간 신뢰, 기록
 function loadGame() { try { const d = JSON.parse(localStorage.getItem(SAVE) || 'null'); return d && d.v >= 1 && d.v <= 3 ? d : null; } catch (e) { return null; } }
 const labSeen = () => { try { return !!localStorage.getItem('lab-tutorial-done'); } catch (e) { return false; } };
 function clearSave() { try { localStorage.removeItem(SAVE); } catch (e) {} }
@@ -764,7 +765,7 @@ const GUIDE = [
   { t: '일이 끝났다. 받은 돈은 금전 등록기에 쌓인다. 번호표를 눌러 다음 손님을 불러 보자.', hl: 'ticket', done: () => custNo >= 2 },
   { t: '손님을 다 받으면 금전 등록기(장부)를 눌러 하루를 마감한다. 이제부터는 혼자 해 보자.', hl: 'pos', until: 9000 },
 ];
-let guideT = null, guideAt = 0, pkGuided = false;
+let guideT = null, guideAt = 0, pkGuided = false, seenEye = false;   // seenEye(12-02): 의안 수리를 한 번 했는지(첫 의안에 안내)
 function pkGuide(j) {                                          // 첫 통신 손님 안내(11-28): 기기를 맡는 것까지. 밤 분석은 밤 카드의 연습 사건이 가르친다
   const steps = [
     ['이 손님은 몸이 아니라 회선 문제다. 정보창 경고는 누군가 회선으로 기기를 건드렸다는 뜻이다. 손님 말을 끝까지 들어 보자.', null, () => j.talked],
@@ -794,7 +795,7 @@ function tickGuide() {
 function endGuide() { guide = 9; clearInterval(guideT); $('coach').style.display = 'none'; $('coachHl').style.display = 'none'; }
 function newGame() {                                           // 새 판: 저장을 지우고 1일 아침부터(통지서, 첫 손님 안내)
   clearSave(); money = START_MONEY; day = 1; drawer = M.starterParts(); lastRush = -99; night = []; carry = []; replies = []; revisits = []; rumor = 0; custNo = 0;
-  trust = { corp: 0, alley: 0 }; votes = { corp: { g: 0, b: 0 }, alley: { g: 0, b: 0 } }; weekTrust = { corp: 0, alley: 0 }; stats = { fixOk: 0, fixFail: 0, pktOk: 0, pktMiss: 0, czOk: 0, sent: 0 }; fresh = true; endGuide(); guide = 0; pkGuided = false; finalRes = null; startDay();
+  trust = { corp: 0, alley: 0 }; votes = { corp: { g: 0, b: 0 }, alley: { g: 0, b: 0 } }; weekTrust = { corp: 0, alley: 0 }; stats = { fixOk: 0, fixFail: 0, pktOk: 0, pktMiss: 0, czOk: 0, sent: 0 }; fresh = true; endGuide(); guide = 0; pkGuided = false; seenEye = false; finalRes = null; startDay();
 }
 function showEnding(key) {                                     // 36일 아침 엔딩(11-28, 글 카드 먼저, 그림은 나중). 글은 Claude 초안
   const [name, text] = CAL.ENDINGS[key], box = $('dayend').querySelector('.box'), paid = money >= CAL.DEPOSIT; clearSave(); box.classList.remove('wide');
@@ -859,7 +860,7 @@ function firstCustomers() { for (let i = 0; i < c0; i++) { busy = false; nextCus
 /* 타이틀: 새로 시작 / 이어하기. 누르면 셔터가 올라간다(이 누름이 소리를 깨우는 첫 입력이기도 하다). ?nt=1·?notitle=1이면 건너뜀(시험용) */
 function showSnd() { $('sndbtn').textContent = SFX.muted() ? '♪ 소리 꺼짐' : '♪ 소리 켜짐'; }
 $('sndbtn').addEventListener('click', e => { e.stopPropagation(); SFX.toggle(); showSnd(); SFX.play('click'); }); $('sndbtn').addEventListener('mousedown', e => e.stopPropagation()); showSnd();
-function continueGame() { const d = loadGame(); if (!d) return; ({ day, money } = d); drawer = d.drawer; lastRush = d.lastRush; replies = d.replies || []; custNo = d.custNo || 0; revisits = d.revisits || []; rumor = d.cut || 0;
+function continueGame() { const d = loadGame(); if (!d) return; ({ day, money } = d); seenEye = !!d.seenEye; drawer = d.drawer; lastRush = d.lastRush; replies = d.replies || []; custNo = d.custNo || 0; revisits = d.revisits || []; rumor = d.cut || 0;
   trust = d.trust || { corp: 0, alley: 0 }; weekTrust = d.weekTrust || { corp: 0, alley: 0 }; stats = d.stats || stats;
   votes = d.votes || { corp: { g: Math.max(0, trust.corp), b: 0 }, alley: { g: Math.max(0, trust.alley), b: 0 } };   // v2 저장에는 표가 없다: 신뢰 값을 만족 표로
   startDay(); }
