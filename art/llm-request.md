@@ -1870,3 +1870,31 @@ DO NOT: draw the forearm or a hand; draw text, letters, numbers or logos; add a 
 ```
 확인할 것: ① 1024x1024, 바탕 전부 마젠타 ② 노란 부분이 4분의 1 이하, 반사판·LED 세 개·등 머리·받침이 보임 ③ 9A와 같은 외곽선·크롬·그림자 한 단계 ④ 빛 번짐·글자·손 없음 ⑤ 110x100으로 줄여도 등으로 읽힘(받으면 Claude가 줄여서 확인).
 
+
+**8-47 결과(12-02, `generated/9Z-attach-lamp-02.png`): 불합격(비율).** 1254x1254, 바탕 순수 마젠타(G ≤ 13), 노랑 1.9%, LED 세 개·반사판·냉각핀·황동 볼트·청록 줄 있음, 빛 번짐 없음. 그러나 등 머리 → 핀 → 경첩 → 받침이 옆으로 늘어서 **2.34:1**(요청 1.1:1). 손등 자리(124x110)에 넣으면 110x50 띠가 된다. Claude가 등 머리만 잘라 쓰는 안을 냈으나 본인 "임의로 자르지말고 해당부분 요청문을 다시 줘" → 8-48. 디자인(LED 세 개, 반사판, 테두리)은 살린다.
+
+### 8-48. 손등 작업등 다시 2: 칸 안에 (2026-12-02, 요청 전)
+
+**바꾼 점:** 크기를 글로만 말해 비율이 틀어졌으므로 8-39처럼 회색 칸 설계도 `layouts/lamp-guide-01.png`(1024x1024, 칸 680x616 = 손등 자리 비율 1.1)를 붙인다. 위에서 보면 받침·경첩은 등 머리 **밑에 숨는다**고 못박고, 옆으로 늘어놓지 말라고 한다. 8-47 그림을 "디자인은 이대로"로 붙인다. 외곽선 색을 의수 남색으로 지정.
+**첨부:** (1) `generated/9A-arm-open-01.png` (2) `generated/9Z-attach-lamp-02.png`(디자인 참고) (3) `layouts/lamp-guide-01.png`(칸). **저장:** `generated/9Z-attach-lamp-03.png`.
+```
+Do not search the web; generate the image directly.
+
+Redraw ONE add-on part. I attach three pictures:
+(1) "STYLE BIBLE": the cybernetic forearm. Match its style exactly: smooth faceted chrome in silver-lavender gray, one even thin dark NAVY outline (about 3 px, color close to #1B2230, not black), a few brass accents, near-black recesses, flat color with ONE hard-edged shadow tone, light from the upper left.
+(2) "DESIGN": the work lamp you drew last time. Keep this design: the thick chrome bezel, the recessed faceted silver reflector, the row of three small round pale-yellow LED lenses, the thin teal stripe (#3FA7B5) on the top edge, the cooling fins, the brass pivot bolt. The only problem was the LAYOUT: lamp head, fins, hinge and mounting plate were laid out side by side, so the part became a long strip (about 2.3 : 1). That does not fit.
+(3) "TEMPLATE": one gray rounded block on magenta. The whole part must fill this block (touch or nearly touch all four sides) and stay inside it. The block is 680 x 616 px, about 1.1 : 1.
+
+THE PART: BACK-OF-HAND WORK LAMP, seen from DIRECTLY ABOVE, as it sits on the back of a robot hand.
+- Seen from above, the mounting plate and the hinge are UNDERNEATH the lamp head and hidden by it. Do NOT draw them beside the head.
+- The lamp head (bezel + reflector + three LEDs) fills most of the block, about 80 % of its width.
+- The cooling fins show only as a short row of fins along ONE side edge of the head (the right side), inside the block.
+- Only small hints of what is underneath may peek out: two corners of the mounting plate with one tiny bolt each, and the brass pivot bolt at one side. A short cable may curl out by at most 40 px, still inside the block.
+- It must read as "a lamp" when shrunk to about 110 x 100 px: big simple shapes.
+
+FORMAT: canvas exactly 1024 x 1024 px, flat solid magenta #FF00FF everywhere outside the part. Top-down view, no perspective tilt. No cast shadow on the background. Do not leave any of the gray template visible.
+
+Lamps are FLAT color with NO glow, NO halo, NO light beam, NO bloom.
+DO NOT: draw the forearm or a hand; lay the parts out side by side; draw text, letters, numbers or logos; add a watermark; use gradients, glow, airbrush or soft shadows. Not pixel art: a clean illustration like the style bible.
+```
+확인할 것: ① 1024x1024, 바탕 마젠타, 회색 칸 안 남음 ② **비율 1.0~1.25**, 칸을 채움 ③ 등 머리가 폭의 약 80%, 받침·경첩은 머리 밑(옆으로 안 늘어섬) ④ 8-47의 디자인(LED 셋, 반사판, 청록 줄) 유지 ⑤ 외곽선이 남색 쪽, 빛 번짐·글자·손 없음. 받으면 Claude가 숫자로 재고 팔 위에 달아 지금 것과 비교.
