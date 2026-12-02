@@ -93,8 +93,11 @@
   function addFilter(expr) { const cur = $('fin').value.trim(); setFilter(!cur ? expr : (/\|\|/.test(cur) ? `(${cur}) && ${expr}` : `${cur} && ${expr}`)); }
   const CHIPS = [['tcp', 'tcp'], ['udp', 'udp'], ['icmp', 'icmp'], ['dns', 'dns'], ['ntp', 'ntp'], ['tls', 'tls'], ['http', 'http'], ['연결 시도(SYN)', 'tcp.flags.syn == 1 && tcp.flags.ack == 0'], ['거부(RST)', 'tcp.flags.rst == 1'], ['중계소 밖에서 온 것', 'ip.src != 10.7.0.0/16']];
   function renderChips() {
-    $('chips').innerHTML = '<span class="hint" title="버튼은 필터 문장을 만들어 입력줄에 넣는다">빠른 필터</span>' + CHIPS.map(([l, e], i) => `<button class="chip" data-i="${i}" title="${esc(e)}">${esc(l)}</button>`).join('') + '<button class="chip x" id="fclr">필터 지우기</button><span id="rng"></span>';
-    $('chips').querySelectorAll('.chip[data-i]').forEach(b => b.onclick = () => addFilter(CHIPS[+b.dataset.i][1]));
+    $('chips').innerHTML = '<span class="hint" title="버튼은 필터 문장을 만들어 입력줄에 넣는다. 이미 필터가 있으면 && 로 더한다">빠른 필터 <small>(누를 때마다 더해짐)</small></span>' + CHIPS.map(([l, e], i) => `<button class="chip" data-i="${i}" title="${esc(e)}">${esc(l)}</button>`).join('') + '<button class="chip x" id="fclr">필터 지우기</button><span id="rng"></span>';
+    $('chips').querySelectorAll('.chip[data-i]').forEach(b => b.onclick = () => { const had = $('fin').value.trim(); addFilter(CHIPS[+b.dataset.i][1]);
+      $('sug').style.display = 'none';   // 빠른 필터를 눌렀을 때는 자동완성 상자를 띄우지 않는다(칩을 가렸음)
+      if (had && !view.length && $('fstat').className !== 'bad') $('fstat').insertAdjacentHTML('beforeend', ' <span style="color:#ffb36b">· 앞의 필터에 더해져 겹치는 게 없다. [필터 지우기] 뒤 다시 눌러 보자</span>');   // 12-02: 겹쳐서 0개가 된 걸 몰랐음
+    });
     $('fclr').onclick = () => { $('fin').value = ''; range = null; applyFilter('', false); };
   }
   function rangeChip() { const r = $('rng'); if (!r) return; r.innerHTML = range ? ` 보기 범위: D${Math.floor(range[0] / 24) + 1} ${String(range[0] % 24).padStart(2, '0')}시 ~ D${Math.floor(range[1] / 24) + 1} ${String(range[1] % 24).padStart(2, '0')}시 <button class="chip x" id="rclr">범위 해제</button>` : ''; if (range) $('rclr').onclick = () => { range = null; recompute(); }; }
