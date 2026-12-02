@@ -19,16 +19,17 @@ window.ATTACH = (() => {
   // 손끝 캡은 다섯 손가락 끝에 하나씩(그림 좌표, 손가락 끝 바로 안쪽). 그림이 오기 전에는 손끝 자리 전체에 임시 도형
   const TIP_POINTS = [[178, 334, 0], [56, 416, 0], [50, 506, 0], [92, 604, 0], [288, 718, -28]];
   const TAGS = { night: '야간', lift: '하역', guard: '방호', link: '연결', style: '멋' };
+  // 12-02(본인 결정): 경비·짐 요청이 개정판 B·C에서 덮개를 안 열고 통과하던 것 → 보강대(힘 6→8, 열 0.5→1.5)·유압 보조대(반응 6→12)·방호판(힘 6→8, 열 0.8→1.5)을 올려 어느 개정판이든 안쪽을 한 번은 손보게
   // load = 안쪽 요구치에 더해지는 부담(무게 → 모터 힘, 손끝 무게 → 힘줄 정밀, 제어 → 칩 반응). heat = 열 합계에 더함(음수면 식혀 줌)
   // cost = 내가 들인 값, price = 손님에게 받는 값. grade: corp(기업 규격) / alley(뒷골목). net = 회선을 쓰나
   const ITEMS = [
     { id: 'lamp', maker: '청람정공',    name: '손등 작업등',    spot: 'hand',    grade: 'corp',  tags: ['night'],         load: { motor: 3 },             heat: 1.0,  cost: 110, price: 180, net: false, desc: '가볍고 조용하다. 비싸다.' },
-    { id: 'brace', maker: '청람정공',   name: '손등 보강대',    spot: 'hand',    grade: 'corp',  tags: ['lift'],          load: { motor: 6 },             heat: 0.5,  cost: 100, price: 160, net: false, desc: '손목이 덜 꺾인다. 무겁다.' },
+    { id: 'brace', maker: '청람정공',   name: '손등 보강대',    spot: 'hand',    grade: 'corp',  tags: ['lift'],          load: { motor: 8 },             heat: 1.5,  cost: 100, price: 160, net: false, desc: '손목이 덜 꺾인다. 무겁고, 손목을 덮어 열이 찬다.' },
     { id: 'ring', maker: '7번가 공방',    img: 'cap', multi: true, name: '손끝 발광 링',   spot: 'tip',     grade: 'alley', tags: ['night', 'style'], load: { pulley: 6 },            heat: 1.5,  cost: 40,  price: 90,  net: false, desc: '싸고 밝다. 손끝이 무거워 정밀이 더 필요하다.' },
     { id: 'flood', maker: '출처 불명',   name: '레일 투광기',    spot: 'rail',    grade: 'alley', tags: ['night'],         load: { motor: 8 },             heat: 2.5,  cost: 60,  price: 120, net: true,  desc: '가장 밝다. 정보창으로 원격으로 켠다(회선 사용).' },
-    { id: 'hydro', maker: '미르 바이오닉스', blocks: ['railEnd'],   name: '레일 유압 보조대', spot: 'rail',  grade: 'corp',  tags: ['lift'],          load: { chip: 6 },              heat: 2.0,  cost: 120, price: 190, net: false, desc: '드는 힘을 보탠다. 제어가 까다로워 반응이 더 필요하다. 레일 끝을 덮고, 끝에 작은 소켓이 있다.' },
+    { id: 'hydro', maker: '미르 바이오닉스', blocks: ['railEnd'],   name: '레일 유압 보조대', spot: 'rail',  grade: 'corp',  tags: ['lift'],          load: { chip: 12 },             heat: 2.0,  cost: 120, price: 190, net: false, desc: '드는 힘을 보탠다. 제어가 까다로워 반응이 더 필요하다. 레일 끝을 덮고, 끝에 작은 소켓이 있다.' },
     { id: 'mount', maker: '청람정공',   name: '레일 거치대',    spot: 'rail',    grade: 'corp',  tags: [],               load: { motor: 2 },             heat: 0,    cost: 30,  price: 50,  net: false, desc: '아무 기능 없는 받침. 레일 끝 자리를 연다.' },
-    { id: 'plate', maker: '미르 바이오닉스',   name: '외피 방호판',    spot: 'shell',   grade: 'corp',  tags: ['guard'],         load: { motor: 6 },             heat: 0.8,  cost: 130, price: 210, net: false, desc: '충격을 막는다. 무겁고 열이 잘 안 빠진다.' },
+    { id: 'plate', maker: '미르 바이오닉스',   name: '외피 방호판',    spot: 'shell',   grade: 'corp',  tags: ['guard'],         load: { motor: 8 },             heat: 1.5,  cost: 130, price: 210, net: false, desc: '충격을 막는다. 무겁고 열이 잘 안 빠진다.' },
     { id: 'neon', maker: '7번가 공방',    name: '외피 네온 도장', spot: 'shell',   grade: 'alley', tags: ['style'],         load: {},                       heat: 1.0,  cost: 30,  price: 70,  net: false, desc: '골목 유행. 열이 조금 난다.' },
     { id: 'recv', maker: '출처 불명',    name: '레일 끝 신호 수신기', spot: 'railEnd', grade: 'alley', tags: ['link'],     load: { chip: 8 },              heat: 1.5,  cost: 45,  price: 100, net: true,  desc: '정보창과 팔을 잇는다. 싸지만 출처를 모른다(회선 사용).' },
     { id: 'linkc', maker: '미르 바이오닉스',   name: '레일 끝 정식 연결기', spot: 'railEnd', grade: 'corp', tags: ['link'],      load: { chip: 5 },              heat: 1.0,  cost: 140, price: 220, net: false, desc: '기업 인증 연결기. 기록이 남는다.' },
