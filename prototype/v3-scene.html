@@ -460,7 +460,7 @@ function askMenu() {
   // 일은 고르는 글이 아니라 가게 물건을 눌러 정한다(11-20, 본인): 작업판 의수 = 수리, 분석 랙 = 패킷 분석, 진열장 = 커스터마이징
   if (opts.length) showChoices(opts); else { hideChoices(); clearTimeout(idleHide); idleHide = setTimeout(closeTalk, 3000); }   // 물을 것이 없으면 잠시 뒤 띠를 접는다
 }
-let custNo = 0, deck = [];
+let custNo = 0, deck = [], day1Used = new Set();   // day1Used(12-02): 첫날 이미 나온 '갈아야 하는 부위'
 function newJobFor() {
   const OP = CAL.open(day), first = fresh && day === 1 && custNo === 0, want = pendingRevisit ? (deck.shift(), null) : (deck.shift() || 'fix');   // 항의·재방문 손님은 그날 칸 하나를 대신 쓴다   // 날짜표(11-28): 그날 열린 손님·사건만. 새 판 첫 손님은 의수 수리(안내)
   const kind = !TUTORIAL && !first && Math.random() < 0.4 ? 'eye' : 'arm', J = kind === 'eye' ? JOBS.eye : JOBS;   // 첫 손님(튜토리얼)은 의수
@@ -483,6 +483,12 @@ function newJobFor() {
   } else if (!TUTORIAL && !first && OP.custom && want === 'cz') {   // 11-29: 4일부터. 2주까지는 기업 규격품만이라 골목 물건이 있어야 하는 요청(style)은 뽑지 않는다
     const qs = ATTACH.REQUESTS.map((q, i) => i).filter(i => OP.alleyAtt || !ATTACH.REQUESTS[i].tags.includes('style'));
     cz = { cq: qs[Math.floor(Math.random() * qs.length)], corp: !OP.alleyAtt }; kd = 'arm'; }
+  if (day === 1 && !rv && !pk && !cz) {                       // 12-02 본인 결정(첫날 배치): 첫날 수리 손님 셋은 부품을 갈아야 하는 부위가 겹치지 않게(서랍은 부위마다 1개라 겹치면 막혔음, 모의 17%)
+    const J1 = kd === 'eye' ? JOBS.eye : JOBS, swap = i => [0, 2, 4, 5, 6].includes(i);   // 갈아야 하는 고장(상태 나쁨·그을음·휨). 때(1,3)는 솔, 열(7)은 다이얼로 풀린다
+    const ok = J1.problems.map((x, i) => i).filter(i => !swap(i) || !day1Used.has(kd + J1.problems[i].sl));
+    if (!ok.includes(pp)) pp = ok[Math.floor(Math.random() * ok.length)];
+    if (swap(pp)) day1Used.add(kd + J1.problems[pp].sl);
+  }
   const evj = !rv && !pk && !cz && !first && today.ev && !today.evUsed && (today.ev.id === 'rush' || today.ev.id === 'favor') ? today.ev.id : null;   // 무작위 사건(11-29): 오늘 첫 수리 손님
   const L = lk(kd);
   $('job').src = `v3/job-${kd}.png`; $('job').style.visibility = '';   // 작업판 위 물건(의수/의안)
@@ -491,7 +497,7 @@ function newJobFor() {
   const lines = [[c.who, L.greet[c.tone]], ['나', L.me.open]];
   if (cp) lines.push(...CPL[cp.kind === 'fix' ? (cp.paid ? 'broke' : 'fail') : cp.type === 'upload' ? (cp.variant === 'leak' ? 'leak' : cp.verdict === 'normal' ? 'leaseX' : 'lease') : cp.type === 'normal' ? 'wrong' : cp.verdict === 'normal' ? 'missed' : 'still'].map(t => [c.who, t]));
   else if (pk && pk.back) lines.push([c.who, `며칠 전에 여기서 ${pk.back.att.join(', ')} 달았던 사람이에요. 그 뒤로…`], [c.who, pk.st.say]);   // Claude 초안
-  else lines.push([c.who, L.talk[k]], [c.who, cz ? ATTACH.REQUESTS[cz.cq].say : pk ? pk.st.say : L.sym[p][c.tone]]);
+  else lines.push([c.who, L.talk[k]], [c.who, cz ? ATTACH.REQUESTS[cz.cq].say : pk ? pk.st.say : L.sym[pp][c.tone]]);
   if (job.rush) lines.push([c.who, '급해요. 조금 있다 일하러 가야 해요. 빨리 고쳐 주시면 웃돈 얹을게요.']);   // Claude 초안
   if (job.favor) lines.push([c.who, '골목 안쪽에 사는 사람이에요. 지금 돈이 없는데… 이웃끼리 한 번만 봐 줄래요?']);
   const mine = job;
@@ -732,7 +738,7 @@ function loadGame() { try { const d = JSON.parse(localStorage.getItem(SAVE) || '
 const labSeen = () => { try { return !!localStorage.getItem('lab-tutorial-done'); } catch (e) { return false; } };
 function clearSave() { try { localStorage.removeItem(SAVE); } catch (e) {} }
 function startDay() {                                          // 새 날: 손님은 나가고, 오늘 기록을 비운다
-  custToday = 0; today = { net: 0, fix: 0, fail: 0, refund: 0, cp: 0, ev: TUTORIAL || (fresh && day === 1) ? null : CAL.eventFor(day) }; offers = [];
+  custToday = 0; day1Used = new Set(); today = { net: 0, fix: 0, fail: 0, refund: 0, cp: 0, ev: TUTORIAL || (fresh && day === 1) ? null : CAL.eventFor(day) }; offers = [];
   if (today.ev && today.ev.id === 'shady' && day % M.RULES.VISIT_EVERY === 0) today.ev = null;   // 정기 상인이 오는 날은 떠돌이 상인이 오지 않는다
   deck = CAL.mix(day).slice(); if (day !== 1) for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }   // 그날 손님 차례(날짜표)   // 안 산 상인 물건은 상인이 가져간다
   const cut = Math.min(rumor, DAY_CUSTOMERS - 3); cap = DAY_CUSTOMERS - cut; rumor = 0;   // 어제 돌려보낸 항의 손님만큼 오늘 손님이 준다

@@ -625,7 +625,9 @@ function renderBox() {
   const tin = $('trayin'); tin.innerHTML = '';
   if (!items.length) { const e = document.createElement('div'); e.className = 'empty'; e.textContent = '이 칸은 비었다'; box.appendChild(e); }
   if (pages > 1) { const g = document.createElement('div'); g.className = 'pg'; g.textContent = `넘기기 ▶ ${st.boxPage + 1}/${pages}`; g.onclick = e => { e.stopPropagation(); st.boxPage++; renderBox(); }; box.appendChild(g); }
-  const h = document.createElement('div'); h.className = 'hint'; h.textContent = st.picked ? `${st.picked.model} 고름 → 핀셋으로 빈 칸을 누른다` : '부품을 골라 핀셋으로 빈 칸에'; box.appendChild(h);
+  const h = document.createElement('div'); h.className = 'hint'; h.textContent = st.picked ? `${st.picked.model} 고름 → 핀셋으로 빈 칸을 누른다` : '부품을 골라 핀셋으로 빈 칸에';
+  if (!items.length && EMBED && st.boxTab !== 'cust') { h.textContent = `서랍에 ${NAME[st.boxTab]}${eul(NAME[st.boxTab]) === '을' ? '이' : '가'} 없다. ← 가게로 나가 금전 등록기 장부의 '서랍 · 주문'에서 긴급 주문(값 +50%)하고 다시 작업판을 누른다.`; h.style.color = '#ffcf8a'; h.style.opacity = 1; h.style.top = '44px'; h.style.fontSize = '15px'; }   // 12-02 본인 결정: 막힐 때 길 안내
+  box.appendChild(h);
   items.slice(st.boxPage * 4, st.boxPage * 4 + 4).forEach((p, i) => {
     const c = document.createElement('div'); c.className = 'cell' + (st.picked === p ? ' picked' : ''); c.style.left = CELLX[i] + 'px'; c.style.width = CELLW[i] + 'px';
     const v = Math.round(val(p));
