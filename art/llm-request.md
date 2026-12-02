@@ -1845,3 +1845,28 @@ DO NOT: draw any text, letters, numbers, logos or symbols on the sign or anywher
 
 **결과(11-29, `generated/10A-title-sign-01.png`): 적용.** 1536x1024 마젠타 바탕, 빈 앞면, 시안 네온 틀(오른쪽 아래 한 토막 꺼짐), 위 두 모서리 고정쇠, 왼쪽 위로 올라가는 케이블, 아래 테이프 조각. 글자 없음. `build_v3.py`의 `unmagenta`로 마젠타를 빼고 잘라 `prototype/v3/title-sign.png`(1432x710, 화면에는 1000x496). 앞면(네온 틀 안)은 화면 기준 x 40~961, y 271~444이고 그 안에 코드가 "Repair Shop"을 쓴다.
 
+### 8-47. 손등 작업등 다시 (2026-12-02, 요청 전)
+
+**왜:** 12-02 Claude 시험에서 손등 작업등(8-39의 1번)이 팔 위에서 노란 네모로만 보였다. 본인 "작업등 그림 다시 받게 요청문 줘". 원인: 판 전체를 평평한 노란 렌즈 하나가 차지해 등이라는 단서(반사판, 등 머리, 받침)가 없고, 게임 크기(약 109x98)로 줄이면 노란 사각형만 남는다.
+**첨부:** (1) `generated/9A-arm-open-01.png`(그림체) (2) `generated/9Z-attach-small-01.png`(지금 시트, 1번이 바꿀 작업등). **저장:** `generated/9Z-attach-lamp-02.png`. 받으면 Claude가 `build_attach.py` 방식(마젠타 빼기 → 게임 크기로 줄이기 → 외곽선 2px 의수 남색 → 금속색 맞춤)으로 `prototype/v3/attach/lamp.png`를 바꾸고 `attach_preview.py`로 팔 위 첫인상을 확인한다.
+```
+Do not search the web; generate the image directly.
+
+Redraw ONE add-on part for a cybernetic forearm. I attach two pictures:
+(1) "STYLE BIBLE": the cybernetic forearm. Match its style exactly: smooth faceted chrome in silver-lavender gray, one even thin dark navy outline (about 3 px), a few brass accents, near-black recesses, flat color with ONE hard-edged shadow tone, light from the upper left.
+(2) "OLD SHEET": part 1 there (top left, the square box with a flat yellow face) is the BACK-OF-HAND WORK LAMP I am replacing. It reads as a plain yellow square, not as a lamp. Do NOT copy it.
+
+THE PART: BACK-OF-HAND WORK LAMP, corporate make. It mounts on a small square socket plate on the back of a robot hand, seen from directly above.
+- A compact lamp HEAD on a short hinged bracket: the head is a rounded rectangle housing, slightly wider than tall, with a thick chrome bezel.
+- Inside the bezel: a recessed faceted silver REFLECTOR with a row of three small round pale-yellow LED lenses in it (not one big yellow face). The yellow covers at most one quarter of the part.
+- Behind the head: a few short cooling fins and the hinge knuckle with one brass pivot bolt.
+- A small square mounting foot with four tiny bolts under the hinge, one thin teal accent stripe (#3FA7B5) on the housing, and a short cable that runs from the head into the foot.
+- It must still read clearly as "a lamp" when shrunk to about 110 x 100 px: strong silhouette, big simple shapes, no fine clutter.
+
+FORMAT: canvas exactly 1024 x 1024 px, flat solid magenta #FF00FF background everywhere outside the part. The part is centered and about 640 px wide, footprint roughly 1.1 : 1 (wide : tall). Top-down view, no perspective tilt. No cast shadow on the background.
+
+Lamps are FLAT color with NO glow, NO halo, NO light beam, NO bloom.
+DO NOT: draw the forearm or a hand; draw text, letters, numbers or logos; add a watermark; use gradients, glow, airbrush or soft shadows. Not pixel art: a clean illustration like the style bible.
+```
+확인할 것: ① 1024x1024, 바탕 전부 마젠타 ② 노란 부분이 4분의 1 이하, 반사판·LED 세 개·등 머리·받침이 보임 ③ 9A와 같은 외곽선·크롬·그림자 한 단계 ④ 빛 번짐·글자·손 없음 ⑤ 110x100으로 줄여도 등으로 읽힘(받으면 Claude가 줄여서 확인).
+
