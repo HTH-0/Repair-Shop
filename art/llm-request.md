@@ -1898,3 +1898,5 @@ Lamps are FLAT color with NO glow, NO halo, NO light beam, NO bloom.
 DO NOT: draw the forearm or a hand; lay the parts out side by side; draw text, letters, numbers or logos; add a watermark; use gradients, glow, airbrush or soft shadows. Not pixel art: a clean illustration like the style bible.
 ```
 확인할 것: ① 1024x1024, 바탕 마젠타, 회색 칸 안 남음 ② **비율 1.0~1.25**, 칸을 채움 ③ 등 머리가 폭의 약 80%, 받침·경첩은 머리 밑(옆으로 안 늘어섬) ④ 8-47의 디자인(LED 셋, 반사판, 청록 줄) 유지 ⑤ 외곽선이 남색 쪽, 빛 번짐·글자·손 없음. 받으면 Claude가 숫자로 재고 팔 위에 달아 지금 것과 비교.
+
+**8-48 결과(12-02, `generated/9Z-attach-lamp-03.png`): 채택(본인 "이대로 넣고").** 1254x1254 마젠타 바탕, 회색 칸 안 남음, 등 머리가 폭의 92%·받침은 네 귀퉁이 볼트만, LED 셋·반사판·청록 줄 유지, 노랑 3%. 비율은 1.49로 기준(1.0~1.25)을 넘음(오른쪽 핀·황동 볼트가 튀어나옴), 외곽선은 거의 검정(16,14,21). 자르지 않고 통째로 `build_attach.py`의 `finish`(손등 자리 크기로 줄이기, 바깥 외곽선 2px 의수 남색, 금속색 맞춤) → `prototype/v3/attach/lamp.png` 110x76. 팔 위에서 LED 세 개짜리 작업등으로 읽힘.
