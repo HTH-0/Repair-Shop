@@ -153,8 +153,13 @@
   #result .say { margin: 20px 0 6px; font-size: 26px; min-height: 34px; }
   #result .bill { font-family: var(--mono); font-size: 19px; line-height: 1.7; opacity: 0; transition: opacity .3s; }
   #result .bill.on { opacity: 1; }
-  #result .btn { display: inline-block; margin-top: 14px; padding: 8px 20px; border: 1.5px solid var(--hl); border-radius: 8px; cursor: pointer; font-size: 20px; }
-  #result .buy { text-decoration: underline; cursor: pointer; }
+  #result .btn { display: inline-block; margin-top: 14px; padding: 8px 24px; border: 2px solid rgba(244,239,228,.4); border-radius: 12px; cursor: pointer; font-size: 20px; font-weight: 700; transition: border-color .12s, background .12s; }
+  #result .btn::before { content: '▶ '; font-size: .8em; color: #7fe3ff; }
+  #result .btn:hover { border-color: #7fe3ff; background: rgba(127,227,255,.12); text-shadow: 0 0 12px rgba(127,227,255,.35); }   /* 12-02(외관): 시작 화면 단추와 같은 모양 */
+  #result .buy { display: inline-block; padding: 1px 10px; border: 1.5px solid rgba(255,207,138,.6); border-radius: 8px; color: #ffcf8a; cursor: pointer; font-family: var(--gothic); font-size: 17px; }   /* 밑줄 링크 → 작은 단추 */
+  #result .buy:hover { border-color: #ffcf8a; background: rgba(255,207,138,.12); }
+  .sbtn { border-width: 2px !important; border-color: rgba(244,239,228,.4) !important; border-radius: 12px !important; font-weight: 700; } .sbtn:hover { border-color: #7fe3ff !important; background: rgba(127,227,255,.14) !important; }
+  img { -webkit-user-drag: none; } button:focus { outline: none; }
   /* 커스터마이징(11-27): 바깥 부착 자리(점선), 단 부착물(임시 도형: 그림이 오면 바꾼다), 부착물 진열 카드, 시운전 버튼 */
   #attl { left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; }
   #attl > * { position: absolute; box-sizing: border-box; border-radius: 10px; font-family: var(--gothic); display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.2; }
@@ -887,7 +892,7 @@ function probeTo(x, y, done) {
 }
 function probeAt(el, done) { const r = el.getBoundingClientRect(); probeTo((r.left + r.width / 2 - ox) / k, (r.top + r.height / 2 - oy) / k, done); }
 function pullProbes() { hideProbes(); if (st) { st.meterTarget = null; } meterShow(null); syncPortHint(); }
-for (const c of ['R', 'B']) { const el = $('pr' + c); el.style.pointerEvents = 'auto'; el.style.cursor = 'pointer'; el.title = '눌러서 뗀다';
+for (const c of ['R', 'B']) { const el = $('pr' + c); el.style.pointerEvents = 'auto'; el.style.cursor = 'pointer';   /* 12-02(외관): 기본 말풍선 대신 아래 안내 줄 */
   el.addEventListener('click', e => { e.stopPropagation(); const [x, y] = pos(e);
     if (tool === 'meter' && onPort(x, y)) { say('이미 꽂혀 있다. 값은 저절로 바뀐다. 빼려면 탐침 손잡이를 누른다.'); return; }   // 12-02: 포트를 다시 눌러도 빠지지 않게(포트 위 탐침이 누름을 받았음)
     pullProbes(); }); }

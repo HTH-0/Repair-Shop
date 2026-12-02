@@ -238,7 +238,35 @@
     $('rv').innerHTML = '<option value="">— 판정 고르기 —</option>' + G.VERDICTS.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('');
     $('ra').innerHTML = '<option value="">— 조치 고르기 —</option>' + G.ACTIONS.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('');
     $('rip').value = ''; $('rt').textContent = '—';
+    fancySelect($('rv')); fancySelect($('ra'));
   }
+  /* 12-02(외관): 브라우저 기본 선택 상자 대신 진단서 종이 위에 펼쳐지는 목록. 값은 숨긴 <select>에 그대로 둔다(채점 코드는 그대로) */
+  function fancySelect(sel) {
+    const old = sel.parentElement.querySelector('.fsel'); if (old) old.remove();
+    sel.style.display = 'none';
+    const box = document.createElement('div'); box.className = 'fsel'; sel.after(box);
+    const draw = open => {
+      const cur = sel.options[sel.selectedIndex];
+      box.innerHTML = `<div class="fv${sel.value ? '' : ' ph'}">${esc(cur ? cur.text : '')}<span class="ar">${open ? '▴' : '▾'}</span></div>`
+        + (open ? `<div class="fl">${[...sel.options].filter(o => o.value).map(o => `<div class="fo${o.value === sel.value ? ' on' : ''}" data-v="${o.value}">${esc(o.text)}</div>`).join('')}</div>` : '');
+      box.classList.toggle('open', open);
+      box.querySelectorAll('.fo').forEach(o => o.onclick = e => { e.stopPropagation(); sel.value = o.dataset.v; sel.dispatchEvent(new Event('change', { bubbles: true })); SFX.play('mark'); draw(false); });
+    };
+    box.onclick = e => { e.stopPropagation(); const open = !box.classList.contains('open'); document.querySelectorAll('.fsel.open').forEach(b => b !== box && b.click()); SFX.play('click'); draw(open); };
+    sel.addEventListener('change', () => draw(box.classList.contains('open')));
+    draw(false);
+  }
+  document.addEventListener('click', () => document.querySelectorAll('.fsel.open').forEach(b => b.click()));
+  /* 12-02(외관): 브라우저 기본 말풍선(title) 대신 게임식 말풍선. title은 처음 올릴 때 data-tip으로 옮긴다 */
+  (function gameTips() {
+    const tip = document.createElement('div'); tip.id = 'gtip'; document.body.appendChild(tip);
+    document.addEventListener('mouseover', e => { const el = e.target.closest && e.target.closest('[title],[data-tip]'); if (!el) { tip.style.display = 'none'; return; }
+      if (el.hasAttribute('title')) { el.dataset.tip = el.getAttribute('title'); el.removeAttribute('title'); }
+      if (!el.dataset.tip) { tip.style.display = 'none'; return; } tip.textContent = el.dataset.tip; tip.style.display = 'block'; });
+    document.addEventListener('mousemove', e => { if (tip.style.display !== 'block') return; const w = tip.offsetWidth, h = tip.offsetHeight;
+      tip.style.left = Math.min(innerWidth - w - 8, e.clientX + 14) + 'px'; tip.style.top = (e.clientY + 18 + h > innerHeight ? e.clientY - h - 10 : e.clientY + 18) + 'px'; });
+    document.addEventListener('mousedown', () => { tip.style.display = 'none'; });
+  })();
   function submit() {
     const r = { verdict: $('rv').value, ip: $('rip').value.trim(), t: firstEv ? firstEv.t : null, action: $('ra').value };
     if (!r.verdict || !r.action) { $('rmsg').textContent = '판정과 조치를 골라야 제출할 수 있다.'; return; }

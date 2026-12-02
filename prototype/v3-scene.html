@@ -12,6 +12,10 @@
 <style>
   :root { --hl: #F4EFE4; --gothic: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; --mono: "D2Coding", "JetBrains Mono", Menlo, monospace; }
   html, body { margin: 0; height: 100%; background: #07080c; overflow: hidden; }
+  /* 12-02(외관): 웹 티 줄이기 – 글자 선택(끌면 파랗게 칠해졌음)·그림 끌기·브라우저 포커스 테두리·기본 스크롤바 */
+  body { -webkit-user-select: none; user-select: none; } input, textarea { -webkit-user-select: text; user-select: text; } img { -webkit-user-drag: none; }
+  button:focus { outline: none; } button:focus-visible { outline: 2px solid #7fe3ff; outline-offset: 2px; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; } ::-webkit-scrollbar-track { background: rgba(8,9,14,.5); } ::-webkit-scrollbar-thumb { background: rgba(244,239,228,.22); border-radius: 6px; border: 2px solid rgba(8,9,14,.5); } ::-webkit-scrollbar-thumb:hover { background: rgba(127,227,255,.4); }
   #stage { position: fixed; inset: 0; display: grid; place-items: center; }
   #scene { position: relative; width: 1920px; height: 1080px; overflow: hidden; transform-origin: 0 0; position: absolute; left: 0; top: 0; background: #11131c; }
   #cam { position: absolute; inset: 0; transform-origin: 0 0; transition: transform .65s cubic-bezier(.3, .0, .2, 1); }
@@ -70,7 +74,7 @@
   #dayend .btn { display: inline-block; margin-top: 22px; padding: 10px 26px; border: 1.5px solid var(--hl); border-radius: 10px; font-size: 24px; cursor: pointer; } #dayend .btn:hover { background: rgba(244,239,228,.12); }
   #dayend .ok { color: #9ff0c0; } #dayend .bad { color: #ffb36b; }
   #dayend .box.wide { left: 300px; top: 24px; width: 1320px; padding: 26px 36px 30px; }
-  #dayend .box.ledger { left: 300px; top: 24px; width: 1320px; min-height: 760px; padding: 26px 36px 30px; }   /* 12-02: 장부·서랍 탭을 바꿔도 창 크기가 같게 */
+  #dayend .box.ledger { left: 300px; top: 24px; width: 1320px; min-height: 480px; padding: 26px 36px 30px; box-sizing: border-box; }   /* 12-02: 장부·서랍 탭을 바꿔도 창 크기가 같게 */
   /* 통지서(공문) 종이 */
   #dayend .box.notice { left: 420px; top: 14px; width: 1080px; padding: 18px 40px 20px; }
   #dayend .paper { margin: 8px 0 4px; padding: 20px 44px 14px; background: #efeadf; color: #1d1d22; border-radius: 3px; box-shadow: 0 6px 24px rgba(0,0,0,.6); transform: rotate(-.4deg);
@@ -96,6 +100,12 @@
   @keyframes chl { from { filter: drop-shadow(0 0 4px #7fe3ff) brightness(1.1); opacity: .65; } to { filter: drop-shadow(0 0 16px #7fe3ff) brightness(1.4); opacity: 1; } }
   #dayend .tabs { margin-bottom: 14px; } #dayend .tab { display: inline-block; margin-right: 8px; padding: 6px 20px; border: 1.5px solid rgba(244,239,228,.35); border-radius: 10px; font-size: 22px; cursor: pointer; opacity: .7; }
   #dayend .tab.on { opacity: 1; border-color: var(--hl); background: rgba(244,239,228,.1); }
+  /* 12-02(외관): 창 단추·탭을 시작 화면 단추와 같은 모양으로(굵은 글씨, 2px 테두리, 고르면 청록) */
+  #dayend .btn, #dayend .tab { border-width: 2px; border-color: rgba(244,239,228,.4); border-radius: 12px; font-weight: 700; transition: border-color .12s, background .12s; }
+  #dayend .btn:hover, #dayend .tab:hover { border-color: #7fe3ff; background: rgba(127,227,255,.12); text-shadow: 0 0 12px rgba(127,227,255,.35); opacity: 1; }
+  #dayend .tab.on { border-color: #7fe3ff; background: rgba(127,227,255,.14); }
+  #dayend .box.ledger:not(.wide) > p { font-size: 27px; margin: 14px 0; } #dayend .box.ledger:not(.wide) h2 { font-size: 40px; }   /* 장부 쪽: 서랍 쪽과 같은 큰 창이라 글씨를 키움 */
+  #dayend #dayBtn::before { content: '▶ '; font-size: .8em; color: #7fe3ff; }   /* 주 행동(가게 열기·마감 등) */
   #dayend .cols { display: flex; gap: 36px; } #dayend .cols > div { flex: 1; min-width: 0; } #dayend .cols > .dr { flex: 0 0 560px; }
   #dayend h3 { margin: 0 0 8px; font-size: 24px; } #dayend .cols p { font-size: 19px; margin: 6px 0; }
   #dayend .row { display: flex; align-items: center; gap: 10px; font-size: 18px; padding: 4px 0; border-bottom: 1px dashed rgba(244,239,228,.18); }
