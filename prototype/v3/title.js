@@ -135,7 +135,7 @@ window.TITLE = (() => {
     const M = $('tModal'); M.classList.add('on');
     const draw = () => { M.innerHTML = `<div class="bx"><h3>새로 시작할까?</h3><p>저장된 ${sv.day}일차 판(소지금 ${won(sv.money)})이 지워진다.</p>`
       + `<span class="ch${modal === 0 ? ' on' : ''}" data-m="0">새로 시작</span><span class="ch${modal === 1 ? ' on' : ''}" data-m="1">그만두기</span></div>`;
-      M.querySelectorAll('[data-m]').forEach(el => { el.onmouseenter = () => { modal = +el.dataset.m; draw(); }; el.onclick = e => { e.stopPropagation(); modal = +el.dataset.m; modalOk(); }; }); };
+      M.querySelectorAll('[data-m]').forEach(el => { el.onmouseenter = () => { if (modal !== +el.dataset.m) { modal = +el.dataset.m; draw(); } };   /* 12-02: 같은 단추면 다시 그리지 않는다(다시 그릴 때마다 누름이 씹혔음) */ el.onclick = e => { e.stopPropagation(); modal = +el.dataset.m; modalOk(); }; }); };
     M.draw = draw; draw();
   }
   function modalOk() { const M = $('tModal'); M.classList.remove('on'); if (modal === 0) go('new'); else { state = 'menu'; keys('menu'); SFX.play('click'); } }

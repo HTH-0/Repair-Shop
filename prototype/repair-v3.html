@@ -54,7 +54,7 @@
   #lcd .fl { color: #0f1a14; background: #9ff0c0; border-radius: 3px; padding: 0 3px; }
   @keyframes shake { 0%,100% { transform: translate(0,0); } 25% { transform: translate(-4px,1px); } 75% { transform: translate(4px,-1px); } }
   .t { font-family: var(--gothic); color: var(--hl); text-shadow: 0 2px 0 rgba(0,0,0,.8), 0 0 10px rgba(0,0,0,.9); pointer-events: none; }
-  #quote { left: 0; width: 1440px; top: 30px; text-align: center; font-size: 30px; }
+  #quote { left: 470px; width: 900px; top: 22px; text-align: center; font-size: 26px; line-height: 1.3; }   /* 12-02: 왼쪽 상태 줄·가게로 단추와 지침서 사이에서 줄바꿈 */
   #quote .rqn { font-size: 18px; color: #ffcf8a; margin-top: 4px; }
   #quote small { display: block; font-size: 18px; opacity: .6; margin-bottom: 4px; }
   #status { left: 40px; top: 118px; font-size: 20px; line-height: 1.6; font-family: var(--mono); }
@@ -85,6 +85,14 @@
   #cables { left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; overflow: visible; z-index: 20; }
   .probe { pointer-events: none; transform-origin: 0 50%; z-index: 26; }
   #meter { z-index: 24; } #box, #tools { z-index: 10; } #bits, #dialw { z-index: 30; } #veil2 { z-index: 55; } #manual.big { z-index: 60; }
+  #veil { z-index: 80; } #result { z-index: 85; } #mag { z-index: 40; }   /* 확대경은 공구판(10) 위: 아래쪽 명판을 볼 때 원이 잘렸음 */   /* 12-02: 시운전 결과는 탐침·선(20~26) 위에 */
+  /* 12-02: 측정기를 들면 진단 포트 자리를 비춘다(의안 포트는 덮개 가운데 점이라 찾기 어려웠음) */
+  #portHint { pointer-events: none; border-radius: 50%; border: 3px solid #9ff0c0; box-shadow: 0 0 14px rgba(159,240,192,.7); display: none; z-index: 19; animation: phint 1s ease-in-out infinite alternate; }
+  @keyframes phint { from { opacity: .35; transform: scale(.92); } to { opacity: 1; transform: scale(1.08); } }
+  #manual .tab .rl { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; font-family: var(--gothic); font-weight: 800; font-size: 13px; color: #fff; text-shadow: 0 1px 0 #000, 0 0 3px #000; pointer-events: none; }
+  body.eye #msg { top: 784px; }   /* 의안: 아래쪽 나사(~767)와 명판(829~) 사이로 */
+  body.eye #rcoach { left: 1460px; top: 690px; font-size: 18px; }   /* 의안: 왼쪽은 뒤집기 단추·내려놓은 덮개·나사 자리, 아래는 공구 설명 줄 → 측정기 아래 빈 곳 */
+  .cell .tg.at .ic { position: absolute; right: 7px; bottom: 7px; max-width: 46px; max-height: 32px; }
   #lcd { font-size: 13.5px !important; line-height: 1.55 !important; position: absolute; left: 43px; top: 52px; width: 164px; height: 150px; font-family: var(--mono); color: var(--ok); font-size: 16px; line-height: 1.45; overflow: hidden; }
   #lcd .h { font-family: var(--gothic); font-size: 14px; opacity: .8; }
   #lcd .bad { color: var(--bad); } #lcd .dim { opacity: .65; }
@@ -118,7 +126,7 @@
   .cell .tg .bad { color: #a8381e; } .cell .tg .ok { color: #1f6a3f; }
   .cell.picked .pi, .cell:hover .pi { filter: drop-shadow(0 0 0 #F4EFE4) drop-shadow(2px 0 0 #F4EFE4) drop-shadow(-2px 0 0 #F4EFE4) drop-shadow(0 2px 0 #F4EFE4); }
   #box .pg { position: absolute; left: 724px; top: 70px; font-family: var(--gothic); color: var(--hl); font-size: 18px; cursor: pointer; }
-  #box .empty { position: absolute; left: 160px; top: 80px; font-family: var(--gothic); color: var(--hl); opacity: .5; font-size: 18px; }
+  #box .empty { position: absolute; left: 148px; width: 560px; text-align: center; top: 82px; z-index: 2; font-family: var(--gothic); color: var(--hl); opacity: .5; font-size: 18px; }
   #box .hint { position: absolute; left: 724px; top: 112px; width: 250px; font-family: var(--gothic); color: var(--hl); opacity: .7; font-size: 14px; line-height: 1.45; }
   #held { pointer-events: none; font-family: var(--gothic); font-size: 16px; color: var(--hl); background: rgba(20,22,30,.85); border: 1.5px solid rgba(244,239,228,.5);
           border-radius: 6px; padding: 2px 8px; white-space: nowrap; display: none; }
@@ -145,8 +153,13 @@
   #result .say { margin: 20px 0 6px; font-size: 26px; min-height: 34px; }
   #result .bill { font-family: var(--mono); font-size: 19px; line-height: 1.7; opacity: 0; transition: opacity .3s; }
   #result .bill.on { opacity: 1; }
-  #result .btn { display: inline-block; margin-top: 14px; padding: 8px 20px; border: 1.5px solid var(--hl); border-radius: 8px; cursor: pointer; font-size: 20px; }
-  #result .buy { text-decoration: underline; cursor: pointer; }
+  #result .btn { display: inline-block; margin-top: 14px; padding: 8px 24px; border: 2px solid rgba(244,239,228,.4); border-radius: 12px; cursor: pointer; font-size: 20px; font-weight: 700; transition: border-color .12s, background .12s; }
+  #result .btn::before { content: '▶ '; font-size: .8em; color: #7fe3ff; }
+  #result .btn:hover { border-color: #7fe3ff; background: rgba(127,227,255,.12); text-shadow: 0 0 12px rgba(127,227,255,.35); }   /* 12-02(외관): 시작 화면 단추와 같은 모양 */
+  #result .buy { display: inline-block; padding: 1px 10px; border: 1.5px solid rgba(255,207,138,.6); border-radius: 8px; color: #ffcf8a; cursor: pointer; font-family: var(--gothic); font-size: 17px; }   /* 밑줄 링크 → 작은 단추 */
+  #result .buy:hover { border-color: #ffcf8a; background: rgba(255,207,138,.12); }
+  .sbtn { border-width: 2px !important; border-color: rgba(244,239,228,.4) !important; border-radius: 12px !important; font-weight: 700; } .sbtn:hover { border-color: #7fe3ff !important; background: rgba(127,227,255,.14) !important; }
+  img { -webkit-user-drag: none; } button:focus { outline: none; }
   /* 커스터마이징(11-27): 바깥 부착 자리(점선), 단 부착물(임시 도형: 그림이 오면 바꾼다), 부착물 진열 카드, 시운전 버튼 */
   #attl { left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; }
   #attl > * { position: absolute; box-sizing: border-box; border-radius: 10px; font-family: var(--gothic); display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.2; }
@@ -179,7 +192,7 @@
   #czcard table { border-collapse: collapse; font-size: 14px; width: 100%; } #czcard td { padding: 3px 0; border-top: 1px solid rgba(28,34,48,.15); vertical-align: top; } #czcard td:first-child { width: 78px; opacity: .6; }
   #czcard .bad { color: #a5411a; font-weight: 700; } #czcard .cl { margin-top: 8px; font-size: 12px; opacity: .45; }
   .cell .tg.at .lk { color: #a5411a; font-weight: 700; }
-  body.custom #quote { font-size: 24px; width: 1360px; left: 40px; } body.custom #status { top: 150px !important; }   /* 요청 문장이 길어 상태 줄과 겹치지 않게 */
+  body.custom #quote { font-size: 22px; } body.custom #status { top: 150px !important; }   /* 요청 문장이 길어 상태 줄과 겹치지 않게 */
 </style>
 </head>
 <body>
@@ -198,6 +211,7 @@
     <div id="manual"><img src="v3/repair/manual.png" alt=""></div>
   </div>
   <div id="meter"><img src="v3/repair/meter2.png" alt=""><div id="lcd"></div></div>
+  <div id="portHint"></div>
   <svg id="cables" viewBox="0 0 1920 1080"><path id="cbR"/><path id="cbB"/></svg>
   <img id="prR" class="probe" src="v3/repair/probe-red.png" alt="" style="display:none"><img id="prB" class="probe" src="v3/repair/probe-black.png" alt="" style="display:none">
   <div id="mag"><div id="magin"></div></div>
@@ -287,7 +301,7 @@ const KINDS = {
   arm: { id: 'arm', model: 'CA-7', label: '의수', whole: '팔', slots: ['motor', 'pulley', 'chip', 'connector'], rects: R.slots, openImg: 'arm-open', holePre: 'empty-', overlayOnly: [],
     cover: { img: 'cover', box: [R.plate[0], R.plate[1], R.plate[2] - R.plate[0], R.plate[3] - R.plate[1]], hit: (px, py) => polyHit(R.coverPoly, px, py) },
     screws: R.screws.map(([x, y], i) => ({ cx: x, cy: y, w: 2 * R.screwR, r: R.screwR, img: `screw-${i}` })), bit: 'T', parkScrew: 'side',
-    plate: { cx: 1280, cy: 607, w: 96 }, port: { cx: 1617, cy: 455, d: 66 }, showPort: true, park: { x: 640, y: 104, s: 0.8 },   // 연 덮개는 팔 위쪽 빈 작업판에 크게 내려놓음
+    plate: { cx: 1280, cy: 607, w: 96 }, port: { cx: 1617, cy: 455, d: 66 }, showPort: true, park: { x: 640, y: 150, s: 0.8 },   // 연 덮개는 팔 위쪽 빈 작업판에 크게 내려놓음
     revs: REVS_ARM, rustSlot: 'motor',
     problems: JOBS.problems.map((x, i) => ({ ...x, set: ARM_SET[i] })), requests: JOBS.requests },
   eye: { id: 'eye', model: 'EY-3', label: '의안', whole: '눈', slots: E.slots, rects: { ...E.slotRects, lens: LENS_RECT }, openImg: 'eye-open', holePre: 'eye-empty-', overlayOnly: ['lens'],   // 렌즈·센서는 열린 그림에서 빼고 늘 덧그림
@@ -298,7 +312,7 @@ const KINDS = {
     problems: JOBS.eye.problems.map((x, i) => ({ ...x, set: EYE_SET[i] })), requests: JOBS.eye.requests },
 };
 function applyKind(id) {
-  C = KINDS[id]; SLOTS = C.slots; REVS = C.revs; PROBLEMS = C.problems; REQUESTS = C.requests;
+  C = KINDS[id]; document.body.classList.toggle('eye', id === 'eye'); SLOTS = C.slots; REVS = C.revs; PROBLEMS = C.problems; REQUESTS = C.requests;
   Object.assign($('armO').style, { left: AX + 'px', top: AY + 'px', width: R.src[0] * K + 'px', height: R.src[1] * K + 'px' }); $('armO').src = `v3/repair/${C.openImg}.png`;
   const [bx, by, bw] = C.cover.box, [px0, py0] = S(bx, by);
   coverHome = { x: px0, y: py0 }; coverPark = { x: C.park.x, y: C.park.y }; PARK_S = C.park.s; PLATE = C.plate; PORT = C.port;
@@ -417,6 +431,7 @@ function cell(side, row, col, html, cls = '') {
 }
 for (const [revK, rv] of Object.entries(REVS_ARM)) { const [x0, y0, x1, y1] = TABS[rv.tab]; const d = document.createElement('div'); d.className = 'tab'; d.id = 'tab' + revK;
   Object.assign(d.style, { left: x0 * MS - 2 + 'px', top: y0 * MS + 'px', width: (x1 - x0) * MS + 6 + 'px', height: (y1 - y0) * MS + 'px' });
+  d.innerHTML = `<span class="rl">${revK}</span>`;   // 12-02: 탭에 개정판 글자(색만 보고는 몰라서 찍어야 했음)
   d.onclick = e => { e.stopPropagation(); openPage(st.page === revK ? null : revK); }; $('manual').appendChild(d); }
 function bigManual(on) { $('manual').classList.toggle('big', on); $('veil2').style.display = on ? 'block' : 'none'; }
 $('manual').addEventListener('click', e => { if (!e.target.classList.contains('tab')) { e.stopPropagation(); bigManual(!$('manual').classList.contains('big')); } });
@@ -484,7 +499,16 @@ function slotAt(x, y) { for (const sl of [...SLOTS].reverse()) { const [x0, y0, 
 function inBox(x, y, [a, b, c, d]) { return x >= a && x <= c && y >= b && y <= d; }
 // 덮개 누르는 범위 = 덮개 윤곽 다각형(cover-guide-02). 그림 픽셀을 읽으면 file://에서 막혀서 좌표로 판정
 function onPlate(x, y) { return C.cover.hit((x - AX) / K, (y - AY) / K); }
-function onPort(x, y) { const [a, b] = S(PORT.cx, PORT.cy); return Math.hypot(x - a, y - b) < PORT.d * K * 0.7; }
+// 12-02: 의안 포트는 덮개 위에 있어, 덮개를 내려놓으면 포트도 내려놓은 덮개를 따라간다(탐침이 열린 안쪽에 떠 있던 문제)
+const portOnCover = () => C.id === 'eye' && st && st.open;
+function portXY() { const [a, b] = S(PORT.cx, PORT.cy); if (!portOnCover()) return [a, b]; return [coverPark.x + (a - coverHome.x) * PARK_S, coverPark.y + (b - coverHome.y) * PARK_S]; }
+function onPort(x, y) { const [a, b] = portXY(); return Math.hypot(x - a, y - b) < PORT.d * K * (portOnCover() ? PARK_S : 1) * 0.7; }
+function syncPortHint() {                                      // 측정기를 들었고 아직 안 꽂았으면 포트 자리를 비춘다
+  const h = $('portHint'), on = st && tool === 'meter' && st.meterTarget !== 'port' && !st.done && st.side === 'back' && !st.flipping;
+  if (!on) { h.style.display = 'none'; return; }
+  const [x, y] = portXY(), d = PORT.d * K * (portOnCover() ? PARK_S : 1) + 18; Object.assign(h.style, { display: 'block', left: x - d / 2 + 'px', top: y - d / 2 + 'px', width: d + 'px', height: d + 'px' }); }
+function hideProbes() { for (const c of ['R', 'B']) { $('pr' + c).style.display = 'none'; $('cb' + c).removeAttribute('d'); } }   // 그림만 숨김(측정값은 유지)
+function reseatProbes() { if (st && st.meterTarget === 'port') probeTo(...portXY()); }   // 포트가 옮겨 가면 탐침도 따라 꽂힌다(다시 재는 값은 받지 않는다)
 function onParked(x, y) { const w = C.cover.box[2] * K * PARK_S, h = C.cover.box[3] * K * PARK_S; return inBox(x, y, [coverPark.x, coverPark.y, coverPark.x + w, coverPark.y + h]); }
 
 /* ── 공구 받침: 그림 + 이름. 드라이버는 누르면 비트 셋 중 고름 ── */
@@ -515,13 +539,14 @@ function setTool(t) {
   if (t !== 'tweezers' && st) { st.picked = null; renderBox(); }
   if (t !== 'driver') $('bits').style.display = 'none';
   if (t === 'loupe') syncMag();
+  syncPortHint();
 }
 
 /* 인내·돈 */
 function say(t) { $('msg').textContent = t; }
 function status() {
   $('status').innerHTML = `손님 인내 <span class="pt">${'●'.repeat(Math.max(0, st.patience))}${'○'.repeat(Math.max(0, 6 - st.patience))}</span><br>${EMBED ? `서랍 ${STOCK.length}/${CAP}칸` : `쓴 재고 ₩${st.spent}`}`
-    + (st.cz ? '' : `<br>다시 고장 날 확률 <b style="color:${riskAll() >= 0.15 ? 'var(--bad, #e06060)' : 'inherit'}">${pct(riskAll())}</b>`);
+    + (st.cz ? '' : `<br>이대로 보내면 다시 고장 날 확률 <b style="color:${riskAll() >= 0.15 ? 'var(--bad, #e06060)' : 'inherit'}">${pct(riskAll())}</b>`);
   calc(st.cz && (st.cz.hover || st.cz.picked)); }
 /* 설계 계산판(11-27): 지금 팔 → 이 부착물을 달면. 부착물 위에 마우스를 올리거나 고르면 바뀔 값이 미리 보인다.
    안쪽 부품 값은 측정기로 잰 것만 보인다(재는 일은 그대로 남긴다). */
@@ -600,7 +625,9 @@ function renderBox() {
   const tin = $('trayin'); tin.innerHTML = '';
   if (!items.length) { const e = document.createElement('div'); e.className = 'empty'; e.textContent = '이 칸은 비었다'; box.appendChild(e); }
   if (pages > 1) { const g = document.createElement('div'); g.className = 'pg'; g.textContent = `넘기기 ▶ ${st.boxPage + 1}/${pages}`; g.onclick = e => { e.stopPropagation(); st.boxPage++; renderBox(); }; box.appendChild(g); }
-  const h = document.createElement('div'); h.className = 'hint'; h.textContent = st.picked ? `${st.picked.model} 고름 → 핀셋으로 빈 칸을 누른다` : '부품을 골라 핀셋으로 빈 칸에'; box.appendChild(h);
+  const h = document.createElement('div'); h.className = 'hint'; h.textContent = st.picked ? `${st.picked.model} 고름 → 핀셋으로 빈 칸을 누른다` : '부품을 골라 핀셋으로 빈 칸에';
+  if (!items.length && EMBED && st.boxTab !== 'cust') { h.textContent = `서랍에 ${NAME[st.boxTab]}${eul(NAME[st.boxTab]) === '을' ? '이' : '가'} 없다. ← 가게로 나가 금전 등록기 장부의 '서랍 · 주문'에서 긴급 주문(값 +50%)하고 다시 작업판을 누른다.`; h.style.color = '#ffcf8a'; h.style.opacity = 1; h.style.top = '44px'; h.style.fontSize = '15px'; }   // 12-02 본인 결정: 막힐 때 길 안내
+  box.appendChild(h);
   items.slice(st.boxPage * 4, st.boxPage * 4 + 4).forEach((p, i) => {
     const c = document.createElement('div'); c.className = 'cell' + (st.picked === p ? ' picked' : ''); c.style.left = CELLX[i] + 'px'; c.style.width = CELLW[i] + 'px';
     const v = Math.round(val(p));
@@ -622,7 +649,8 @@ function renderShelf() {                                      // 진열장의 �
   items.slice(st.boxPage * 4, st.boxPage * 4 + 4).forEach((x, i) => {
     const c = document.createElement('div'); c.className = 'cell' + (st.cz.picked === x.id ? ' picked' : ''); c.style.left = CELLX[i] + 'px'; c.style.width = CELLW[i] + 'px';
     const on = Object.values(st.cz.att).includes(x.id);
-    c.innerHTML = `<div class="tg at"><b>${x.name}</b><span class="${x.grade === 'corp' ? 'g1' : 'g2'}">${x.grade === 'corp' ? '기업' : '골목'}${x.net ? '·회선' : ''}</span> ₩${x.price}<br>${A.SPOTS[x.spot].name}${spotOpen(x.spot) ? '' : ' <span class="lk">닫힘</span>'} · ${x.tags.map(t => A.TAGS[t]).join('·') || '—'}<br>${ld(x)}${on ? '<br><b style="color:#1f6a3f">달림</b>' : ''}</div>`;
+    const ic = (window.ATTACH_IMG || {})[x.img || x.id], icon = ic && !ic.patch ? `<img class="ic" src="v3/attach/${x.img || x.id}.png" alt="">` : '';   // 12-02: 카드에 부착물 그림(패치형은 팔 전체 그림이라 뺌)
+    c.innerHTML = `<div class="tg at">${icon}<b>${x.name}</b><span class="${x.grade === 'corp' ? 'g1' : 'g2'}">${x.grade === 'corp' ? '기업' : '골목'}${x.net ? '·회선' : ''}</span> ₩${x.price}<br>${A.SPOTS[x.spot].name}${spotOpen(x.spot) ? '' : ' <span class="lk">닫힘</span>'} · ${x.tags.map(t => A.TAGS[t]).join('·') || '—'}<br>${ld(x)}${on ? '<br><b style="color:#1f6a3f">달림</b>' : ''}</div>`;
     c.onmouseenter = () => { st.cz.hover = x.id; calc(x.id); }; c.onmouseleave = () => { st.cz.hover = null; calc(st.cz.picked); };
     c.oncontextmenu = e => { e.preventDefault(); e.stopPropagation(); const [px, py] = pos(e); card(x.id, px, py); };
     c.onclick = e => { e.stopPropagation(); st.cz.picked = st.cz.picked === x.id ? null : x.id; setTool(null); say(st.cz.picked ? x.desc : ''); renderBox(); renderAtt(); };
@@ -686,18 +714,19 @@ addEventListener('mouseup', () => { knobDrag = null; });
 for (const id of ['tools', 'bits', 'box']) { $(id).addEventListener('click', stop); }
 
 /* 입력 */
-let down = false, lx = 0, ly = 0;
+let down = false, lx = 0, ly = 0, dx0 = 0, dy0 = 0;   // dx0·dy0: 누른 곳(끌기와 누르기 구분)
 const pos = e => [(e.clientX - ox) / k, (e.clientY - oy) / k];
 scene.addEventListener('mousemove', e => {
   const [x, y] = pos(e);
   Object.assign($('held').style, { left: x + 18 + 'px', top: y + 18 + 'px' });
-  if (tool === 'loupe') moveMag(x, y);
+  if (tool === 'loupe') { const off = e.target.closest && e.target.closest('#manual,#meter,#tools,#box,#bits,#dialw,#result,#flipbtn,#cbtn,#toShop');   // 12-02: 지침서·측정기 위에서는 확대경을 치운다(기준값을 가렸음)
+    $('mag').style.display = off ? 'none' : 'block'; if (!off) moveMag(x, y); }
   if (down && tool === 'brush' && st.open) { const sl = dirtyAt(x, y) || slotAt(x, y), p = sl && st.arm[sl];
     if (p && !(p.dirt > 0) && p.orig && (p.scorch || p.bent || (p.cond < 0.62 && sl === C.rustSlot)) && $('msg').textContent === '') say(`${p.scorch ? '그을음' : p.bent ? '휜 자국' : '녹'}은 솔로 닦이지 않는다. 부품을 바꿔야 한다.`);   // 11-28 본인 "의안하는데 솔로 안닦이는 것도 있네?"
     if (p && p.dirt > 0) { p.dirt = Math.max(0, p.dirt - Math.hypot(x - lx, y - ly) / 800); const ov = $('dirt-' + sl); if (ov) ov.style.opacity = 0.85 * p.dirt; if (p.dirt === 0 && ov) ov.remove(); } }
   lx = x; ly = y;
 });
-scene.addEventListener('mousedown', e => { if (e.button === 0) { down = true; [lx, ly] = pos(e); } });
+scene.addEventListener('mousedown', e => { if (e.button === 0) { down = true; [lx, ly] = pos(e); [dx0, dy0] = [lx, ly]; } });
 addEventListener('mouseup', () => { if (down && tool === 'brush') syncMag(); down = false; });
 scene.addEventListener('contextmenu', e => { e.preventDefault(); const [x, y] = pos(e), sp = st && st.cz && spotAt(x, y);
   if (sp && st.cz.att[sp]) { card(st.cz.att[sp], x, y); return; } closeCard(); setTool(null); });
@@ -706,7 +735,10 @@ scene.addEventListener('click', e => {
   if (st.done || st.side === 'front') return;
   const [x, y] = pos(e);
   if (st.cz) { const sp = spotAt(x, y); if (sp && st.cz.picked) { attach(sp); return; } if (sp && st.cz.att[sp] && !tool) { detach(sp); return; } }
-  if (tool === 'meter' && onPort(x, y)) { if (st.meterTarget === 'port') { pullProbes(); return; } probeTo(...S(PORT.cx, PORT.cy), () => { measureCost(); meterShow('port'); }); return; }
+  if (tool === 'meter' && onPort(x, y)) { if (st.meterTarget === 'port') { say('이미 꽂혀 있다. 값은 저절로 바뀐다. 빼려면 탐침을 누른다.'); return; }   // 12-02: 다시 눌러도 빠지지 않게
+    probeTo(...portXY(), () => { measureCost(); meterShow('port'); syncPortHint(); }); return; }
+  if (tool === 'brush' && Math.hypot(x - dx0, y - dy0) < 6) { const bs = st.open && (dirtyAt(x, y) || slotAt(x, y));   // 12-02: 누르기만 하면 아무 일도 없어 효과가 없는 줄 알았음
+    if (bs && st.arm[bs] && st.arm[bs].dirt > 0) { say('솔은 누른 채로 문질러야 닦인다.'); return; } if (!st.open && onPlate(x, y)) { say('안쪽을 닦으려면 덮개부터 연다.'); return; } }
   const si = screwAt(x, y);
   if (si >= 0 && tool === 'driver' && !st.open) {
     if (!st.bit) { toggleBits(); return; }
@@ -719,11 +751,11 @@ scene.addEventListener('click', e => {
   if (!st.open && onPlate(x, y)) {
     if (!st.screws.every(s => s.out)) { say('나사가 남아 있다.'); return; }
     st.open = st.opened = true; $('inner').style.opacity = 1; placeCover(coverPark, PARK_S, -2);
-    say(''); renderScrews(); syncCustom(); setTimeout(syncMag, 600); return;
+    say(''); renderScrews(); syncCustom(); if (C.id === 'eye') { hideProbes(); setTimeout(() => { reseatProbes(); syncPortHint(); }, 560); } setTimeout(syncMag, 600); return;
   }
-  if (st.open && onParked(x, y)) {
+  if (st.open && !(tool === 'meter' && onPort(x, y)) && onParked(x, y)) {
     st.open = false; $('inner').style.opacity = 0; placeCover(coverHome);
-    $('dialw').style.display = 'none'; dialing = null; say(''); renderScrews(); syncCustom(); setTimeout(syncMag, 600); return;
+    $('dialw').style.display = 'none'; dialing = null; say(''); renderScrews(); syncCustom(); if (C.id === 'eye') { hideProbes(); setTimeout(() => { reseatProbes(); syncPortHint(); }, 560); } setTimeout(syncMag, 600); return;
   }
   const sl = st.open ? slotAt(x, y) : null;
   if (tool === 'meter' && sl) { say('측정기는 진단 포트에 꽂는다.'); return; }
@@ -801,13 +833,13 @@ function frontUpdate() {                                           // 앞면: �
 function swapSide(toFront, after) {                                // 눈을 뒤집는 연출: 가운데 축으로 납작해졌다가 반대 면이 펴진다
   st.flipping = true;
   const from = $(toFront ? 'armwrap' : 'frontwrap'), into = $(toFront ? 'frontwrap' : 'armwrap');
-  from.classList.add('sq');
+  from.classList.add('sq'); if (toFront) hideProbes(); $('portHint').style.display = 'none';   // 12-02: 앞면에는 포트가 없다(탐침이 눈동자에 꽂혀 보이던 문제)
   setTimeout(() => { from.style.display = 'none'; from.classList.remove('sq'); into.classList.add('sq'); into.style.display = 'block'; void into.offsetWidth; into.classList.remove('sq');
-    st.side = toFront ? 'front' : 'back'; if (toFront) frontUpdate(); st.flipping = false; syncSide(); setTimeout(syncMag, 250); if (after) setTimeout(after, 300); }, 260);
+    st.side = toFront ? 'front' : 'back'; if (toFront) frontUpdate(); st.flipping = false; syncSide(); syncPortHint(); setTimeout(syncMag, 250); if (after) setTimeout(after, 300); }, 260);
 }
 function flip() {                                                  // 앞면 → 뒷면(한 번만. 수리를 시작하면 되돌리지 않는다)
   if (!st || st.done || C.id !== 'eye' || st.flipping || st.side !== 'front') return;
-  setTool(null); say(''); swapSide(false, () => say('뒷면이다. 나사를 풀고 덮개를 연다.'));
+  say(''); swapSide(false, () => say('뒷면이다. 나사를 풀고 덮개를 연다.'));   // 12-02: 들고 있던 공구는 그대로 둔다
 }
 function runLight() {                                              // 시운전의 빛 시험: 조리개·초점·신호가 기준에 못 미치면 앞면 반응이 굼뜨거나 깜박인다
   const ir = st.arm.iris, f = st.arm.focus, sg = st.arm.signal, ratio = ir ? Math.min(1, val(ir) / req('iris')) : 0, img = $('irisImg'), badSig = !sg || val(sg) < req('signal');
@@ -861,9 +893,11 @@ function probeTo(x, y, done) {
   clearTimeout(probeTimer); probeTimer = setTimeout(() => { if (probeAnim) cancelAnimationFrame(probeAnim); probeAnim = null; step(t0 + dur); if (probeAnim) { cancelAnimationFrame(probeAnim); probeAnim = null; } SFX.play('beep'); if (done) done(); }, dur + 90);   // 끝나면 남은 움직임을 끊고 꽂힌 자리에 고정(두 번 꽂히는 움직임 방지)   // 움직임과 상관없이 시간이 되면 꽂힌 상태로 값 표시
 }
 function probeAt(el, done) { const r = el.getBoundingClientRect(); probeTo((r.left + r.width / 2 - ox) / k, (r.top + r.height / 2 - oy) / k, done); }
-function pullProbes() { for (const c of ['R', 'B']) { $('pr' + c).style.display = 'none'; $('cb' + c).removeAttribute('d'); } if (st) { st.meterTarget = null; } meterShow(null); }
-for (const c of ['R', 'B']) { const el = $('pr' + c); el.style.pointerEvents = 'auto'; el.style.cursor = 'pointer'; el.title = '눌러서 뗀다';
-  el.addEventListener('click', e => { e.stopPropagation(); pullProbes(); }); }
+function pullProbes() { hideProbes(); if (st) { st.meterTarget = null; } meterShow(null); syncPortHint(); }
+for (const c of ['R', 'B']) { const el = $('pr' + c); el.style.pointerEvents = 'auto'; el.style.cursor = 'pointer';   /* 12-02(외관): 기본 말풍선 대신 아래 안내 줄 */
+  el.addEventListener('click', e => { e.stopPropagation(); const [x, y] = pos(e);
+    if (tool === 'meter' && onPort(x, y)) { say('이미 꽂혀 있다. 값은 저절로 바뀐다. 빼려면 탐침 손잡이를 누른다.'); return; }   // 12-02: 포트를 다시 눌러도 빠지지 않게(포트 위 탐침이 누름을 받았음)
+    pullProbes(); }); }
 setInterval(meterRefresh, 250);
 $('meter').addEventListener('click', e => { e.stopPropagation(); setTool(tool === 'meter' ? null : 'meter'); });
 
@@ -873,16 +907,18 @@ window.__rv3 = { attach: (sp, id) => { st.cz.picked = id; attach(sp); }, detach,
 if (new URLSearchParams(location.search).get('guide') === '1' && !CUSTOM) (function () {
   // 11-28 본인 "수리파트도 안내할때 네모칸이나 다른 하이라이트로 여기를 봐야한다는걸 알려줘야 할듯": 단계마다 지금 눌러야 할 곳에 빛나는 네모를 씌운다.
   // 답(어느 부품이 고장인지)은 비추지 않는다. 도구를 아직 안 들었으면 도구를, 들었으면 쓸 곳을 비춘다
-  const el = id => $(id), scr = () => st.screws.map((x, i) => $('sc' + i)), port = () => { const [x, y] = S(PORT.cx, PORT.cy), d = PORT.d * K; return [x - d / 2, y - d / 2, d, d]; };
+  const el = id => $(id), scr = () => st.screws.map((x, i) => $('sc' + i)), port = () => { const [x, y] = portXY(), d = PORT.d * K; return [x - d / 2, y - d / 2, d, d]; };
+  const eye = C.id === 'eye';   // 12-02: 의안 첫 손님도 안내(포트가 덮개 가운데 점 다섯 개라 찾지 못했음)
   const G = [
-    ['측정기는 부품마다 지금 값을 재는 도구다. 아래 도구함에서 측정기를 들고, 의수의 진단 포트를 눌러 보자.', () => st.meterTarget === 'port', () => tool !== 'meter' ? [el('t-meter')] : [port()]],
-    ['오른쪽 위 정비 지침서는 부위마다 최소 기준을 적은 책이다. 의수 위 작은 명판에 적힌 rev를 확인하고, 색 탭을 눌러 같은 rev의 쪽을 펴 보자. 측정값이 기준보다 낮은 부위가 고장 난 곳이다.', () => st.page === st.revK, () => [...document.querySelectorAll('#manual .tab'), el('plate')]],
+    ...(eye ? [['의안은 앞면으로 놓여 있다. 고칠 부품은 뒷면 덮개 안에 있다. 왼쪽 위 단추를 눌러 뒤집어 보자.', () => st.side === 'back', () => [el('flipbtn')]]] : []),
+    [eye ? '측정기는 부품마다 지금 값을 재는 도구다. 측정기를 들고, 덮개 가운데 점 다섯 개(진단 포트)를 눌러 보자.' : '측정기는 부품마다 지금 값을 재는 도구다. 아래 도구함에서 측정기를 들고, 의수의 진단 포트를 눌러 보자.', () => st.meterTarget === 'port', () => tool !== 'meter' ? [el('t-meter')] : [port()]],
+    [`오른쪽 위 정비 지침서는 부위마다 최소 기준을 적은 책이다. 확대경으로 ${eye ? '컵 아래 테두리' : '의수 위'}의 작은 명판을 보고 rev를 읽은 뒤, 같은 글자의 탭을 눌러 쪽을 펴 보자. 측정값이 기준보다 낮은 부위가 고장 난 곳이다.${eye ? ' 열은 합계가 기준보다 높으면 안 된다.' : ''}`, () => st.page === st.revK, () => tool !== 'loupe' && st.page == null ? [el('t-loupe'), el('plate')] : [...document.querySelectorAll('#manual .tab'), el('plate')]],
     ['덮개는 나사 네 개로 잠겨 있다. 드라이버를 누르면 비트를 고를 수 있다. 나사 머리 모양에 맞는 비트로 나사를 모두 풀어 보자. (확대경으로 나사 머리를 볼 수 있다.)', () => st.screws.every(x => x.out),
       () => tool !== 'driver' ? [el('t-driver')] : !st.bit ? [el('bits')] : scr().filter((e, i) => !st.screws[i].out)],
     ['나사를 다 풀었다. 덮개를 눌러 열어 보자.', () => st.open, () => [el('cover')]],
-    ['안쪽 부품이 보인다. 값이 모자란 부품은 핀셋으로 빼고 부품함의 새 부품을 끼우자. 더러우면 솔로 닦고, 조금 모자라면 다이얼로 맞출 수 있다. 다 고쳤으면 내려 둔 덮개를 눌러 다시 닫아 보자.', () => st.opened && !st.open,
+    ['안쪽 부품이 보인다. 값이 모자란 부품은 핀셋으로 빼고 부품함의 새 부품을 끼우자. 더러우면 솔을 누른 채 문질러 닦고, 조금 모자라면 다이얼로 맞출 수 있다. 다 고쳤으면 내려 둔 덮개를 눌러 다시 닫아 보자.', () => st.opened && !st.open,
       () => [el('t-brush'), el('t-dial'), el('t-tweezers'), el('box'), el('cover')]],
-    ['나사를 다시 모두 조이면 시운전이 시작된다. 드라이버로 나사를 조여 보자.', () => st.done, () => tool !== 'driver' ? [el('t-driver')] : scr().filter((e, i) => st.screws[i].out)],
+    [eye ? '나사를 다시 모두 조이면 앞면으로 뒤집어 빛 시험(시운전)을 한다. 드라이버로 나사를 조여 보자.' : '나사를 다시 모두 조이면 시운전이 시작된다. 드라이버로 나사를 조여 보자.', () => st.done, () => tool !== 'driver' ? [el('t-driver')] : scr().filter((e, i) => st.screws[i].out)],
   ];
   const lay = document.createElement('div'); lay.id = 'rhl'; $('scene').appendChild(lay);
   let i = 0; const c = $('rcoach');

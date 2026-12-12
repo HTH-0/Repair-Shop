@@ -1845,3 +1845,85 @@ DO NOT: draw any text, letters, numbers, logos or symbols on the sign or anywher
 
 **결과(11-29, `generated/10A-title-sign-01.png`): 적용.** 1536x1024 마젠타 바탕, 빈 앞면, 시안 네온 틀(오른쪽 아래 한 토막 꺼짐), 위 두 모서리 고정쇠, 왼쪽 위로 올라가는 케이블, 아래 테이프 조각. 글자 없음. `build_v3.py`의 `unmagenta`로 마젠타를 빼고 잘라 `prototype/v3/title-sign.png`(1432x710, 화면에는 1000x496). 앞면(네온 틀 안)은 화면 기준 x 40~961, y 271~444이고 그 안에 코드가 "Repair Shop"을 쓴다.
 
+### 8-47. 손등 작업등 다시 (2026-12-02, 요청 전)
+
+**왜:** 12-02 Claude 시험에서 손등 작업등(8-39의 1번)이 팔 위에서 노란 네모로만 보였다. 본인 "작업등 그림 다시 받게 요청문 줘". 원인: 판 전체를 평평한 노란 렌즈 하나가 차지해 등이라는 단서(반사판, 등 머리, 받침)가 없고, 게임 크기(약 109x98)로 줄이면 노란 사각형만 남는다.
+**첨부:** (1) `generated/9A-arm-open-01.png`(그림체) (2) `generated/9Z-attach-small-01.png`(지금 시트, 1번이 바꿀 작업등). **저장:** `generated/9Z-attach-lamp-02.png`. 받으면 Claude가 `build_attach.py` 방식(마젠타 빼기 → 게임 크기로 줄이기 → 외곽선 2px 의수 남색 → 금속색 맞춤)으로 `prototype/v3/attach/lamp.png`를 바꾸고 `attach_preview.py`로 팔 위 첫인상을 확인한다.
+```
+Do not search the web; generate the image directly.
+
+Redraw ONE add-on part for a cybernetic forearm. I attach two pictures:
+(1) "STYLE BIBLE": the cybernetic forearm. Match its style exactly: smooth faceted chrome in silver-lavender gray, one even thin dark navy outline (about 3 px), a few brass accents, near-black recesses, flat color with ONE hard-edged shadow tone, light from the upper left.
+(2) "OLD SHEET": part 1 there (top left, the square box with a flat yellow face) is the BACK-OF-HAND WORK LAMP I am replacing. It reads as a plain yellow square, not as a lamp. Do NOT copy it.
+
+THE PART: BACK-OF-HAND WORK LAMP, corporate make. It mounts on a small square socket plate on the back of a robot hand, seen from directly above.
+- A compact lamp HEAD on a short hinged bracket: the head is a rounded rectangle housing, slightly wider than tall, with a thick chrome bezel.
+- Inside the bezel: a recessed faceted silver REFLECTOR with a row of three small round pale-yellow LED lenses in it (not one big yellow face). The yellow covers at most one quarter of the part.
+- Behind the head: a few short cooling fins and the hinge knuckle with one brass pivot bolt.
+- A small square mounting foot with four tiny bolts under the hinge, one thin teal accent stripe (#3FA7B5) on the housing, and a short cable that runs from the head into the foot.
+- It must still read clearly as "a lamp" when shrunk to about 110 x 100 px: strong silhouette, big simple shapes, no fine clutter.
+
+FORMAT: canvas exactly 1024 x 1024 px, flat solid magenta #FF00FF background everywhere outside the part. The part is centered and about 640 px wide, footprint roughly 1.1 : 1 (wide : tall). Top-down view, no perspective tilt. No cast shadow on the background.
+
+Lamps are FLAT color with NO glow, NO halo, NO light beam, NO bloom.
+DO NOT: draw the forearm or a hand; draw text, letters, numbers or logos; add a watermark; use gradients, glow, airbrush or soft shadows. Not pixel art: a clean illustration like the style bible.
+```
+확인할 것: ① 1024x1024, 바탕 전부 마젠타 ② 노란 부분이 4분의 1 이하, 반사판·LED 세 개·등 머리·받침이 보임 ③ 9A와 같은 외곽선·크롬·그림자 한 단계 ④ 빛 번짐·글자·손 없음 ⑤ 110x100으로 줄여도 등으로 읽힘(받으면 Claude가 줄여서 확인).
+
+
+**8-47 결과(12-02, `generated/9Z-attach-lamp-02.png`): 불합격(비율).** 1254x1254, 바탕 순수 마젠타(G ≤ 13), 노랑 1.9%, LED 세 개·반사판·냉각핀·황동 볼트·청록 줄 있음, 빛 번짐 없음. 그러나 등 머리 → 핀 → 경첩 → 받침이 옆으로 늘어서 **2.34:1**(요청 1.1:1). 손등 자리(124x110)에 넣으면 110x50 띠가 된다. Claude가 등 머리만 잘라 쓰는 안을 냈으나 본인 "임의로 자르지말고 해당부분 요청문을 다시 줘" → 8-48. 디자인(LED 세 개, 반사판, 테두리)은 살린다.
+
+### 8-48. 손등 작업등 다시 2: 칸 안에 (2026-12-02, 요청 전)
+
+**바꾼 점:** 크기를 글로만 말해 비율이 틀어졌으므로 8-39처럼 회색 칸 설계도 `layouts/lamp-guide-01.png`(1024x1024, 칸 680x616 = 손등 자리 비율 1.1)를 붙인다. 위에서 보면 받침·경첩은 등 머리 **밑에 숨는다**고 못박고, 옆으로 늘어놓지 말라고 한다. 8-47 그림을 "디자인은 이대로"로 붙인다. 외곽선 색을 의수 남색으로 지정.
+**첨부:** (1) `generated/9A-arm-open-01.png` (2) `generated/9Z-attach-lamp-02.png`(디자인 참고) (3) `layouts/lamp-guide-01.png`(칸). **저장:** `generated/9Z-attach-lamp-03.png`.
+```
+Do not search the web; generate the image directly.
+
+Redraw ONE add-on part. I attach three pictures:
+(1) "STYLE BIBLE": the cybernetic forearm. Match its style exactly: smooth faceted chrome in silver-lavender gray, one even thin dark NAVY outline (about 3 px, color close to #1B2230, not black), a few brass accents, near-black recesses, flat color with ONE hard-edged shadow tone, light from the upper left.
+(2) "DESIGN": the work lamp you drew last time. Keep this design: the thick chrome bezel, the recessed faceted silver reflector, the row of three small round pale-yellow LED lenses, the thin teal stripe (#3FA7B5) on the top edge, the cooling fins, the brass pivot bolt. The only problem was the LAYOUT: lamp head, fins, hinge and mounting plate were laid out side by side, so the part became a long strip (about 2.3 : 1). That does not fit.
+(3) "TEMPLATE": one gray rounded block on magenta. The whole part must fill this block (touch or nearly touch all four sides) and stay inside it. The block is 680 x 616 px, about 1.1 : 1.
+
+THE PART: BACK-OF-HAND WORK LAMP, seen from DIRECTLY ABOVE, as it sits on the back of a robot hand.
+- Seen from above, the mounting plate and the hinge are UNDERNEATH the lamp head and hidden by it. Do NOT draw them beside the head.
+- The lamp head (bezel + reflector + three LEDs) fills most of the block, about 80 % of its width.
+- The cooling fins show only as a short row of fins along ONE side edge of the head (the right side), inside the block.
+- Only small hints of what is underneath may peek out: two corners of the mounting plate with one tiny bolt each, and the brass pivot bolt at one side. A short cable may curl out by at most 40 px, still inside the block.
+- It must read as "a lamp" when shrunk to about 110 x 100 px: big simple shapes.
+
+FORMAT: canvas exactly 1024 x 1024 px, flat solid magenta #FF00FF everywhere outside the part. Top-down view, no perspective tilt. No cast shadow on the background. Do not leave any of the gray template visible.
+
+Lamps are FLAT color with NO glow, NO halo, NO light beam, NO bloom.
+DO NOT: draw the forearm or a hand; lay the parts out side by side; draw text, letters, numbers or logos; add a watermark; use gradients, glow, airbrush or soft shadows. Not pixel art: a clean illustration like the style bible.
+```
+확인할 것: ① 1024x1024, 바탕 마젠타, 회색 칸 안 남음 ② **비율 1.0~1.25**, 칸을 채움 ③ 등 머리가 폭의 약 80%, 받침·경첩은 머리 밑(옆으로 안 늘어섬) ④ 8-47의 디자인(LED 셋, 반사판, 청록 줄) 유지 ⑤ 외곽선이 남색 쪽, 빛 번짐·글자·손 없음. 받으면 Claude가 숫자로 재고 팔 위에 달아 지금 것과 비교.
+
+**8-48 결과(12-02, `generated/9Z-attach-lamp-03.png`): 채택(본인 "이대로 넣고").** 1254x1254 마젠타 바탕, 회색 칸 안 남음, 등 머리가 폭의 92%·받침은 네 귀퉁이 볼트만, LED 셋·반사판·청록 줄 유지, 노랑 3%. 비율은 1.49로 기준(1.0~1.25)을 넘음(오른쪽 핀·황동 볼트가 튀어나옴), 외곽선은 거의 검정(16,14,21). 자르지 않고 통째로 `build_attach.py`의 `finish`(손등 자리 크기로 줄이기, 바깥 외곽선 2px 의수 남색, 금속색 맞춤) → `prototype/v3/attach/lamp.png` 110x76. 팔 위에서 LED 세 개짜리 작업등으로 읽힘.
+
+### 8-49. 유리 진열장 안을 부착물로 (2026-12-02, 취소: 본인 "그냥 진열장 그대로 두자")
+
+**왜:** 12-02 Claude 시험에서 아래 유리 진열장 그림(쟁반 여섯: 의안 눈알, 손가락 둘, 귀, 칩 둘)이 게임과 따로 놀았다. 게임에 손가락·귀 부품은 없고, 진열장을 누르면 커스터마이징(부착물)이 열리는데 부착물은 그림에 없다. 본인 결정 "부착물 진열": **진열장 = 손님에게 파는 부착물, 서랍 = 안 보이는 부품 창고(장부).** 기능은 그대로 두고 그림만 바꾼다.
+**방식:** 8-40 손끝 캡처럼 바탕 장면을 통째로 붙이고 진열장 쟁반 안만 바꿔 받는다. 받으면 Claude가 `build_patch.py` 방식(정렬 → 진열장 칸 안의 차이만 → 경계 부드럽게)으로 지금 `shop.png`에 쟁반 안만 옮긴다. 쟁반 배치: 왼쪽 넷 = 기업 규격품, 오른쪽 둘 = 뒷골목 물건(골목 부착물은 15일부터 들어오므로, 나중에 그 전에는 오른쪽 두 칸을 코드로 어떻게 보일지 정한다).
+**첨부(새 ChatGPT 대화, 첨부 먼저):** (1) `generated/7A-shop-01.png`(바탕, 그대로 둘 장면) (2) `generated/9Z-attach-long-01.png` (3) `generated/9Z-attach-small-01.png` (4) `generated/9Z-attach-sub-01.png` (5) `generated/9Z-attach-lamp-03.png`(2~5는 부착물 디자인). **저장:** `generated/7A-shop-case-01.png`.
+```
+Do not search the web; generate the image directly.
+
+I attach five pictures.
+(1) "SHOP": a game background. Keep EVERYTHING in it exactly as it is (same size, camera, layout, colors, line style, flat magenta opening), EXCEPT the contents of the six trays inside the glass display case at the bottom.
+(2)-(5) "ADD-ONS": add-on parts for cybernetic arms, drawn as separate pieces. These are the goods this shop sells. Copy their designs.
+
+CHANGE ONLY THIS: empty the six trays (remove all the eyeballs, fingers, ears and chips) and lay these add-ons on them instead, small, lying flat, seen from the same angle as the trays, each one fully inside its tray:
+- Tray 1 (far left): the back-of-hand WORK LAMP with three small LEDs (picture 5) and the back-of-hand BRACE plate.
+- Tray 2: the long HYDRAULIC ASSIST strut and the plain slotted RAIL MOUNT, side by side.
+- Tray 3: the curved ARMOR PLATE segment.
+- Tray 4: the CERTIFIED LINK CONNECTOR, the block of HEAT SINK FINS and the small LOAD SENSOR.
+- Tray 5: the scavenged RAIL FLOODLIGHT bar and three FINGERTIP LIGHT CAPS.
+- Tray 6 (far right): the NEON TRIM strip (pink and cyan tubes), the WARNING BEACON, the boxy SIGNAL RECEIVER with its stubby antenna, and the SPIKES.
+Trays 1-4 look tidy (clean chrome, teal accents). Trays 5-6 look rougher (rust-red plates, tape) but still neatly placed.
+Keep the small blank price card on each tray, blank. Keep the glass, the shelves and the case frame unchanged.
+
+Style: exactly the style of picture (1): one thin consistent line, flat colors, one hard shadow tone. Parts are small but readable by their shape. The neon tubes and lamps are flat colors: NO glow, NO light, NO reflections on the glass.
+DO NOT: change or move anything outside the six trays; draw hands or a customer; draw text, letters, numbers or logos; add a watermark.
+```
+확인할 것: ① 크기·구도가 7A와 같음(진열장 밖은 겹쳐 보면 0~2px 차이) ② 쟁반 여섯에 눈알·손가락·귀·칩이 하나도 없음 ③ 부착물이 첨부 디자인으로 알아볼 만함(작업등 LED 셋, 유압 보조대 피스톤, 방호판 곡면, 네온 분홍·청록) ④ 왼쪽 넷 깔끔/오른쪽 둘 거침 ⑤ 빛 번짐·글자 없음, 가격표 빈 채로. 진열장 밖이 많이 바뀌어도 쟁반 안만 옮겨 쓰므로 괜찮지만, 쟁반 자리·원근이 바뀌면 다시 요청.

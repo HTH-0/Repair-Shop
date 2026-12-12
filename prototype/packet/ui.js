@@ -93,8 +93,11 @@
   function addFilter(expr) { const cur = $('fin').value.trim(); setFilter(!cur ? expr : (/\|\|/.test(cur) ? `(${cur}) && ${expr}` : `${cur} && ${expr}`)); }
   const CHIPS = [['tcp', 'tcp'], ['udp', 'udp'], ['icmp', 'icmp'], ['dns', 'dns'], ['ntp', 'ntp'], ['tls', 'tls'], ['http', 'http'], ['연결 시도(SYN)', 'tcp.flags.syn == 1 && tcp.flags.ack == 0'], ['거부(RST)', 'tcp.flags.rst == 1'], ['중계소 밖에서 온 것', 'ip.src != 10.7.0.0/16']];
   function renderChips() {
-    $('chips').innerHTML = '<span class="hint" title="버튼은 필터 문장을 만들어 입력줄에 넣는다">빠른 필터</span>' + CHIPS.map(([l, e], i) => `<button class="chip" data-i="${i}" title="${esc(e)}">${esc(l)}</button>`).join('') + '<button class="chip x" id="fclr">필터 지우기</button><span id="rng"></span>';
-    $('chips').querySelectorAll('.chip[data-i]').forEach(b => b.onclick = () => addFilter(CHIPS[+b.dataset.i][1]));
+    $('chips').innerHTML = '<span class="hint" title="버튼은 필터 문장을 만들어 입력줄에 넣는다. 이미 필터가 있으면 && 로 더한다">빠른 필터 <small>(누를 때마다 더해짐)</small></span>' + CHIPS.map(([l, e], i) => `<button class="chip" data-i="${i}" title="${esc(e)}">${esc(l)}</button>`).join('') + '<button class="chip x" id="fclr">필터 지우기</button><span id="rng"></span>';
+    $('chips').querySelectorAll('.chip[data-i]').forEach(b => b.onclick = () => { const had = $('fin').value.trim(); addFilter(CHIPS[+b.dataset.i][1]);
+      $('sug').style.display = 'none';   // 빠른 필터를 눌렀을 때는 자동완성 상자를 띄우지 않는다(칩을 가렸음)
+      if (had && !view.length && $('fstat').className !== 'bad') $('fstat').insertAdjacentHTML('beforeend', ' <span style="color:#ffb36b">· 앞의 필터에 더해져 겹치는 게 없다. [필터 지우기] 뒤 다시 눌러 보자</span>');   // 12-02: 겹쳐서 0개가 된 걸 몰랐음
+    });
     $('fclr').onclick = () => { $('fin').value = ''; range = null; applyFilter('', false); };
   }
   function rangeChip() { const r = $('rng'); if (!r) return; r.innerHTML = range ? ` 보기 범위: D${Math.floor(range[0] / 24) + 1} ${String(range[0] % 24).padStart(2, '0')}시 ~ D${Math.floor(range[1] / 24) + 1} ${String(range[1] % 24).padStart(2, '0')}시 <button class="chip x" id="rclr">범위 해제</button>` : ''; if (range) $('rclr').onclick = () => { range = null; recompute(); }; }
@@ -235,7 +238,35 @@
     $('rv').innerHTML = '<option value="">— 판정 고르기 —</option>' + G.VERDICTS.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('');
     $('ra').innerHTML = '<option value="">— 조치 고르기 —</option>' + G.ACTIONS.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('');
     $('rip').value = ''; $('rt').textContent = '—';
+    fancySelect($('rv')); fancySelect($('ra'));
   }
+  /* 12-02(외관): 브라우저 기본 선택 상자 대신 진단서 종이 위에 펼쳐지는 목록. 값은 숨긴 <select>에 그대로 둔다(채점 코드는 그대로) */
+  function fancySelect(sel) {
+    const old = sel.parentElement.querySelector('.fsel'); if (old) old.remove();
+    sel.style.display = 'none';
+    const box = document.createElement('div'); box.className = 'fsel'; sel.after(box);
+    const draw = open => {
+      const cur = sel.options[sel.selectedIndex];
+      box.innerHTML = `<div class="fv${sel.value ? '' : ' ph'}">${esc(cur ? cur.text : '')}<span class="ar">${open ? '▴' : '▾'}</span></div>`
+        + (open ? `<div class="fl">${[...sel.options].filter(o => o.value).map(o => `<div class="fo${o.value === sel.value ? ' on' : ''}" data-v="${o.value}">${esc(o.text)}</div>`).join('')}</div>` : '');
+      box.classList.toggle('open', open);
+      box.querySelectorAll('.fo').forEach(o => o.onclick = e => { e.stopPropagation(); sel.value = o.dataset.v; sel.dispatchEvent(new Event('change', { bubbles: true })); SFX.play('mark'); draw(false); });
+    };
+    box.onclick = e => { e.stopPropagation(); const open = !box.classList.contains('open'); document.querySelectorAll('.fsel.open').forEach(b => b !== box && b.click()); SFX.play('click'); draw(open); };
+    sel.addEventListener('change', () => draw(box.classList.contains('open')));
+    draw(false);
+  }
+  document.addEventListener('click', () => document.querySelectorAll('.fsel.open').forEach(b => b.click()));
+  /* 12-02(외관): 브라우저 기본 말풍선(title) 대신 게임식 말풍선. title은 처음 올릴 때 data-tip으로 옮긴다 */
+  (function gameTips() {
+    const tip = document.createElement('div'); tip.id = 'gtip'; document.body.appendChild(tip);
+    document.addEventListener('mouseover', e => { const el = e.target.closest && e.target.closest('[title],[data-tip]'); if (!el) { tip.style.display = 'none'; return; }
+      if (el.hasAttribute('title')) { el.dataset.tip = el.getAttribute('title'); el.removeAttribute('title'); }
+      if (!el.dataset.tip) { tip.style.display = 'none'; return; } tip.textContent = el.dataset.tip; tip.style.display = 'block'; });
+    document.addEventListener('mousemove', e => { if (tip.style.display !== 'block') return; const w = tip.offsetWidth, h = tip.offsetHeight;
+      tip.style.left = Math.min(innerWidth - w - 8, e.clientX + 14) + 'px'; tip.style.top = (e.clientY + 18 + h > innerHeight ? e.clientY - h - 10 : e.clientY + 18) + 'px'; });
+    document.addEventListener('mousedown', () => { tip.style.display = 'none'; });
+  })();
   function submit() {
     const r = { verdict: $('rv').value, ip: $('rip').value.trim(), t: firstEv ? firstEv.t : null, action: $('ra').value };
     if (!r.verdict || !r.action) { $('rmsg').textContent = '판정과 조치를 골라야 제출할 수 있다.'; return; }
