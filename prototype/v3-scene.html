@@ -464,6 +464,8 @@ function cpMenu() {
   showChoices(opts);
 }
 /* 손님 그냥 보내기(11-29, 본인 "넘기기에 대한 대가를 만들어야함"): 일을 끝내지 않고 다음 손님을 부르거나 마감하면 그 손님 쪽 신뢰 −1, 소문 +1(다음 날 손님 −1). 항의 손님을 돌려보낼 때와 같은 대가 */
+const SIDE_NAME = { corp: '기업', alley: '골목' };
+const starTxt = side => { const v = CAL.stars(votes[side]); return v == null ? '★ —' : '★' + v.toFixed(1); };
 const jobSide = j => j.cp ? (j.cp.grade || CAL.sideOf(j.who)) : j.pk ? j.pk.grade : CAL.sideOf(j.who);
 function sendAway(then, quiet) {
   const j = job; if (!j || j.served) { if (then) then(); return; }
@@ -478,7 +480,7 @@ function askSend() {
   if (fresh && day === 1) { say('', '첫날은 손님 일을 끝까지 해 보자. 일을 마치면 다음 손님을 부를 수 있다.'); return; }
   if (!job.talked) { say('', '손님 말이 끝나면 그냥 보낼지 정할 수 있다.'); return; }
   say('', '아직 이 손님 일을 끝내지 않았다.');
-  showChoices([['이 손님을 그냥 보낸다 (소문이 돌고, 평판이 깎인다)', () => sendAway(() => { busy = false; nextCustomer(); })], ['아니, 마저 본다', () => askMenu()]]);
+  showChoices([[`이 손님을 그냥 보낸다 (${SIDE_NAME[jobSide(job)] || '그 손님'} 쪽 불만 1표, 내일 손님 1명 준다)`, () => sendAway(() => { busy = false; nextCustomer(); })], ['아니, 마저 본다', () => askMenu()]]);
 }
 function endTalk() { hideChoices(); clearTimeout(idleHide); idleHide = setTimeout(closeTalk, 3000); if (custToday >= cap) setTimeout(() => say('', '오늘 손님은 여기까지다. 금전 등록기(장부)에서 하루를 마감한다.'), 2600); }
 function askMenu() {
@@ -712,10 +714,11 @@ function showLedger(page) {
   let h = tabsHtml('book') + `<h2>${closable ? `${day}일차 마감` : `장부 · ${day}일차`}</h2><p>손님 ${custToday}/${cap} · 고침 <span class="ok">${today.fix}</span> · 못 고침 <span class="bad">${today.fail}</span>${today.pk ? ` · 기기 맡음 ${today.pk}` : ''}${closable && unseen > 0 ? ` · 그냥 보냄 ${unseen}` : ''}</p>`
     + `<p>오늘 번 돈 <b class="${today.net >= 0 ? 'ok' : 'bad'}">${sign(today.net)}</b> · 소지금 ₩${money.toLocaleString()}</p>`
     + `<p>${weekOf(day)}주차 ${day - (weekOf(day) - 1) * WEEK_DAYS}/${WEEK_DAYS}일 · 자리세 <b>₩${rent.toLocaleString()}</b> (${left === 1 ? '오늘 마감 때 납부' : `${left}일 뒤 납부`})${payDay && closable && money < rent ? ' <span class="bad">(모자란다)</span>' : ''}</p>`;
+  h += `<p>평판 · 기업 <b>${starTxt('corp')}</b> · 골목 <b>${starTxt('alley')}</b><br><small>35일이 끝나면 두 쪽 별점이 가게의 끝을 정한다. 기준은 ★4.0이다.</small></p>`;
   if (offers.length) h += `<p><small>상인 물건이 ${offers.length}개 남아 있다. 마감하면 가져간다. (서랍 · 주문 탭)</small></p>`;
   if (night.length) h += `<p>오늘 밤 분석할 기기 <b>${night.length}대</b> · 건당 ₩${NIGHT_FEE.toLocaleString()} (제출하면 받는다)</p>`;
   const pend = closable && job && !job.served, block = pend && fresh && day === 1;   // 지금 손님 일이 남았으면 마감 = 그냥 보냄(첫날 첫 판은 막음)
-  if (pend) h += `<p><span class="bad">${job.who}의 일을 아직 끝내지 않았다.</span> ${block ? '첫날은 끝까지 해 보자.' : '지금 마감하면 그냥 보낸 것으로 친다(소문이 돌고 평판이 깎인다).'}</p>`;
+  if (pend) h += `<p><span class="bad">${job.who}의 일을 아직 끝내지 않았다.</span> ${block ? '첫날은 끝까지 해 보자.' : `지금 마감하면 그냥 보낸 것으로 친다(${SIDE_NAME[jobSide(job)] || '그 손님'} 쪽 불만 1표, 내일 손님 1명 준다).`}</p>`;
   if (closable && !block) h += `<span class="btn" id="dayBtn">${pend ? '손님을 보내고 마감' : night.length ? '마감하고 밤 분석으로' : '하루 마감'}</span> <span class="btn" id="dayCancel">닫기</span>`;
   else if (block) h += `<span class="btn" id="dayCancel">닫기</span>`;
   else h += `<p><small>손님을 ${cap - custToday}명 더 받으면 하루를 마감할 수 있다.</small></p><span class="btn" id="dayCancel">닫기</span>`;

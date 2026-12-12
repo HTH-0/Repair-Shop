@@ -79,6 +79,7 @@
   };
   // 엔딩 고르기: 보증금을 냈는가 + 두 신뢰. campaign 6절 순서
   const ratio = v => v.g + v.b ? v.g / (v.g + v.b) : 0;          // 만족 비율(표가 없으면 0)
+  const stars = v => v.g + v.b ? 1 + 4 * ratio(v) : null;         // 화면에 보이는 별점: 만족 = 별 5, 불만 = 별 1의 평균. HI 75% = 별 4. 표가 없으면 null
   function ending(money, t) {
     const paid = money >= DEPOSIT, c = ratio(t.corp) >= HI, a = ratio(t.alley) >= HI;
     if (paid && c && a) return 'mine';
@@ -103,5 +104,5 @@
   // 손님 쪽(임시): 통신 손님은 기기 등급(기업망/뒷골목망), 수리·부착물 손님은 이 표. 단골 짝을 정하면 다시 본다
   const SIDE = { '야간 간호사': 'corp', '경호원': 'corp', '퇴역 군인': 'corp', '하역 반장': 'corp', '회사 도망자': 'alley' };
   const sideOf = who => SIDE[who] || 'alley';
-  window.CAL = { LAST, DEPOSIT, HI, LEAN, ratio, WEEKS, week, open, mix, EVENTS, EVENT_P, eventFor, NEWS, NOTICE, weekLine, ENDINGS, ending, sideOf, finalVariant, FINAL };
+  window.CAL = { LAST, DEPOSIT, HI, LEAN, ratio, stars, WEEKS, week, open, mix, EVENTS, EVENT_P, eventFor, NEWS, NOTICE, weekLine, ENDINGS, ending, sideOf, finalVariant, FINAL };
 })();
