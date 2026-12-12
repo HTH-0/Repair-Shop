@@ -1,4 +1,4 @@
-/* 시작 화면(11-29). 근거와 참고한 게임은 side-projects/title-screen.md. 글은 Claude 초안(본인 검토 전).
+/* 시작 화면(11-29). 근거와 참고한 게임은 archive/docs/title-screen.md. 글은 Claude 초안(본인 검토 전).
    흐름: (처음 켰을 때만) 설정 → 셔터 위 간판 + "아무 키나 누르세요" → 셔터가 반쯤 올라가고 메뉴 → 고르면 셔터가 다 올라가며 가게로.
    키보드(↑↓ ←→ Enter Esc)와 마우스 둘 다. 진행 기록(엔딩, 최고 기록)과 설정은 이 브라우저(localStorage)에만 남는다.
    쓰는 곳: v3-scene.html이 TITLE.init({...})을 부르고, 엔딩·접음 때 TITLE.record(...)를 부른다. */

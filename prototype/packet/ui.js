@@ -199,7 +199,7 @@
     });
     $('selbtns').innerHTML = `<button data-a="rip" title="진단서의 공격자 IP에 이 줄의 출발지를 적는다">→IP</button><button data-a="rt" title="진단서의 첫 증거 시각에 이 줄을 적는다">→시각</button><button data-a="mk">${marks.has(sel.no) ? '마크 해제' : '마크'}(M)</button><button data-a="src">출발지로 필터</button><button data-a="dst">목적지로 필터</button>` + (sel.sport ? '<button data-a="port">목적지 포트로 필터</button>' : '');
     $('selbtns').querySelectorAll('button').forEach(b => b.onclick = () => {
-      const a = b.dataset.a; if (a === 'rip') { $('rip').value = sel.src; b.textContent = '적었다 ✓'; } else if (a === 'rt') { firstEv = sel; $('rt').textContent = `${G.fmtTime(sel.t)} (No.${sel.no})`; b.textContent = '적었다 ✓'; } else if (a === 'mk') toggleMark(sel.no); else if (a === 'src') addFilter(`ip.src == ${sel.src}`); else if (a === 'dst') addFilter(`ip.dst == ${sel.dst}`); else if (a === 'port') addFilter(`${sel.transport}.dstport == ${sel.dport}`);
+      const a = b.dataset.a; if (a === 'rip') { if ($('rip').disabled) return; $('rip').value = sel.src; b.textContent = '적었다 ✓'; } else if (a === 'rt') { firstEv = sel; $('rt').textContent = `${G.fmtTime(sel.t)} (No.${sel.no})`; b.textContent = '적었다 ✓'; } else if (a === 'mk') toggleMark(sel.no); else if (a === 'src') addFilter(`ip.src == ${sel.src}`); else if (a === 'dst') addFilter(`ip.dst == ${sel.dst}`); else if (a === 'port') addFilter(`${sel.transport}.dstport == ${sel.dport}`);
     });
     bytes();
   }
@@ -239,6 +239,12 @@
     $('ra').innerHTML = '<option value="">— 조치 고르기 —</option>' + G.ACTIONS.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('');
     $('rip').value = ''; $('rt').textContent = '—';
     fancySelect($('rv')); fancySelect($('ra'));
+    $('rv').onchange = syncIp; syncIp();
+  }
+  function syncIp() {                                            // 12-12: 판정이 '이상 없음'이면 공격자도 없다 → IP 칸을 비우고 흐리게
+    const none = $('rv').value === 'normal'; if (none) $('rip').value = '';
+    $('rip').disabled = $('rpick').disabled = none; $('f2').style.opacity = none ? 0.4 : '';
+    $('rip').placeholder = none ? '이상 없음 · 공격자 없음' : '줄에서 고르거나 직접 적기';
   }
   /* 12-02(외관): 브라우저 기본 선택 상자 대신 진단서 종이 위에 펼쳐지는 목록. 값은 숨긴 <select>에 그대로 둔다(채점 코드는 그대로) */
   function fancySelect(sel) {
@@ -288,7 +294,7 @@
     }
     h += NIGHT ? '<span class="btn" id="mclose">다음 ▶</span>' : '<span class="btn" id="mnew">새 사건</span><span class="btn" id="mclose">닫기</span>';
     $('mbox').innerHTML = h; $('modal').style.display = 'block';
-    $('mclose').onclick = () => { $('modal').style.display = 'none'; if (EMBED) parent.postMessage({ type: 'packet-done', ok: res.all, full: res.full, seed: C.seed, kind: C.type, variant: T.variant || null, verdict: r.verdict, action: r.action }, '*'); }; if ($('mnew')) $('mnew').onclick = () => { $('modal').style.display = 'none'; newCase($('ctype').value, null); };
+    $('mclose').onclick = () => { $('modal').style.display = 'none'; if (EMBED) parent.postMessage({ type: 'packet-done', ok: res.all, full: res.full, timeHit: T.incStart != null && res.full, seed: C.seed, kind: C.type, variant: T.variant || null, verdict: r.verdict, action: r.action }, '*'); }; if ($('mnew')) $('mnew').onclick = () => { $('modal').style.display = 'none'; newCase($('ctype').value, null); };
     if ($('mhint')) $('mhint').onclick = () => { $('modal').style.display = 'none'; range = null; setFilter(T.hint); };
   }
 
@@ -332,7 +338,7 @@
     renderChips(); bindFilterInput(); bindOverview(); bindList();
     $('cnew').onclick = () => newCase($('ctype').value, $('cseed').value.trim() ? +$('cseed').value : null);
     $('cpcap').onclick = savePcap; $('rsub').onclick = submit;
-    $('rpick').onclick = () => { if (sel) $('rip').value = sel.src; };
+    $('rpick').onclick = () => { if (sel && !$('rip').disabled) $('rip').value = sel.src; };
     $('rtpick').onclick = () => { if (sel) { firstEv = sel; $('rt').textContent = `${G.fmtTime(sel.t)} (No.${sel.no})`; } };
     if (NIGHT) { $('cexam').checked = false; document.body.classList.add('night'); $('closebtn').textContent = '✕ 이 건은 넘기기'; }   // 밤: 정답을 바로 보여 주지 않는다(core 규칙), 튜토리얼 버튼은 CSS로 숨김
     const type = P0.get('type') || 'scan'; $('ctype').value = type;

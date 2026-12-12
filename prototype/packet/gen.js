@@ -15,7 +15,8 @@
     audit: { ip: '198.51.100.30', name: 'audit.hanul-corp.example' },   // 마지막 사건: 한울 회선관리국 점검 장비(통지서 라 항목)
   };
   const PORTS = [21, 22, 23, 25, 53, 80, 110, 135, 139, 443, 445, 3306, 3389, 9000];
-  const VERDICTS = [['normal', '이상 없음 (정상 트래픽)'], ['scan', '포트 스캔 (정찰만 당함)'], ['beacon', '비콘 (주기적 외부 접속)'], ['exfil', '정보 유출'], ['intrusion', '원격 침입']];
+  // 12-12: 판정은 사건이 있는 셋만 보인다. 비콘·원격 침입은 사건을 만들 때 다시 넣는다(확장): ['beacon', '비콘 (주기적 외부 접속)'], ['intrusion', '원격 침입']
+  const VERDICTS = [['normal', '이상 없음 (정상 트래픽)'], ['scan', '포트 스캔 (정찰만 당함)'], ['exfil', '정보 유출']];
   const ACTIONS = [['none', '아무것도 하지 않는다 (정상 확인)'], ['firewall', '방화벽 규칙을 추가해 접근을 막는다'], ['block', '해당 IP를 차단한다'], ['replace', '통신 모듈을 새로 교체한다'], ['cut', '회선을 끊는다']];
 
   function fmtTime(t) {
@@ -109,7 +110,7 @@
   }
   const hm = sec => `${String(Math.floor(sec / 3600)).padStart(2, '0')}:${String(Math.floor((sec % 3600) / 60)).padStart(2, '0')}`;
 
-  /* ── 사건 정의(11-28, 설계서 packet-cases.md): 사건마다 pre(배경을 바꿀 값, 선택) → build(진실) → statement(손님 진술).
+  /* ── 사건 정의(11-28, 설계서 archive/docs/packet-cases.md): 사건마다 pre(배경을 바꿀 값, 선택) → build(진실) → statement(손님 진술).
      기존 scan·normal은 난수를 부르는 순서를 그대로 두어 같은 시드가 같은 사건을 만든다. ── */
   const CASES = {
     scan: {
@@ -120,7 +121,7 @@
         const att = { ip: `203.0.113.${10 + Math.floor(R() * 60)}`, ttl: 49 }, spread = !!o.spread, gapf = spread ? () => 25 + R() * 30 : () => 0.015 + R() * 0.2;
         const pk = scan(sink, R, start, att, { ip: dev.ip, ttl: 64 }, ports, open, gapf);
         let end = Math.max(...pk.map(p => p.t));
-        // 사건 A(11-28, 설계서 packet-cases.md): 열린 포트가 있으면 스캔 뒤 그 포트로 한 번 끝까지 연결을 맺고 바로 끊는다(확인 접속). 정답 조치는 통신 모듈 교체, 방화벽·차단은 부분 정답
+        // 사건 A(11-28, 설계서 archive/docs/packet-cases.md): 열린 포트가 있으면 스캔 뒤 그 포트로 한 번 끝까지 연결을 맺고 바로 끊는다(확인 접속). 정답 조치는 통신 모듈 교체, 방화벽·차단은 부분 정답
         if (open.length) { const f = new Flow(sink, R, end + 30 + R() * 120, { ip: att.ip, port: eph(R), ttl: att.ttl }, { ip: dev.ip, port: open[0], ttl: 64 }), from = sink.length;
           f.handshake(0.04 + R() * 0.02).gap(0.3 + R() * 0.5).pkt('a', { rst: 1, ack: 1 }); pk.push(...sink.slice(from)); end = f.t; }
         const why = 'tcp.flags.syn == 1 && tcp.flags.ack == 0 && ip.src != 10.7.0.0/16';
@@ -175,7 +176,7 @@
           ask: { when: '밤마다요. 자고 있을 때라 정확히는 몰라요.', part: '없어요. 회사 리스 그대로예요.', what: '낮에 창고 일 하고, 밤엔 자요.' } };
       },
     },
-    // 마지막 사건(35일 밤, 11-29, campaign.md 1절): 손님 기기가 아니라 중계소 자기 단말의 기록. 운영권을 노리는 누군가가 들여다봤나.
+    // 마지막 사건(35일 밤, 11-29, archive/docs/campaign.md 1절): 손님 기기가 아니라 중계소 자기 단말의 기록. 운영권을 노리는 누군가가 들여다봤나.
     // 세 변주 모두 관리국 점검(통지서 라 항목, 문서 번호 0735가 요청에 실림)이 배경에 있다. 점검만 있으면 정상(audit),
     // 그 위에 뒷골목망 스캔(probe), 또는 단말이 손님 장부를 구역 공용망의 낯선 중계소로 올림(leak). 어느 것이 나올지는 가게가 기운 쪽(scene이 o.variant로 정함)
     final: {
@@ -251,7 +252,7 @@
 
   function gradeReport(c, r) {
     const T = c.truth, res = { verdict: r.verdict === T.verdict, action: T.actions.includes(r.action), actionPartial: (T.partial || []).includes(r.action) };
-    res.ip = T.attackerIp == null ? !r.ip : r.ip === T.attackerIp;
+    res.ip = T.attackerIp == null ? true : r.ip === T.attackerIp;   // 12-12: 공격자가 없는 사건(정상)은 IP 칸을 보지 않는다(적어 두면 오답이 되던 것)
     res.time = T.incStart == null ? true : (r.t != null && Math.abs(r.t - T.incStart) <= 600);
     res.all = res.verdict && res.action && res.ip; res.full = res.all && res.time; return res;
   }

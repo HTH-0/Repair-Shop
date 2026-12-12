@@ -65,6 +65,7 @@ for (const v of ['audit', 'probe', 'leak']) for (let seed = 1; seed <= 15; seed+
   const au = m('ip.src == 198.51.100.30'); ok(au.length >= 10 && au.some(p => p.app === 'http' && p.meta.uri.includes('0735')), '관리국 점검(문서 번호 0735)');
   const hit = m(T.hint); ok(hit.length > 0, '정답 필터가 무언가를 보인다(final)');
   if (v === 'audit') { ok(G.gradeReport(c, { verdict: 'normal', ip: '', t: null, action: 'none' }).full, '점검 = 정상');
+    ok(G.gradeReport(c, { verdict: 'normal', ip: '198.51.100.30', t: null, action: 'none' }).full, '점검 = 정상(IP를 적어 두어도)');
     ok(!G.gradeReport(c, { verdict: 'intrusion', ip: '198.51.100.30', t: T.audits[0], action: 'block' }).all, '점검을 막으면 오답');
     ok(!m('tcp.len > 1000').length, '점검 변주에는 큰 업로드가 없다'); }
   if (v === 'probe') { const sc = hit.filter(p => p.src === T.attackerIp); ok(hit.every(p => p.src === T.attackerIp || p.src === '198.51.100.30') && new Set(sc.map(p => p.dport)).size === 8, '스캔 힌트 = 스캔 8포트 + 점검 SYN 2(함정)');

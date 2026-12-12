@@ -1,5 +1,5 @@
 /* 시작 화면(11-29, 본인 "콘솔게임처럼 만드는 걸 목표로 해서 여러 게임들을 참고해서 내 시작 화면을 다시 재구축해줘").
-   반쯤 내려온 셔터 위 네온 간판 → "아무 키나 누르세요" → 메뉴(왼쪽) + 설명판(오른쪽) + 키 안내. 근거와 참고는 side-projects/title-screen.md */
+   반쯤 내려온 셔터 위 네온 간판 → "아무 키나 누르세요" → 메뉴(왼쪽) + 설명판(오른쪽) + 키 안내. 근거와 참고는 archive/docs/title-screen.md */
 #title { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 70; font-family: var(--gothic); color: var(--hl);
          transition: transform 1.15s cubic-bezier(.55,.0,.3,1); user-select: none; }
 #title.up { transform: translateY(-104%); pointer-events: none; }

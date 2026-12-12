@@ -1,4 +1,4 @@
-"""35일 한 판 모의(11-29 값 설계). 수치 근거는 side-projects/economy.md.
+"""35일 한 판 모의(11-29 값 설계). 수치 근거는 archive/docs/economy.md.
 가정: 맞는 부품 평균 ₩136(part_cost.py), 수리의 7/8이 부품 교체, 떼어 낸 손님 부품 재사용으로 20% 절약,
 웃돈 평균 ₩45(인내 6에서 측정 3번), 수리 손님 29%가 기업 쪽(jobs.js 14명 중 4명), 통신 손님 50:50."""
 import random, statistics as st
@@ -75,7 +75,7 @@ if __name__ == '__main__':
         p = r['money'] >= D; c = r['net']['corp'] >= HI; a = r['net']['alley'] >= HI
         return 'mine' if p and c and a else 'line' if c and a else 'clean' if c else 'alley' if a else 'leave'
     report(CUR, end_cur, label='지금 값')
-    # 11-29 바꾼 값(economy.md 1절)
+    # 11-29 바꾼 값(archive/docs/economy.md 1절)
     NEW = dict(start=800 + 500 * 7, night=250, labor=250, rush=250, rent=lambda w: [800, 900, 1000, 1100, 1200][w - 1], failvote=True, living=500)
     def end_new(r, D=1200 * 52 / 10, HI=.75):
         p = r['money'] >= D; c = r['ratio']['corp'] >= HI; a = r['ratio']['alley'] >= HI

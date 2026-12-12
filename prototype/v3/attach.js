@@ -40,7 +40,7 @@ window.ATTACH = (() => {
     { id: 'spike', maker: '출처 불명',     name: '방호판 돌기',    spot: 'plateTop', grade: 'alley', tags: ['guard', 'style'], load: { motor: 2 },     heat: 0,    cost: 25,  price: 55,  net: false, desc: '겁을 주는 용도. 막는 힘은 방호판이 한다.' },
   ];
   // 손님 요청: 목적 태그(전부 채워야 함) + 예산(부착물 값 합 + 공임 이하). say = 손님 말(목적은 말하고 부품 이름은 말하지 않는다)
-  const LABOR = 250;   // 공임 = 공임 단위 1(11-29, economy.md: 수리 A급 일감·밤 분석료와 같은 '한 시간 공임'). 예산은 공임이 100 오른 만큼 같이 올렸다
+  const LABOR = 250;   // 공임 = 공임 단위 1(11-29, archive/docs/economy.md: 수리 A급 일감·밤 분석료와 같은 '한 시간 공임'). 예산은 공임이 100 오른 만큼 같이 올렸다
   const REQUESTS = [
     { tags: ['night', 'lift'], budget: 700, say: '야간 하역 일을 시작했어요. 어두운 데서도 손 주변이 보였으면 좋겠고, 무거운 짐을 들어도 손목이 버텼으면 해요.' },
     { tags: ['guard'],         budget: 520, say: '창고 경비를 서는데 팔로 막을 일이 자꾸 생겨요. 맞아도 버티게 해 주세요.' },

@@ -7,7 +7,7 @@
 <!--
   패킷 분석 화면(M1, 11-23). 수리 v3·가게 화면과 같은 말투: 1920x1080 무대 + 작업판 배경(mat.jpg), 슬레이트 바탕과 크림색 글씨, 둥근 반투명 패널,
   종이 서식(진단서). 가게 화면에서는 ?embed=1 로 iframe에 열고 닫을 때 packet-cancel / packet-done 메시지를 보낸다.
-  설계는 packet-game-core.md 1-2-4, 코드는 packet/ (build.js 바이트 조립, filter.js 필터, gen.js 사건 생성, ui.js 화면).
+  설계는 archive/docs/packet-game-core.md 1-2-4, 코드는 packet/ (build.js 바이트 조립, filter.js 필터, gen.js 사건 생성, ui.js 화면).
 -->
 <style>
   :root { --hl: #F4EFE4; --gothic: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; --mono: "D2Coding", "JetBrains Mono", Menlo, monospace;
@@ -157,7 +157,7 @@
     <div id="stitle">진단서<small id="hinfo">밤 분석</small></div>
     <div class="row" id="f1"><span class="lab">판정</span><select id="rv"></select></div>
     <div class="row" id="f2"><span class="lab">공격자 IP</span><input type="text" id="rip" placeholder="줄에서 고르거나 직접 적기"><button class="mini" id="rpick">줄에서</button></div>
-    <div class="row" id="f3"><span class="lab" title="첫 증거 시각">첫 증거</span><div id="rt">—</div><button class="mini" id="rtpick">줄에서</button></div>
+    <div class="row" id="f3"><span class="lab" title="첫 증거 시각 · 선택 칸이다. 맞히면 손님이 웃돈을 얹는다">첫 증거</span><div id="rt">—</div><button class="mini" id="rtpick">줄에서</button></div>
     <div class="row" id="f4"><span class="lab">조치</span><select id="ra"></select></div>
     <div id="stamp"><button id="rsub">제출</button><div id="rmsg"></div></div>
   </section>

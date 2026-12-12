@@ -1,5 +1,5 @@
 /* 부품 모델·가격·상인 규칙(11-21). 수리 화면(repair-v3.html)과 메인 화면(v3-scene.html)이 같이 쓴다. v3/repair/data.js(RV3) 다음에 불러온다.
-   상인 규칙은 본인이 정한 값(packet-game-core.md 1-4): 2일마다 상인이 랜덤 6개를 내놓고 필요한 것만 시세로 산다 + 긴급 주문(고르기, 시세 +50%, 3일에 한 번). 값은 플레이하며 조정한다. */
+   상인 규칙은 본인이 정한 값(archive/docs/packet-game-core.md 1-4): 2일마다 상인이 랜덤 6개를 내놓고 필요한 것만 시세로 산다 + 긴급 주문(고르기, 시세 +50%, 3일에 한 번). 값은 플레이하며 조정한다. */
 window.MERCH = (() => {
   const E = window.RV3.eye;
   const ARM_MODELS = {

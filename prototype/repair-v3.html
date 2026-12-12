@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>수리 v3 시제품</title>
 <!--
-  수리 v3 시제품 (11-19). 설계는 packet-game-core.md 1-2-3a, 재료는 art/tools/build_repair_v3.py → v3/repair/.
+  수리 v3 시제품 (11-19). 설계는 archive/docs/packet-game-core.md 1-2-3a, 재료는 art/tools/build_repair_v3.py → v3/repair/.
   팔: 바탕은 늘 열린 그림(9A-open), 그 위에 덮개(9A-closed-02에서 열린 그림과 다른 곳만 잘라 냄)를 얹고 치운다. 덮개 밖은 열고 닫아도 같다.
   흐름: 증상 듣기 → 확대경으로 명판 읽기(모델·개정판) → 정비 지침서에서 그 개정판 탭 펼치기(요구치)
         → 측정기: 진단 포트(팔 전체) / 모듈(덮개 연 뒤) / 부품함 가격표(재고) — 잴 때마다 손님 인내 1칸
@@ -22,7 +22,6 @@
     의안은 앞면에서 시작한다(증상 보기). 뒤집으면 뒷면 = 의수와 같은 흐름(덮개 + 나사 4개 + 모듈 4개).
     시운전은 다시 앞면으로 뒤집어 빛 시험을 보여 준 뒤 결과판이 뜬다(의수의 흔들림 자리).
     앞면에서 렌즈 선명이 모자라면 흐려 보이고, 빛 시험에서 조리개·초점·신호가 모자라면 굼뜨거나 깜박인다. 뒤집은 뒤에는 앞면으로 돌아오지 않는다.
-    둘째 모델 그림(9O)이 아직 없어 ready:false 모델은 첫째 모델 그림을 대신 쓴다.
 -->
 <style>
   :root { --hl: #F4EFE4; --gothic: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; --mono: "D2Coding", "JetBrains Mono", Menlo, monospace;
@@ -334,6 +333,7 @@ if (EMBED) { const sj = new URLSearchParams(location.search).get('stock'); if (s
 const CUSTOM = new URLSearchParams(location.search).get('mode') === 'custom', CQ = +(new URLSearchParams(location.search).get('cq') || 0), A = window.ATTACH;   // 커스터마이징 모드(진열장)
 const CORP_ONLY = new URLSearchParams(location.search).get('corp') === '1', SHELF = CORP_ONLY ? A.ITEMS.filter(x => x.grade === 'corp') : A.ITEMS;   // 11-29: 1~2주 진열장은 기업 규격품만
 if (CUSTOM) document.body.classList.add('custom');
+const RUSH = +(new URLSearchParams(location.search).get('rush') || 0);   // 12-12: 급한 손님 웃돈(고치면). 전에는 가게가 몰래 더해 영수증에 안 보였음
 const FREE = new URLSearchParams(location.search).get('free') === '1', WAIT = +(new URLSearchParams(location.search).get('wait') || 0);   // WAIT(11-29): 가게에서 일을 잘못 고른 횟수만큼 손님 인내가 깎여 들어온다
    // 항의 손님을 공짜로 다시 고침(11-28): 일감 값·웃돈 없음
 const TONE = new URLSearchParams(location.search).get('t') || 'polite', WHO = new URLSearchParams(location.search).get('who') || '손님';   // 손님 말투(jobs.js)   // 메인 화면 안에서 열렸는지
@@ -778,9 +778,9 @@ function testRun() {
     rows.push({ name: '목적', v: got, r: need.length, pass: tp, hi: true, max: need.length }); rows.push({ name: '예산', v: tot, r: st.cz.rq.budget, pass: bp, hi: false, max: st.cz.rq.budget * 1.5 });
     if (!tp) why = 'tags'; else if (!bp) why = 'budget'; ok = ok && tp && bp; }
   const risk = riskAll();
-  const fee = FREE ? 0 : st.cz ? attTotal() : rv.fee + (st.rq ? st.rq.fee : 0), tipW = FREE ? 0 : st.patience * 15, pay = ok ? fee + tipW : 0;
+  const fee = FREE ? 0 : st.cz ? attTotal() : rv.fee + (st.rq ? st.rq.fee : 0), tipW = FREE ? 0 : st.patience * 15, rush = st.cz ? 0 : RUSH, pay = ok ? fee + tipW + rush : 0;
   const cost = st.cz && ok ? attItems().reduce((a, x) => a + x.cost, 0) : 0, revisit = !!(st.cz && ok && attItems().some(x => x.grade === 'alley' && x.net));   // 못 하면 부착물은 진열장으로 돌아가니 원가도 0
-  st.result = { ok, fee, tipW, pay, risk, cost, revisit, why };
+  st.result = { ok, fee, tipW, rush, pay, risk, cost, revisit, why };
   const R = $('result'); R.innerHTML = `<h3>시운전 · ${C.model} rev.${st.revK}</h3>` + rows.map((w, i) => {
       const max = w.max || (w.hi ? 80 : 20);   // 같은 눈금: 수치 0~80, 열 0~20(목적·예산은 줄마다)
       return `<div class="row" id="rw${i}"><span>${w.name}</span><div class="bar"><i class="${w.pass ? '' : 'bad'}" data-w="${Math.min(100, w.v / max * 100)}"></i><b style="left:${w.r / max * 100}%"></b></div>`
@@ -805,7 +805,7 @@ function showBill() {
     const charge = EMBED ? 0 : st.spent;                      // 메인 화면에서는 부품을 주문할 때 이미 값을 냈으니 쓸 때는 다시 빼지 않는다
     const net = r.pay - charge - bought - (r.cost || 0);
     bill.innerHTML = (st.cz ? (r.ok ? `부착물·공임 ₩${r.fee} + 웃돈 ₩${r.tipW} − 부착물 원가 ₩${r.cost}${EMBED ? '' : ` − 쓴 재고 ₩${st.spent}`}` : `손님이 받지 않았다 · 부착물은 진열장으로`)
-      : FREE ? (r.ok ? '다시 고침 · 돈은 받지 않는다' : '또 못 고쳤다') : r.ok ? `일감 ₩${r.fee} + 웃돈 ₩${r.tipW}${EMBED ? '' : ` − 쓴 재고 ₩${st.spent}`}` : `못 고침${EMBED ? '' : ` · 쓴 재고 ₩${st.spent}`}`)
+      : FREE ? (r.ok ? '다시 고침 · 돈은 받지 않는다' : '또 못 고쳤다') : r.ok ? `일감 ₩${r.fee} + 웃돈 ₩${r.tipW}${r.rush ? ` + 급한 손님 웃돈 ₩${r.rush}` : ''}${EMBED ? '' : ` − 쓴 재고 ₩${st.spent}`}` : `못 고침${EMBED ? '' : ` · 쓴 재고 ₩${st.spent}`}`)
       + (bought ? ` − 사들인 부품 ₩${bought}` : '') + ` = <b>₩${net}</b>` + (st.cz ? '' : r.ok ? ` · 다시 고장 날 확률 ${Math.round(r.risk * 100)}%` : FREE ? ' · 손님이 포기하고 소문을 낸다' : ' · 내일 손님이 다시 찾아온다')
       + (usable.length ? `<br>뺀 손님 부품: ` + usable.map(p => p.bought ? `${p.model} 샀다` : (STOCK.length >= CAP ? `${p.model} <span style="opacity:.55">서랍 가득</span>` : `${p.model} <span class="buy" data-i="${st.custParts.indexOf(p)}">₩${offer(p)}에 사들이기</span>`)).join(' · ')
         + ` <span style="opacity:.6">(사지 않은 것은 손님이 가져간다)</span>` : '')
@@ -859,7 +859,7 @@ if (!EMBED) { const b = document.createElement('div'); b.className = 't'; b.text
   b.onclick = e => { e.stopPropagation(); newJob(null, null, C.id === 'arm' ? 'eye' : 'arm'); b.textContent = `[개발] ${C.label} → ${C.id === 'arm' ? '의안' : '의수'}`; }; $('scene').appendChild(b); $('status').style.top = '90px'; }
 if (EMBED) { const b = document.createElement('div'); b.id = 'toShop'; b.className = 't'; b.textContent = '← 가게로';
   Object.assign(b.style, { left: '40px', top: '40px', fontSize: '22px', pointerEvents: 'auto', cursor: 'pointer' });
-  b.onclick = e => { e.stopPropagation(); parent.postMessage({ type: 'repair-cancel' }, '*'); }; $('scene').appendChild(b); $('status').style.top = '90px'; }
+  b.onclick = e => { e.stopPropagation(); parent.postMessage({ type: 'repair-cancel', patience: st ? st.patience : null }, '*'); };   /* 12-12: 남은 인내를 가게에 돌려준다(다시 열면 이어서) */ $('scene').appendChild(b); $('status').style.top = '90px'; }
 /* ── 탐침: 측정기 소켓(빨강·검정)에서 선이 나와 대상에 꽂힌다 ── */
 const MK = 250 / 489, SOCK = { R: [164, 35], B: [324, 37] }, PW = 150, PH = PW * 107 / 760;
 function sockPos(c) { const m = $('meter'); return [m.offsetLeft + SOCK[c][0] * MK, m.offsetTop + SOCK[c][1] * MK]; }
